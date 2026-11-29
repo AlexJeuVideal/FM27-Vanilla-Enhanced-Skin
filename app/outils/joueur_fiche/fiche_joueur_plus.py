@@ -2068,6 +2068,31 @@ def infos_defilement_defaire(t):
         t.remove(o)
     return ["Infos : défilement de tout le bloc retiré (essai)"] if olds else []
 
+# 2026-11-29 (ex-essai_photo_bord, validé ; le joueur : dans la fiche joueur, pas de tuile à part) : fine barre au-dessus
+# des photos détourées = bas de la photo réduite (lissage) qui déborde en haut. Modèle PersonPicture (toutes les photos
+# de personnes) : chaque SIImage lit l'image recadrée de RECADRAGE_PHOTO en haut et en bas (uv, fractions, 0, 0 = bas
+# gauche). Reprend aussi les marques de l'essai
+PHOTO = "PersonPicture"
+RECADRAGE_PHOTO = 0.01
+VERSION_PHOTO = "uipicker-photo-bord-v1"
+PREFIXES_PHOTO = ("uipicker-photo-bord-v", "uipicker-essai-photo-bord-v")
+
+
+def photo_bord(t):
+    images = [r for r in t.walk() if (t.elem(r).get("m_FullTypeName") or "").endswith("SIImage")]
+    if not images:
+        return ["images introuvables (le jeu a changé ?), ignoré"]
+    if all(VERSION_PHOTO in (t.elem(r).get("m_Classes") or []) for r in images):
+        return []
+    for r in images:
+        sd = t.sd(r)
+        sd["uv"] = {"x": 0.0, "y": RECADRAGE_PHOTO, "width": 1.0, "height": 1.0 - 2 * RECADRAGE_PHOTO}
+        sd["uv_UxmlAttributeFlags"] = 1
+        cls = [c for c in (t.elem(r).get("m_Classes") or []) if not c.startswith(PREFIXES_PHOTO)]
+        t.elem(r)["m_Classes"] = cls + [VERSION_PHOTO]
+    return [f"photos : {len(images)} images recadrées de {RECADRAGE_PHOTO:.0%} en haut et en bas (plus de barre au-dessus des photos détourées)"]
+
+
 def jobs():
     # 2026-11-12 : la vue FM Guru est un script à part (fiche_fmguru.py) qui prend le dessus : cette fonction est
     # désactivée quand elle est choisie (main) ; sans_guru nettoie encore une vue Guru d'avant (v1 à v12, ici)
@@ -2089,7 +2114,7 @@ def jobs():
     # un seul passage par modèle : deux passages séparés repartiraient chacun de l'état d'origine
     return [(POSTES, bouton_comparer), (NOTE_ENTRAINEMENT, pastille_note), (LIGNE_TRAITS, ligne_traits),
             (LISTE_TRAITS, lambda t: liste_traits(t) + traits_retour(t) + traits_defilement(t)),
-            (SUSPENSIONS, suspensions_retour)] \
+            (SUSPENSIONS, suspensions_retour), (PHOTO, photo_bord)] \
         + ([(LIGNE_ATTRIBUT, ligne_attribut)] if POLYGONE_LARGE else []) \
         + ([(LIGNE_PC_LARGE, ligne_pc_large)]   # 2026-11-07 : aussi grande tuile (pcseul : lignes vides sans elle)
            if POLYGONE_LARGE and (LARGE_POUR_CONTRE or PC_DESSOUS or LARGE_PC_SEULS) else []) \

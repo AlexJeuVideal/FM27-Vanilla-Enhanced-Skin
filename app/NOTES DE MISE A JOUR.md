@@ -17,7 +17,7 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 - **Correction : dans les messages de rapport, la ligne d'infos du joueur ne déborde plus sur la date** : les textes se serrent et passent à la ligne.
 
 **Photos**
-- **Nouveau : plus de fine barre au-dessus de la tête sur les photos détourées** (packs de photos sans fond), partout dans le jeu. FM lisait le bas de la photo en haut de l'image en la réduisant : l'image est recadrée d'1 % en haut et en bas, rien d'autre ne change. Tuile « Photos détourées des joueurs » (Joueur : en-tête).
+- **Nouveau : plus de fine barre au-dessus de la tête sur les photos détourées** (packs de photos sans fond), partout dans le jeu. FM lisait le bas de la photo en haut de l'image en la réduisant : l'image est recadrée d'1 % en haut et en bas, rien d'autre ne change. Fait partie de la fiche joueur du skin (de base).
 
 **Tactiques**
 - **Photos des joueurs sur le terrain des tactiques un peu plus haut** (3 px).
@@ -1355,7 +1355,7 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 - **Fix: in report messages, the player's info line no longer runs over the date**: the texts tighten and wrap.
 
 **Photos**
-- **New: no more thin line above the head on cut-out photos** (photo packs without background), everywhere in the game. FM read the bottom of the photo at the top of the image when shrinking it: the image is cropped by 1% at the top and bottom, nothing else changes. Tile "Cut-out player photos" (Player: header).
+- **New: no more thin line above the head on cut-out photos** (photo packs without background), everywhere in the game. FM read the bottom of the photo at the top of the image when shrinking it: the image is cropped by 1% at the top and bottom, nothing else changes. Part of the skin's player profile (default).
 
 **Tactics**
 - **Player photos on the tactics pitch slightly higher** (3 px).

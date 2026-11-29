@@ -2285,6 +2285,41 @@ fn traits_defilement(l: &Lecture, t: &mut Modele, f: &mut Feuille) -> Result<Vec
     Ok(vec![format!("caractéristiques : {} px au plus (~3), le reste défile (barre attrapable)", HAUTEUR_MAX_TRAITS as i64)])
 }
 
+// 2026-11-29 (ex-essai_photo_bord, validé ; dans la fiche joueur) : PersonPicture, chaque SIImage lit l'image recadrée
+// de RECADRAGE_PHOTO en haut et en bas (uv) : plus de barre au-dessus des photos détourées. Reprend les marques de l'essai
+const PHOTO: &str = "PersonPicture";
+const RECADRAGE_PHOTO: f64 = 0.01;
+const VERSION_PHOTO: &str = "uipicker-photo-bord-v1";
+const PREFIXES_PHOTO: [&str; 2] = ["uipicker-photo-bord-v", "uipicker-essai-photo-bord-v"];
+
+fn photo_bord(t: &mut Modele) -> Result<Vec<String>> {
+    let images: Vec<i64> = t.parcours(None).into_iter().filter(|&r| t.type_name(r).ends_with("SIImage")).collect();
+    if images.is_empty() {
+        return Ok(vec!["images introuvables (le jeu a changé ?), ignoré".into()]);
+    }
+    if images.iter().all(|&r| a_classe(t, r, VERSION_PHOTO)) {
+        return Ok(vec![]);
+    }
+    for &r in &images {
+        let mut uv = Value::map();
+        uv.set("x", Value::Float(0.0));
+        uv.set("y", Value::Float(RECADRAGE_PHOTO));
+        uv.set("width", Value::Float(1.0));
+        uv.set("height", Value::Float(1.0 - 2.0 * RECADRAGE_PHOTO));
+        sd_set(t, r, "uv", uv);
+        sd_set(t, r, "uv_UxmlAttributeFlags", Value::Int(1));
+        let mut cls: Vec<String> =
+            t.classes(r).into_iter().filter(|c| !PREFIXES_PHOTO.iter().any(|p| c.starts_with(p))).collect();
+        cls.push(VERSION_PHOTO.to_string());
+        t.set_classes(r, cls);
+    }
+    Ok(vec![format!(
+        "photos : {} images recadrées de {} % en haut et en bas (plus de barre au-dessus des photos détourées)",
+        images.len(),
+        (RECADRAGE_PHOTO * 100.0) as i64
+    )])
+}
+
 fn suspensions_retour(t: &mut Modele, f: &mut Feuille) -> Result<Vec<String>> {
     let Some(table) = premier(t, None, |m, r| m.nom(r) == "BansOverviewTable") else { return Ok(vec![]) };
     let cls = t.classes(table);
@@ -2678,6 +2713,7 @@ pub fn appliquer(
         Ok(m)
     })?;
     executer_job(ateliers, originaux, SUSPENSIONS, &mut msgs, |_, t, f| suspensions_retour(t, f))?;
+    executer_job(ateliers, originaux, PHOTO, &mut msgs, |_, t, _| photo_bord(t))?;
     executer_job(ateliers, originaux, LIGNE_ATTRIBUT, &mut msgs, |_, t, f| ligne_attribut(t, f))?;
     if opts.large_pour_contre() || opts.pc_dessous() || opts.large_pc_seuls() {
         executer_job(ateliers, originaux, LIGNE_PC_LARGE, &mut msgs, |l, t, f| ligne_pc_large(l, t, f))?;

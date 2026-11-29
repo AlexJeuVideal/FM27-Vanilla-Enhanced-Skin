@@ -37,8 +37,7 @@ pub(crate) const LANGUES_NOMS: [(&str, &str); 12] = [
 ];
 
 /// Fonctions dont le script est porté en Rust (servies par ce serveur).
-const PORTES: [&str; 86] = [
-    "photo_bord", // Rust seulement (2026-11-29)
+const PORTES: [&str; 85] = [
     "etoiles_staff", // Rust seulement (2026-11-26)
     "kinito_cartes_jeunes",
     "colonne_personnalite",
@@ -1070,9 +1069,6 @@ impl Serveur {
         }
         if nom == "etoiles_staff" {
             return self.action_etoiles_staff(&jeu, type_action == "appliquer");
-        }
-        if nom == "photo_bord" {
-            return self.action_photo_bord(&jeu, type_action == "appliquer");
         }
         if nom == "saison_presentation" {
             return self.action_saison(&jeu, type_action == "appliquer");
@@ -4239,49 +4235,6 @@ impl Serveur {
         }
     }
 
-    /// `photo_bord` (Rust seulement) : appliquer = PersonPicture recadré (depuis l'original), marqueur ; retirer =
-    /// PersonPicture d'origine.
-    fn action_photo_bord(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
-        use fm27_core::{photo_bord as pb, separateur, Atelier};
-        let outil = fm27_core::Outil::nouveau(&self.skin, jeu, pb::MARQUEUR, pb::MARQUEUR, &[]);
-        let g = &outil.gardien;
-        let faire = || -> fm27_core::typetree::Result<Vec<String>> {
-            let chemins: Vec<std::path::PathBuf> = separateur::VTA.iter().map(|b| jeu.join(b)).collect();
-            let mut ateliers =
-                chemins.iter().map(|c| Atelier::ouvrir(c)).collect::<fm27_core::typetree::Result<Vec<_>>>()?;
-            let originaux: Vec<Option<Atelier>> = chemins
-                .iter()
-                .map(|c| Some(g.backup_path(c)).filter(|p| p.is_file()).and_then(|p| Atelier::ouvrir(&p).ok()))
-                .collect();
-            let mut msgs = Vec::new();
-            if appliquer {
-                let m = pb::appliquer(&mut ateliers, &originaux)?;
-                let ok = !m.contains("introuvable") && !m.contains("pas de sauvegarde");
-                msgs.push(m);
-                if !ok {
-                    return Err(fm27_core::typetree::Error(msgs.join(" ; ")));
-                }
-                for (a, c) in ateliers.iter_mut().zip(&chemins) {
-                    a.sauver_dans(c, g)?;
-                }
-                outil.marquer()?;
-            } else {
-                outil.desmarquer()?;
-                if let Some(m) = pb::retirer(&mut ateliers, &originaux)? {
-                    msgs.push(m);
-                }
-                for (a, c) in ateliers.iter_mut().zip(&chemins) {
-                    a.sauver_dans(c, g)?;
-                }
-            }
-            Ok(msgs)
-        };
-        match faire() {
-            Ok(msgs) => (200, json!({"message": "ok", "details": msgs})),
-            Err(e) => (400, json!({"message": e.to_string()})),
-        }
-    }
-
     /// `moral_icone_seule` (script v2.11), propriétaire de ui-tablefactories. Appliquer : départ de l'original si le
     /// jeu contient encore notre dernière écriture (sinon du bundle actuel), colonnes des autres fonctions actives
     /// refaites, puis Moral / Satisfaction en icône seule ; texte de PlayerHappinessCell caché. Retirer : original
@@ -4604,7 +4557,7 @@ mod tests {
         let (base, s) = serveur_banc("etat");
         let e = s.etat();
         assert_eq!(e["langue"], "en");
-        assert_eq!(e["fonctions"].as_array().unwrap().len(), 88); // skin v2.22 (+ photo_bord)
+        assert_eq!(e["fonctions"].as_array().unwrap().len(), 87); // skin v2.18 (+ etoiles_staff)
         assert_eq!(e["categories"].as_array().unwrap().len(), 21);
         // serveur.py installe() : une empreinte écrite dans backups (pas un marqueur)
         assert_eq!(e["installation"]["installe"], false);
@@ -4636,7 +4589,7 @@ mod tests {
         assert_eq!(code, 200);
         assert!(corps.contains("\"fonctions\""));
         let v: Value = serde_json::from_str(&corps).unwrap();
-        assert_eq!(v["fonctions"].as_array().unwrap().len(), 88); // skin v2.22 (+ photo_bord)
+        assert_eq!(v["fonctions"].as_array().unwrap().len(), 87); // skin v2.18 (+ etoiles_staff)
         assert_eq!(v["options"].as_array().unwrap().len(), 23); // skin v2.17 (medias_entrainement retirée)
         assert!(v["fonctions"][0].get("options").is_some());
         let fmguru = v["options"]

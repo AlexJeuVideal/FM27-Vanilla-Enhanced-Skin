@@ -62,10 +62,6 @@ FONCTIONS = {
                          en="2nd nationality, Pros / Cons badges, Actions button under the age and 3-letter "
                             "nationalities (Large mode), "
                             "tighter Ability / Potential"),
-    # 2026-11-29 (ex-essai_photo_bord, validé) : en Rust seulement (pas de script Python : app seule)
-    "photo_bord": dict(cat="joueur_entete",
-                       fr="Photos détourées des joueurs : plus de fine barre au-dessus de la tête",
-                       en="Cut-out player photos: no more thin line above the head"),
     # --- Joueur : fiche ---
     "style_mediatique": dict(cat="joueur_fiche",
                              fr="Style médiatique sous Personnalité, Réputation en bas, pieds écartés",
@@ -624,7 +620,6 @@ OU = {
     "staff_fm24": ("Club > Staff", "Club > Staff"),
     "staff_fiche": ("Fiche staff, survol d'un membre du staff", "Staff profile, hovering a staff member"),
     "couleurs_staff_comme_joueurs": ("Fiche staff, Club > Staff", "Staff profile, Club > Staff"),
-    "photo_bord": ("Photos des joueurs (fiche, survol, listes...)", "Player photos (profile, hover, lists...)"),
     "etoiles_staff": ("Recrutement > Recrutement du staff (clic droit > Insérer colonne)",
                       "Scouting > Staff Recruitment (right click > Insert column)"),
     "club_bandeau_installations": ("Club > Vue d'ensemble", "Club > Overview"),
@@ -716,7 +711,6 @@ ORDRE_SKIN = [
     "temperament_infos",   # après style_mediatique (sa ligne Média est recopiée de Personnalité, hors de notre ligne)
     "hors_defaut", "infobulle_pour_contre", "listes_pour_contre",
     "entete_fiche", "staff_fiche", "entrainement_individuel_boutons", "fiche_joueur_plus",
-    "photo_bord",   # Rust seulement ; seul écrivain de PersonPicture (repart de l'original)
     "match_haut", "theme_fond", "colonne_personnalite",
     "recherches_ciblees",   # après colonne_personnalite (son menu recopie celui de la Base de données)
     "colonne_temperament",   # après colonne_personnalite (placée après Personnalité) et recherches_ciblees
@@ -883,8 +877,8 @@ ESSAIS = ["essai_noms_installations", "essai_retour_entrainement", "essai_ids_at
           "essai_selection_top50",    # 2026-11-13 : devenu recrutement\selection_top50 ; gardé pour retirer l'essai
           "essai_salle_honneurs",     # 2026-11-15 : Honneurs du club = salle des trophées (fond IA + étagères)
           ]
-# (essai_photo_bord : devenu la fonction photo_bord le 2026-11-29, en Rust seulement ; script supprimé ; la
-#  fonction repart de l'original de PersonPicture et reconnaît la marque de l'essai)
+# (essai_photo_bord : devenu une partie de fiche_joueur_plus le 2026-11-29 (photo_bord, modèle PersonPicture) ; script
+#  supprimé ; fiche_joueur_plus reprend la marque de l'essai)
 # (essai_etoiles_staff v1-v10 : devenu la fonction etoiles_staff le 2026-11-26, en Rust seulement ; script supprimé ;
 #  la fonction réécrit par-dessus la cellule, les colonnes et le groupe de l'essai)
 # (essai_echelle_1080p : devenu affichage\echelle_1080p.py le 2026-11-12, script supprimé ; la fonction coupée

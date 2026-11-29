@@ -70,7 +70,6 @@ pub mod options;
 pub mod outils;
 pub mod palmares_images;
 pub mod pastilles;
-pub mod photo_bord;
 pub mod photos;
 pub mod pouces;
 pub mod rapport_diminutif;
