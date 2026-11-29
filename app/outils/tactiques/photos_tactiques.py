@@ -23,7 +23,7 @@ import moteur_photos as mp  # noqa: E402
 #   chevauche   : px de photo et de maillot l'un sur l'autre (0 = côte à côte)
 #   remonter    : px de remontée de la photo (décalage visuel seul, la carte ne change pas de taille)
 #   decaler     : px de décalage du groupe photo + maillot vers la gauche (< 0) ou la droite (> 0)
-TACTIQUES = dict(photo=44, maillot="dessus", chevauche=13, remonter=6,  # v3 validé en jeu : photo 40, maillot
+TACTIQUES = dict(photo=44, maillot="dessus", chevauche=13, remonter=9,  # v3 validé en jeu : photo 40, maillot
                  maillot_px=38, logos_coins=-6, logos_haut=-14)                    # FM 34 / 35, chevauche 12
 # logos_coins : logos de rôle (mouvement avec / sans ballon) centrés sur les coins supérieurs gauche / droit du
 #   rectangle des rôles (px vers l'extérieur ; -8 = moitié d'un logo de 16 px) ; None = place FM.
@@ -39,7 +39,7 @@ CIBLES = [
 ]
 # =====================================================================================================
 
-VERSION = 17  # v2 : photo des tactiques remontée, logos de rôle par-dessus ; v3 : photo sur le maillot, resserrée ;
+VERSION = 18  # v18 (2026-11-29, le joueur : faces « un poil trop bas ») : remonter 6 -> 9 ; v2 : photo des tactiques remontée, logos de rôle par-dessus ; v3 : photo sur le maillot, resserrée ;
               # v4 : barre du bas photo + maillot (photo dessus), remontée ; v5 : barre plus grande, centrée, bas alignés ;
               # tactiques un peu plus grandes ; v6 : barre, groupe remonté de 4 px ; v7 : 8 px, resserré (17) ;
               # v8 : tactiques, groupe décalé à gauche (logo de rôle de droite plus sur le maillot) ;

@@ -1573,5 +1573,12 @@
 "1609": "Entrenamiento individual: equipos del club (enlaces en Grande, botones en Mediano / Pequeño), pestaña Informe de entrenamiento, pulgares, lista más ancha en Grande (con Kinito). Vista Detalles personalizable: anchos guardados y clic derecho > Insertar columna (Trato con los medios incluido: la antigua opción se ha quitado, añádela a mano)",
 "1610": "Ancho de columnas: en las tablas añadidas o cambiadas por el skin, puedes ajustar el ancho de las columnas a mano (arrastra el borde de un encabezado). En las tablas con vistas personalizadas (Entrenamiento individual, Ojeador / analista asignado…) se guarda, y el clic derecho > Insertar columna te deja elegir tus columnas. En las demás, todavía no: al salir de la pantalla, FM vuelve a poner los anchos del skin.",
 "1611": "Eficacia táctica en el espacio vacío bajo el campo (vista Pequeña, fuera de los partidos)",
-"1612": "Tácticas > Forma del equipo"
+"1612": "Tácticas > Forma del equipo",
+"1613": "Fotos recortadas de los jugadores: se acabó la línea fina sobre la cabeza",
+"1614": "Fotos de los jugadores (perfil, al pasar el ratón, listas...)",
+"1615": "Ojeo > Contratación de personal (clic derecho > Insertar columna)",
+"1616": "Búsqueda de personal: grupo « Estrellas del personal » en Insertar columna. Estrellas de entrenamiento por categoría, como en la pantalla Asignación de entrenadores, para TODO el personal (incluso fuera de tu club). Clic en el encabezado: de mayor a menor, luego al revés",
+"1617": "La app todavía no responde. Si dura más de un minuto, probablemente tu antivirus bloquea el programa de la app (fm27-serveur): añade la carpeta de la app a sus excepciones y reinicia la app. Si no, pregunta en el Discord y adjunta el archivo backups\\app.log de la carpeta de la app.",
+"1618": "La actualización está instalada, pero la app no se ha reiniciado sola. Cierra esta ventana y vuelve a abrir la app con tu lanzador habitual.",
+"1619": "Por qué un miembro del personal con más estrellas puede aparecer más abajo: FM solo sabe ordenar por un número del miembro del personal, no por un cálculo. El orden usa el atributo que más cuenta en la categoría (x6: Ataque para Táctica ofensiva, Porteros para Porteros...). Las estrellas suman además el atributo x3 y Motivación + Determinación + Autoridad (x2): con el atributo x6 igual o parecido, estos no deciden el orden. Las estrellas son las de un entrenador en una sola categoría: FM las baja cuando tiene varias (carga de trabajo)."
 }

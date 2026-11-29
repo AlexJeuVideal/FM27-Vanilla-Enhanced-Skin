@@ -1573,5 +1573,12 @@
 "1609": "Allenamento individuale: squadre del club (link in Grande, pulsanti in Medio / Piccolo), scheda Rapporto allenamento, pollici, lista più larga in Grande (con Kinito). Vista Dettagli personalizzabile: larghezze salvate e clic destro > Inserisci colonna (Rapporti con i media compresi: la vecchia opzione è stata tolta, aggiungila a mano)",
 "1610": "Larghezza delle colonne: nelle tabelle aggiunte o modificate dalla skin puoi regolare la larghezza delle colonne a mano (trascina il bordo di un'intestazione). Nelle tabelle con viste personalizzate (Allenamento individuale, Osservatore / analista assegnato…) viene salvata, e il clic destro > Inserisci colonna ti fa scegliere le colonne. Nelle altre non ancora: lasciando la schermata, FM rimette le larghezze della skin.",
 "1611": "Efficacia tattica nello spazio vuoto sotto il campo (visualizzazione Piccola, fuori dalle partite)",
-"1612": "Tattiche > Schieramento squadra"
+"1612": "Tattiche > Schieramento squadra",
+"1613": "Foto scontornate dei giocatori: niente più linea sottile sopra la testa",
+"1614": "Foto dei giocatori (profilo, passaggio del mouse, elenchi...)",
+"1615": "Osservatori > Ingaggio staff (clic destro > Inserisci colonna)",
+"1616": "Ricerca staff: gruppo « Stelle staff » in Inserisci colonna. Stelle di allenamento per categoria, come nella schermata Assegnazione allenatori, per TUTTO lo staff (anche fuori dal tuo club). Clic sull'intestazione: dal più alto al più basso, poi al contrario",
+"1617": "L'app non risponde ancora. Se dura più di un minuto, probabilmente il tuo antivirus blocca il programma dell'app (fm27-serveur): aggiungi la cartella dell'app alle sue eccezioni, poi riavvia l'app. Altrimenti chiedi sul Discord e allega il file backups\\app.log della cartella dell'app.",
+"1618": "L'aggiornamento è installato, ma l'app non si è riavviata da sola. Chiudi questa finestra e riavvia l'app con il tuo solito avvio.",
+"1619": "Perché un membro dello staff con più stelle può essere più in basso: FM sa ordinare solo su un numero del membro dello staff, non su un calcolo. L'ordine usa quindi l'attributo che conta di più nella categoria (x6: Attacco per Tattica offensiva, Portieri per Portieri...). Le stelle aggiungono anche l'attributo x3 e Motivazione + Determinazione + Autorità (x2): con l'attributo x6 uguale o vicino, questi non decidono l'ordine. Le stelle sono quelle di un allenatore su una sola categoria: FM le abbassa quando ne ha diverse (carico di lavoro)."
 }

@@ -1573,5 +1573,12 @@
 "1609": "Individualtraining: Teams des Vereins (Links in Groß, Schaltflächen in Mittel / Klein), Tab Trainingsbericht, Daumen, breitere Liste in Groß (mit Kinito). Anpassbare Detailansicht: Breiten werden gespeichert und Rechtsklick > Spalte einfügen (Umgang mit Medien inklusive: die alte Option wurde entfernt, füge sie von Hand hinzu)",
 "1610": "Spaltenbreite: In den vom Skin hinzugefügten oder geänderten Tabellen kannst du die Spaltenbreite von Hand einstellen (Rand eines Spaltenkopfs ziehen). In Tabellen mit eigenen Ansichten (Individualtraining, Zugewiesener Scout / Analyst…) wird sie gespeichert, und Rechtsklick > Spalte einfügen lässt dich deine Spalten wählen. In den anderen noch nicht: Beim Verlassen des Bildschirms setzt FM die Breiten des Skins wieder ein.",
 "1611": "Taktische Effektivität im leeren Bereich unter dem Spielfeld (Anzeige Klein, außerhalb von Spielen)",
-"1612": "Taktik > Mannschaftsformation"
+"1612": "Taktik > Mannschaftsformation",
+"1613": "Freigestellte Spielerfotos: keine dünne Linie mehr über dem Kopf",
+"1614": "Spielerfotos (Profil, Mouseover, Listen...)",
+"1615": "Scouting > Stab-Rekrutierung (Rechtsklick > Spalte einfügen)",
+"1616": "Stabsuche: Gruppe « Stab-Sterne » in Spalte einfügen. Trainingssterne pro Bereich, wie im Bildschirm Trainerzuweisungen, für den GESAMTEN Stab (auch außerhalb deines Vereins). Klick auf die Überschrift: vom höchsten zum niedrigsten sortiert, dann umgekehrt",
+"1617": "Die App antwortet noch nicht. Wenn das länger als eine Minute dauert, blockiert wahrscheinlich dein Antivirus das Programm der App (fm27-serveur): füge den Ordner der App zu seinen Ausnahmen hinzu und starte die App neu. Sonst frag im Discord und hänge die Datei backups\\app.log aus dem Ordner der App an.",
+"1618": "Das Update ist installiert, aber die App hat sich nicht selbst neu gestartet. Schließe dieses Fenster und starte die App wieder mit deinem üblichen Starter.",
+"1619": "Warum ein Stabsmitglied mit mehr Sternen weiter unten stehen kann: FM kann nur nach einer Zahl des Stabsmitglieds sortieren, nicht nach einer Berechnung. Sortiert wird also nach dem Attribut, das im Bereich am meisten zählt (x6: Offensiv für Offensivtaktik, Torhüter für Torhüter...). Die Sterne zählen außerdem das x3-Attribut und Motivieren + Entschlossenheit + Autorität (x2): Bei gleichem oder ähnlichem x6-Attribut entscheiden diese nicht über die Reihenfolge. Die Sterne sind die eines Trainers in nur einem Bereich: FM senkt sie, wenn er mehrere hat (Arbeitsbelastung)."
 }

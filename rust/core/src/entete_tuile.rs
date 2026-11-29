@@ -194,7 +194,7 @@ impl OptionsEntete {
             s.push_str("-num4");
         }
         if self.style_gomez() {
-            s.push_str("-gom72pc4");
+            s.push_str("-gom76pc4");
         }
         if self.entete_plus > 0 {
             s.push_str(&format!("-hmode{}m{}", self.entete_plus, self.entete_plus + 30));
@@ -2587,6 +2587,7 @@ fn tuiles_gomez(
     )?;
     for (i, &zv) in vp.iter().enumerate() {
         let large = i == 0;
+        // gom76 : gom73 (cadre qui coupe, photo remontée) défait : sans effet sur la barre (réglée par photo_bord)
         let mut css = vec![("flex-shrink", px(0.0))];
         if large {
             css.extend([("height", px(ph_h)), ("min-height", px(ph_h)), ("max-height", px(ph_h)), ("overflow", mot("hidden"))]);

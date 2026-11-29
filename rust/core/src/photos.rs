@@ -57,7 +57,7 @@ pub struct Fonction {
 const TACTIQUES: Reglage = Reglage {
     photo: 44.0,
     chevauche: 13.0,
-    remonter: 6.0,
+    remonter: 9.0,
     maillot_px: Some(38.0),
     logos_coins: Some(-6.0),
     logos_haut: -14.0,
@@ -76,13 +76,13 @@ const BARRE: Reglage = Reglage {
 const RESUME: Reglage =
     Reglage { photo: 26.0, maillot: "dessous", chevauche: 4.0, maillot_px: Some(28.0), centrer: true, ..BASE };
 
-/// `photos_tactiques.py` (VERSION 17)
+/// `photos_tactiques.py` (VERSION 18)
 pub const PHOTOS_TACTIQUES: Fonction = Fonction {
     cibles: &[
         ("TacticsPositionCombined", "FMTacticsShirt", "position.Player", TACTIQUES),
         ("TacticsPositionDetailed", "FMTacticsShirt", "position.Player", TACTIQUES),
     ],
-    version: 17,
+    version: 18,
     logos_dessus: true,
 };
 

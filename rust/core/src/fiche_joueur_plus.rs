@@ -108,7 +108,9 @@ const PASTILLE_PC_LARGE: f64 = 22.0;
 const LOGO_PC_LARGE: f64 = 14.0;
 const TEXTE_PC_LARGE: &str = "body-sm";
 const RAYON_PROJETS_PLUS: f64 = 4.0;
-const DECALAGE_POLY_PROJETS: f64 = 12.0;
+const DECALAGE_POLY_PROJETS: f64 = 2.0; // proj9 (2026-11-29, mesuré au mod : étiquettes 20 / 20 px des bords)
+const BOITE_POLY_FM: f64 = 306.0; // px : hauteur de la boîte du polygone de FM en Large (mesurée au mod)
+const HAUTEUR_POLY_PROJETS: f64 = 260.0; // proj8 : boîte ramenée à 260 (sous le haut de la grille)
 const LIGNE_ATTRIBUT: &str = "AttributesRow";
 const VERSION_LIGNE_ATTRIBUT: &str = "uipicker-ligne-attribut-v1";
 const POSTES: &str = "role_selector-large";
@@ -205,7 +207,7 @@ impl OptionsFiche {
         } else if self.pc_dessous() {
             format!("-lpcb1-{vc}")
         } else if self.projets_large() {
-            format!("-lpoly2proj2{suffixe}")
+            format!("-lpoly2proj10{suffixe}")
         } else if self.large_pour_contre() {
             format!("-pc2-{vc}")
         } else {
@@ -1912,6 +1914,7 @@ fn polygone_large(l: &Lecture, t: &mut Modele, f: &mut Feuille, opts: &OptionsFi
         }
     }
     for (op, valeur, largeur, mut rayon) in TAILLES_TEXTE {
+        let mut haut_poly: Option<f64> = None;
         let b = make_comparison_binding(bv, op, &[TAILLE_TEXTE], Some(valeur))?;
         let taille = nouveau_visible(t, &vis_m, droite, None, "", b)?;
         t.set_classes(taille, vs(&["row-direction-normal", "align-self-stretch"]));
@@ -2026,6 +2029,10 @@ fn polygone_large(l: &Lecture, t: &mut Modele, f: &mut Feuille, opts: &OptionsFi
             f.styler(t, taille, &[("overflow", mot("visible"))])?;
             f.styler(t, col, &[("overflow", mot("visible"))])?;
             rayon += RAYON_PROJETS_PLUS;
+            // proj8 (mesuré au mod : boîte du polygone 388 x 306, 16 px au-dessus de la grille = la page défilait) :
+            // boîte haute de HAUTEUR_POLY_PROJETS, rayon (% du plus petit côté) relevé d'autant
+            haut_poly = Some(HAUTEUR_POLY_PROJETS);
+            rayon = (rayon * BOITE_POLY_FM / HAUTEUR_POLY_PROJETS * 100.0).round() / 100.0;
             if let Some(err) = blocs_small(l, t, f, col, tx)? {
                 if msg_pc.is_empty() {
                     msg_pc.push(format!("mode Large : Projets sous le polygone ignorés ({err})"));
@@ -2041,6 +2048,10 @@ fn polygone_large(l: &Lecture, t: &mut Modele, f: &mut Feuille, opts: &OptionsFi
             if let Some(lt) = sd.get_mut("LabelsTemplate") {
                 lt.set("m_AssetGUID", Value::from(GUID_ETIQUETTES));
             }
+        }
+        if let Some(h) = haut_poly {
+            // proj10 (mesuré au mod : boîte écrasée à 221 px = polygone plus petit) : ne rétrécit pas
+            f.styler(t, poly, &[("height", px(h)), ("min-height", px(h)), ("max-height", px(h)), ("flex-shrink", px(0.0))])?;
         }
     }
     if let Some(tete) = premier(t, None, |m, r| m.nom(r) == "InfoBlockHeaderFrame") {
@@ -2167,6 +2178,122 @@ fn trait_colonne_polygone(t: &mut Modele, f: &mut Feuille) -> Result<Vec<String>
     t.set_classes(trait_r, cls_t);
     t.deplacer(trait_r, vis, None)?;
     Ok(vec!["Large : trait à droite du polygone retiré (colonne de FM cachée)".into()])
+}
+
+// 2026-11-29 : essai « tout Infos défile » (v1 / v2) refusé par le joueur (la page sous l'en-tête défilait) ->
+// caractéristiques et suspensions bridées à la place. Défaiseur pour ceux qui avaient l'essai.
+const NOM_DEFIL_INFOS: &str = "UIPickerInfosDefilement";
+
+fn infos_defilement_defaire(t: &mut Modele) -> Result<Vec<String>> {
+    let Some(info) = premier(t, None, |m, r| m.nom(r) == "InfoBlockFrame") else { return Ok(vec![]) };
+    let olds: Vec<i64> = t.enfants(info).into_iter().filter(|&k| t.nom(k) == NOM_DEFIL_INFOS).collect();
+    let fait = !olds.is_empty();
+    for o in olds {
+        let i = index_de(t, info, o).unwrap_or(0);
+        for (j, k) in t.enfants(o).into_iter().enumerate() {
+            t.deplacer(k, info, Some(i + j))?;
+        }
+        t.retirer(o);
+    }
+    Ok(if fait { vec!["Infos : défilement de tout le bloc retiré (essai)".into()] } else { vec![] })
+}
+
+// 2026-11-29 : caractéristiques / suspensions bridées (v1-v2) refusées (« traits supplémentaires », page qui
+// bougeait) -> défaiseurs (retour à FM). Caractéristiques v3 : liste de FM (Truncate 0) dans un SIScrollView de FM
+// borné en hauteur (barre attrapable à la souris)
+const SUSPENSIONS: &str = "PlayerReportBansBlock";
+const NOM_TRAITS_DEFIL: &str = "UIPickerTraitsDefilement";
+const VERSION_TRAITS_DEFIL: &str = "uipicker-traits-defil-v3";
+const HAUTEUR_MAX_TRAITS: f64 = 102.0;
+const MOLETTE_TRAITS: f64 = 34.0;
+
+fn sans_props(t: &mut Modele, f: &mut Feuille, r: i64, noms: &[&str]) -> Result<()> {
+    let old_idx = t.elem(r).and_then(|el| el.get("m_RuleIndex")).and_then(Value::as_i64).unwrap_or(-1);
+    if old_idx < 0 {
+        return Ok(());
+    }
+    let ids: Vec<i64> = noms.iter().filter_map(|n| propriete(n).map(|p| p.0)).collect();
+    let reste: Vec<_> = f.valeurs(old_idx as usize)?.into_iter().filter(|(id, _, _)| !ids.contains(id)).collect();
+    let new_idx = if reste.is_empty() { -1 } else { f.ajouter_regle(&reste)? as i64 };
+    if let Some(el) = t.elem_mut(r) {
+        el.set("m_RuleIndex", Value::Int(new_idx));
+    }
+    Ok(())
+}
+
+fn traits_retour(t: &mut Modele, f: &mut Feuille) -> Result<Vec<String>> {
+    let Some(liste) = premier(t, None, |m, r| m.nom(r) == "PlayerTraitsList") else { return Ok(vec![]) };
+    let cls = t.classes(liste);
+    if !cls.iter().any(|c| c.starts_with("uipicker-traits-defil-v")) {
+        return Ok(vec![]);
+    }
+    sans_props(t, f, liste, &["max-height", "flex-shrink"])?;
+    sd_set(t, liste, "Truncate", Value::Int(1));
+    let mut garde: Vec<String> = cls.into_iter().filter(|c| !c.starts_with("uipicker-traits-defil-v")).collect();
+    if !garde.iter().any(|c| c == "flex-no-shrink-class") {
+        let i = garde.iter().position(|c| c == "flex-grow-class").map(|i| i + 1).unwrap_or(garde.len());
+        garde.insert(i, "flex-no-shrink-class".to_string());
+    }
+    t.set_classes(liste, garde);
+    Ok(vec!["caractéristiques : remises comme FM (liste coupée par FM, plus de défilement)".into()])
+}
+
+fn traits_defilement(l: &Lecture, t: &mut Modele, f: &mut Feuille) -> Result<Vec<String>> {
+    let Some(liste) = premier(t, None, |m, r| m.nom(r) == "PlayerTraitsList") else {
+        return Ok(vec!["liste des caractéristiques (PlayerTraitsList) introuvable (le jeu a changé ?), défilement ignoré".into()]);
+    };
+    let olds = named(t, NOM_TRAITS_DEFIL);
+    if olds.len() == 1 && a_classe(t, olds[0], VERSION_TRAITS_DEFIL) && t.parent_de(liste) == Some(olds[0]) {
+        return Ok(vec![]);
+    }
+    for o in olds {
+        let p = t.parent_de(o).ok_or_else(|| Error("défilement sans parent".into()))?;
+        let i = index_de(t, p, o).unwrap_or(0);
+        for (j, k) in t.enfants(o).into_iter().enumerate() {
+            t.deplacer(k, p, Some(i + j))?;
+        }
+        t.retirer(o);
+    }
+    let ds = l.ouvrir(DEFILEMENT_SOURCE, false)?.map(|o| o.t);
+    let sv = ds.as_ref().and_then(|d| premier(d, None, |m, r| m.type_name(r).ends_with("SIScrollView")));
+    let (Some(ds), Some(sv)) = (ds, sv) else {
+        return Ok(vec!["défilement de FM introuvable (le jeu a changé ?), défilement des caractéristiques ignoré".into()]);
+    };
+    let parent = t.parent_de(liste).ok_or_else(|| Error("liste sans parent".into()))?;
+    let idx = index_de(t, parent, liste).unwrap_or(0);
+    let v = t.cloner_externe(&ds, sv, parent, Some(idx))?;
+    for c in t.enfants(v) {
+        t.retirer(c);
+    }
+    sd_set(t, v, "name", Value::from(NOM_TRAITS_DEFIL));
+    sd_set(t, v, "name_UxmlAttributeFlags", Value::Int(1));
+    sd_set(t, v, "mouseWheelScrollSize", Value::Float(MOLETTE_TRAITS));
+    t.set_classes(v, vs(&["align-self-stretch", VERSION_TRAITS_DEFIL]));
+    if let Some(e) = t.elem_mut(v) {
+        e.set("m_RuleIndex", Value::Int(-1));
+    }
+    f.styler(
+        t,
+        v,
+        &[("max-height", px(HAUTEUR_MAX_TRAITS)), ("flex-grow", px(0.0)), ("flex-shrink", px(1.0)), ("min-height", px(0.0))],
+    )?;
+    sd_set(t, liste, "Truncate", Value::Int(0));
+    if t.sd(liste).and_then(|d| d.get("Truncate_UxmlAttributeFlags")).is_some() {
+        sd_set(t, liste, "Truncate_UxmlAttributeFlags", Value::Int(1));
+    }
+    t.deplacer(liste, v, None)?;
+    Ok(vec![format!("caractéristiques : {} px au plus (~3), le reste défile (barre attrapable)", HAUTEUR_MAX_TRAITS as i64)])
+}
+
+fn suspensions_retour(t: &mut Modele, f: &mut Feuille) -> Result<Vec<String>> {
+    let Some(table) = premier(t, None, |m, r| m.nom(r) == "BansOverviewTable") else { return Ok(vec![]) };
+    let cls = t.classes(table);
+    if !cls.iter().any(|c| c.starts_with("uipicker-suspensions-defil-v")) {
+        return Ok(vec![]);
+    }
+    sans_props(t, f, table, &["max-height", "flex-shrink", "min-height"])?;
+    t.set_classes(table, cls.into_iter().filter(|c| !c.starts_with("uipicker-suspensions-defil-v")).collect());
+    Ok(vec!["suspensions : remises comme FM (plus de hauteur max)".into()])
 }
 
 fn bouton_large_seul(l: &Lecture, t: &mut Modele) -> Result<Vec<String>> {
@@ -2544,7 +2671,13 @@ pub fn appliquer(
     executer_job(ateliers, originaux, POSTES, &mut msgs, |_, t, f| bouton_comparer(t, f))?;
     executer_job(ateliers, originaux, NOTE_ENTRAINEMENT, &mut msgs, |_, t, f| pastille_note(t, f))?;
     executer_job(ateliers, originaux, LIGNE_TRAITS, &mut msgs, |_, t, f| ligne_traits(t, f))?;
-    executer_job(ateliers, originaux, LISTE_TRAITS, &mut msgs, |_, t, f| liste_traits(t, f))?;
+    executer_job(ateliers, originaux, LISTE_TRAITS, &mut msgs, |l, t, f| {
+        let mut m = liste_traits(t, f)?;
+        m.extend(traits_retour(t, f)?);
+        m.extend(traits_defilement(l, t, f)?);
+        Ok(m)
+    })?;
+    executer_job(ateliers, originaux, SUSPENSIONS, &mut msgs, |_, t, f| suspensions_retour(t, f))?;
     executer_job(ateliers, originaux, LIGNE_ATTRIBUT, &mut msgs, |_, t, f| ligne_attribut(t, f))?;
     if opts.large_pour_contre() || opts.pc_dessous() || opts.large_pc_seuls() {
         executer_job(ateliers, originaux, LIGNE_PC_LARGE, &mut msgs, |l, t, f| ligne_pc_large(l, t, f))?;
@@ -2555,6 +2688,7 @@ pub fn appliquer(
     }
     executer_job(ateliers, originaux, GROS_BLOC, &mut msgs, |l, t, f| {
         let mut m = Vec::new();
+        m.extend(infos_defilement_defaire(t)?);
         m.extend(sans_guru(t, f)?);
         m.extend(pros_cons(l, t, f, opts, tx)?);
         m.extend(infos_training_row(l, t, f, opts, tx)?);

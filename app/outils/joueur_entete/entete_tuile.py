@@ -199,6 +199,7 @@ MAILLOT = {"report-player-banner-max": dict(w=112, h=112, police=54),
            "report-player-banner-min": dict(w=92, h=92, police=44)}
 MAILLOT_NUMERO, MAILLOT_CONTOUR = (1.0, 1.0, 1.0, 0.96), (0.0, 0.0, 0.0, 0.85)
 MAILLOT_PETIT = dict(w=50, h=50, police=24)      # gom15 : maillot du coin de la photo (Large) ; plus utilisé (gom16)
+COUPE_HAUT_PHOTO = 2                             # gom73 : px du haut de la photo cachés (barre du bord lissé)
 PHOTO_RAPPORT = 0.8                              # gom17 : largeur / hauteur de la photo de FM (capture Medium 118 × 148)
 # gom17 (le joueur : « les pays sont décalés dans tous les sens ») : décalage à droite du bloc pays de FM (drapeau,
 # dans son modèle : pas modifiable) mesuré sur les captures (~6 px Medium / Small, ~11 px Large) -> marge négative
@@ -263,7 +264,7 @@ NUMERO = {"report-player-banner-max": dict(police=88, nom=24),
           "report-player-banner-mid": dict(police=80, nom=22),
           "report-player-banner-min": dict(police=66, nom=21)}   # nom de FM : 20 px (fm-universe-20px)
 NOM = f"{PREFIXE}-v{VERSION}" + ("-mpc7" if MEDIUM_PC else "") \
-    + {"pastilles": "-lpc3", "dessous": "-lrien1"}.get(LARGE_TUILE, "") + ("-num4" if STYLE_NUMERO else "") + ("-gom72pc4" if STYLE_GOMEZ else "") \
+    + {"pastilles": "-lpc3", "dessous": "-lrien1"}.get(LARGE_TUILE, "") + ("-num4" if STYLE_NUMERO else "") + ("-gom76pc4" if STYLE_GOMEZ else "") \
     + (f"-hmode{ENTETE_PLUS}m{ENTETE_PLUS + 30}" if ENTETE_PLUS else "") \
     + ("" if COULEUR_CLUB else "-sanscoul2")   # + N px Small, N + 30 Medium ; option entete_couleur_club
 # num2 : cases fondues (dégradé du club au fond), plus de traits ; num3 : halo (HALO), numéro à côté de la photo
@@ -279,6 +280,8 @@ JOUEUR, EQUIPE = 1145176065, 1145176088
 TAILLES = {
     # v25 : rayons -10 % (le joueur : « que ça respire un poil plus » ; plus petit = plus de marge, pas de flash)
     # v39 (le joueur : en Large, v38 poussait la fiche = bas qui défile) : 172 + 2 x 4 = 180 = hauteur de FM
+    # gom75 (2026-11-29, le joueur : bloc du bas qui monte / descend de ~19 px écran en Large, « trop d'espace vide en
+    # haut ») : en-tête 180 -> 164 : VU, la page défile pareil -> gom76 : 172 + 2 x 4 = 180 remis (v39 validé)
     "report-player-banner-max": dict(poly=(256, 202), haut=172, marge_haut=4, ecart=12, rayon_px=50.0,
                                      # v32 : statut + niveau en une colonne, le reste à l'identité (nom)
                                      poids=dict(statut_niveau=1.75, ident=2.65)),
@@ -1743,7 +1746,9 @@ def tuiles_gomez(t, carte, dims, src, p, txt, photo, haut_src, rm_model, s_vis, 
                          {"flex-shrink": 0}, ["column-direction-normal", "align-items-center"])
     for i, zv in enumerate(vp):
         large = i == 0
-        css = {"flex-shrink": 0}
+        # gom73 (le joueur : fine barre au-dessus de chaque photo, absente des fichiers) : bord de la texture lissée
+        # (rangée du bas qui déborde en haut) -> cadre qui coupe dans les 3 modes, photo remontée de COUPE_HAUT_PHOTO
+        css = {"flex-shrink": 0}   # gom74 : gom73 défait (sans effet sur la barre, réglée par essai_photo_bord)
         if large:   # cadre DANS le SIVisible (styles sur un SIVisible parfois ignorés, technique.md)
             css.update({"height": ph_h, "min-height": ph_h, "max-height": ph_h, "overflow": "hidden"})
         zb = boite(t, zv, css, ["column-direction-normal", "align-items-center"])

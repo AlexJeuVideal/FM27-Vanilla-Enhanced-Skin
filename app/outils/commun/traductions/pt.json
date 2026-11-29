@@ -1573,5 +1573,12 @@
 "1609": "Treino individual: equipas do clube (ligações em Grande, botões em Médio / Pequeno), separador Relatório de treino, polegares, lista mais larga em Grande (com Kinito). Vista Detalhes personalizável: larguras guardadas e clique direito > Inserir coluna (Relação com os média incluída: a antiga opção foi retirada, adiciona-a à mão)",
 "1610": "Largura das colunas: nas tabelas adicionadas ou alteradas pela skin, podes ajustar a largura das colunas à mão (arrasta a borda de um cabeçalho). Nas tabelas com vistas personalizadas (Treino individual, Olheiro / analista designado…) fica guardada, e o clique direito > Inserir coluna deixa-te escolher as colunas. Nas outras, ainda não: ao sair do ecrã, o FM repõe as larguras da skin.",
 "1611": "Eficácia tática no espaço vazio sob o campo (visualização Pequena, fora dos jogos)",
-"1612": "Táticas > Forma da equipa"
+"1612": "Táticas > Forma da equipa",
+"1613": "Fotos recortadas dos jogadores: acabou a linha fina acima da cabeça",
+"1614": "Fotos dos jogadores (perfil, ao passar o rato, listas...)",
+"1615": "Observação > Recrutamento de equipa técnica (clique direito > Inserir coluna)",
+"1616": "Pesquisa de equipa técnica: grupo « Estrelas da equipa técnica » em Inserir coluna. Estrelas de treino por categoria, como no ecrã Atribuição de treinadores, para TODA a equipa técnica (mesmo fora do teu clube). Clique no cabeçalho: do maior para o menor, depois ao contrário",
+"1617": "A app ainda não responde. Se durar mais de um minuto, o teu antivírus provavelmente bloqueia o programa da app (fm27-serveur): adiciona a pasta da app às suas exceções e reinicia a app. Caso contrário, pergunta no Discord e anexa o ficheiro backups\\app.log da pasta da app.",
+"1618": "A atualização está instalada, mas a app não reiniciou sozinha. Fecha esta janela e abre a app de novo com o teu lançador habitual.",
+"1619": "Porque um membro da equipa técnica com mais estrelas pode aparecer mais abaixo: o FM só sabe ordenar por um número do membro, não por um cálculo. A ordem usa o atributo que mais conta na categoria (x6: Ataque para Tática ofensiva, Guarda-redes para Guarda-redes...). As estrelas somam também o atributo x3 e Motivação + Determinação + Autoridade (x2): com o atributo x6 igual ou próximo, estes não decidem a ordem. As estrelas são as de um treinador numa só categoria: o FM baixa-as quando ele tem várias (carga de trabalho)."
 }

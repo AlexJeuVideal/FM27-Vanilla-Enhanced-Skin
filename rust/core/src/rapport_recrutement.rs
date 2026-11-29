@@ -83,17 +83,17 @@ const MESSAGE: &str = "isMessage";
 const ENVELOPPES: [&str; 3] = ["UIPickerRapportFM", "UIPickerRapportHorsLarge", "UIPickerRapportMsgFM"];
 
 const MAX_INFOS_MSG: f64 = 40.0;
-const VERSION_MESSAGE: u32 = 11;
+const VERSION_MESSAGE: u32 = 12;
 const MESSAGE_MODELES: [&str; 2] = ["ScoutingReportBlock_Large", "ScoutingReportBlock_Small"];
 const MESSAGE_RAPPORT: &str = "ScoutReport";
 const MESSAGE_COLONNES: [&str; 2] = ["LeftColumn", "RightColumn"];
 const MESSAGE_TRAITS: [&str; 2] = ["VerticalDivider1", "HorizontalDivider2"];
 const EFFICACITE_MSG: &str = "config.ShowTacticalEffectiveness";
 const MESSAGE_ONGLETS_DROITE: &str = "ScoutingReport-TopRightPart";
-const NOM_MSG_FM: &str = "UIPickerRapportMsgFM-v11";
-const NOM_MSG_COPIE: &str = "UIPickerRapportMsgFM24-v11";
-const NOM_MSG_INFOS: &str = "UIPickerRapportMsgInfos-v11";
-const NOM_MSG_INFOS_LARGE: &str = "UIPickerRapportMsgInfosLarge-v11";
+const NOM_MSG_FM: &str = "UIPickerRapportMsgFM-v12";
+const NOM_MSG_COPIE: &str = "UIPickerRapportMsgFM24-v12";
+const NOM_MSG_INFOS: &str = "UIPickerRapportMsgInfos-v12";
+const NOM_MSG_INFOS_LARGE: &str = "UIPickerRapportMsgInfosLarge-v12";
 
 fn mapv(paires: &[(&str, Value)]) -> Value {
     let mut d = Value::map();
@@ -943,7 +943,7 @@ fn infos_en_ligne(t: &mut Modele, rm: i64) {
             cls.insert(0, "row-direction-normal".into());
         }
         if avait_ecart {
-            cls.push("margin-right-global-gap-extra-large".into());
+            cls.push("margin-right-global-gap-large".into());
         }
         t.set_classes(r, cls);
     }
@@ -979,10 +979,30 @@ fn construire_message(o: &mut Ouvert, src: &Sources) -> Result<String> {
             ("flex-shrink", Value::Int(1)),
             ("flex-basis", Value::Int(0)),
             ("min-width", Value::Int(0)),
+            ("overflow", Value::from("hidden")),
         ],
     )?;
     let rm_l = infos(o, src, v, None)?;
     infos_en_ligne(&mut o.t, rm_l);
+    // v12 : cases serrées, textes à la ligne (débordaient sur la date du recruteur en Large)
+    for r in o.t.parcours(Some(rm_l)).into_iter().skip(1) {
+        if o.t.type_name(r).ends_with("SIText") {
+            let cl: Vec<String> = o
+                .t
+                .classes(r)
+                .into_iter()
+                .filter(|c| !c.contains("ellipsis") && !c.contains("no-wrap"))
+                .collect();
+            o.t.set_classes(r, cl);
+            o.f.styler(
+                &mut o.t,
+                r,
+                &[("white-space", Value::from("normal")), ("flex-shrink", Value::Int(1)), ("min-width", Value::Int(0))],
+            )?;
+        } else {
+            o.f.styler(&mut o.t, r, &[("flex-shrink", Value::Int(1)), ("min-width", Value::Int(0))])?;
+        }
+    }
     let fm = mode_visible(&mut o.t, src, rapport, Some(0), NOM_MSG_FM, OP_FM, &[], 0)?;
     for c in o.t.enfants(rapport).into_iter().skip(1) {
         o.t.deplacer(c, fm, None)?;

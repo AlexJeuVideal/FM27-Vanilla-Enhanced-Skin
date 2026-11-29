@@ -115,7 +115,7 @@ MARKER = os.path.join(backup.BACKUP_DIR, "rapport_recrutement_fm24.actif")
 # [ recommandation, niveau, efficacité, transferts | attributs (à la place de Pour / Contre) | Infos, matchs, comparaison ]
 MAX_INFOS_MSG = 40.0                                 # message v11 : Infos à la largeur de son contenu, au plus 40 %
 #   (2026-11-12, le joueur, Medium / Small : vide entre Infos et le trait, la note serrée à droite)
-VERSION_MESSAGE = 11                                 # v7 : sans l'efficacité tactique (plantage) ; v8 : colonne
+VERSION_MESSAGE = 12                                 # v12 : Large, Infos en ligne serrées (débordaient sur la date) ; v7 : sans l'efficacité tactique (plantage) ; v8 : colonne
 #   de gauche qui défile (fiche > Rapports en Large : Pour / Contre sortaient de la tuile) ; v9 : Infos limité en
 #   largeur (PART_INFOS), textes à la ligne ; v10 (2026-11-11, le joueur : messages qui mettent du temps à
 #   s'afficher) : le rapport de FM n'est plus gardé caché (un SIVisible caché construit et lie quand même tout son
@@ -641,8 +641,17 @@ def infos_en_ligne(t, rm):
         if not ligne:                         # conteneur de lignes : en rangée
             cls = ["row-direction-normal"] + cls
         if ECART_INFOS in (t.elem(r).get("m_Classes") or []):
-            cls.append("margin-right-global-gap-extra-large")
+            cls.append("margin-right-global-gap-large")   # v12 : extra-large -> large
         t.elem(r)["m_Classes"] = cls
+    # v12 (2026-11-29, capture d'un joueur en Large : « Nationale » sous la date du recruteur) : les cases se serrent
+    # et les textes passent à la ligne au lieu de déborder sur la date (min-width 0 de la case = contenu qui dépassait)
+    for r in list(sous_arbre(t, rm))[1:]:
+        if typ(t, r).endswith("SIText"):
+            t.elem(r)["m_Classes"] = [c for c in t.elem(r).get("m_Classes") or []
+                                      if "ellipsis" not in c and "no-wrap" not in c]
+            t.styles.style(t, r, {"white-space": "normal", "flex-shrink": 1, "min-width": 0})
+        else:
+            t.styles.style(t, r, {"flex-shrink": 1, "min-width": 0})
     return rm
 
 
@@ -661,7 +670,7 @@ def construire_message(t, src):
     v = mode_visible(t, src, pd, t.children(pd).index(date), NOM_MSG_INFOS_LARGE, OP_LARGE,
                      ["row-direction-normal", "align-items-center", "margin-left-global-gap-extra-large"],
                      MODE_LARGE)   # v6 : collé à gauche, contre « Analyste » (v5 centré : touchait la date)
-    t.styles.style(t, v, {"flex-grow": 1, "flex-shrink": 1, "flex-basis": 0, "min-width": 0})
+    t.styles.style(t, v, {"flex-grow": 1, "flex-shrink": 1, "flex-basis": 0, "min-width": 0, "overflow": "hidden"})
     infos_en_ligne(t, infos(t, src, v, None))
     # v2 en jeu : rien d'affiché, #ScoutReport est un enfant d'un aiguillage (BindableSwitchElement : enfant n° 1
     # = rapport) -> il reste à sa place, son contenu de FM caché dedans, la copie à côté de lui (dedans aussi)

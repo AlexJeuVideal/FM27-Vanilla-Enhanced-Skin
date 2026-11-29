@@ -6,6 +6,24 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 
 ## Français
 
+### v2.22 (29 novembre 2026)
+
+**Fiche joueur (mode Large)**
+- **Correction : le bloc du bas de la fiche (attributs, Infos, polygone) ne monte et ne descend plus de quelques pixels** quand on fait défiler. La zone du polygone dépassait de 16 px au-dessus de la grille de FM et faisait défiler toute la page : elle tient maintenant dans la fiche, polygone de la même taille.
+- **Polygone bien centré** entre les deux traits (même écart à gauche et à droite).
+- **Caractéristiques : 3 environ, le reste défile** avec une barre qu'on peut attraper à la souris (ou à la molette). La colonne Infos n'est plus écrasée chez les joueurs qui en ont beaucoup. La liste est limitée à la même hauteur en Medium / Small (5 ou 6 visibles, Infos y est plus large).
+
+**Rapports du recruteur (mode Large)**
+- **Correction : dans les messages de rapport, la ligne d'infos du joueur ne déborde plus sur la date** : les textes se serrent et passent à la ligne.
+
+**Photos**
+- **Nouveau : plus de fine barre au-dessus de la tête sur les photos détourées** (packs de photos sans fond), partout dans le jeu. FM lisait le bas de la photo en haut de l'image en la réduisant : l'image est recadrée d'1 % en haut et en bas, rien d'autre ne change. Tuile « Photos détourées des joueurs » (Joueur : en-tête).
+
+**Tactiques**
+- **Photos des joueurs sur le terrain des tactiques un peu plus haut** (3 px).
+
+**App**
+- Les derniers textes de l'app (démarrage lent, mise à jour sans relance, étoiles du staff) sont traduits dans les 10 autres langues.
 ### v2.21 (27 novembre 2026)
 
 **Mac**
@@ -1326,6 +1344,24 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 
 ## English
 
+### v2.22 (29 November 2026)
+
+**Player profile (Large mode)**
+- **Fix: the bottom block of the profile (attributes, Info, polygon) no longer moves up and down by a few pixels** when scrolling. The polygon area went 16 px above FM's grid and made the whole page scroll: it now fits inside the profile, same polygon size.
+- **Polygon properly centred** between the two lines (same gap on the left and right).
+- **Traits: about 3, the rest scrolls** with a scrollbar you can grab with the mouse (or the wheel). The Info column is no longer squashed for players who have many. The list is capped at the same height in Medium / Small (5 or 6 visible, Info is wider there).
+
+**Scout reports (Large mode)**
+- **Fix: in report messages, the player's info line no longer runs over the date**: the texts tighten and wrap.
+
+**Photos**
+- **New: no more thin line above the head on cut-out photos** (photo packs without background), everywhere in the game. FM read the bottom of the photo at the top of the image when shrinking it: the image is cropped by 1% at the top and bottom, nothing else changes. Tile "Cut-out player photos" (Player: header).
+
+**Tactics**
+- **Player photos on the tactics pitch slightly higher** (3 px).
+
+**App**
+- The latest app texts (slow start, update without restart, staff stars) are translated into the 10 other languages.
 ### v2.21 (27 November 2026)
 
 **Mac**

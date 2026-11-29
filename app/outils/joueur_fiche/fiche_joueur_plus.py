@@ -249,10 +249,12 @@ LARGE_PC_SEULS = options.get("entete_vue") == "tuile" and not LARGE_POLYGONE
 PC_DESSOUS = POLYGONE_PC_DESSOUS or LARGE_TUILE == "dessous"
 PROJETS_LARGE = LARGE_TUILE == "pastilles" and not PC_DESSOUS   # 2026-11-19 : Large = polygone en haut, Projets dessous
 RAYON_PROJETS_PLUS = 4        # ... rayon du polygone (%) en plus avec Projets dessous (proj2)
-DECALAGE_POLY_PROJETS = 12    # ... px vers la droite (centré dans la place visible, trait de FM retiré)
+BOITE_POLY_FM = 306           # px : hauteur de la boîte du polygone de FM en Large (mesurée au mod ; largeur 388)
+HAUTEUR_POLY_PROJETS = 260    # proj8 : boîte ramenée à 260 (haut 14 px sous la grille au lieu de 16 au-dessus)
+DECALAGE_POLY_PROJETS = 2     # proj9 (mesuré au mod : étiquettes 1413-1634, trait 1391, bord 1652 = 22 / 18 -> 20 / 20) ; proj7 : 4 (capture proj6 = 12 : 23 px à gauche des étiquettes, 2 px à droite -> 8 px à gauche) ; proj5 : 5 (capture : centre au milieu mais « Jeu aérien » collé au trait, ~20 px vides à droite) ; proj4 -3 ; (le joueur : « quelques pixels à droite », centré entre les traits) ; ... px vers la droite (proj2 : 12 ; proj3, 2026-11-29, le joueur : « trop à droite » -> 6 vers la gauche)
 VERSION_POLYGONE_LARGE = "uipicker-polygone-large-v8" + (f"-pcseul1-{VERSION_COLONNE}" if LARGE_PC_SEULS else
                                                          f"-lpcb1-{VERSION_COLONNE}" if PC_DESSOUS else
-                                                         f"-lpoly2proj2{SUFFIXE}" if PROJETS_LARGE else
+                                                         f"-lpoly2proj10{SUFFIXE}" if PROJETS_LARGE else
                                                          f"-pc2-{VERSION_COLONNE}" if LARGE_POUR_CONTRE else
                                                          f"-pcb1-{VERSION_COLONNE}" if POLYGONE_PC_DESSOUS else "")   # v7 : polygone par taille de texte ; v8 : zone fixe,
                                                          # rayon qui rapetisse   # v3 : tailles prévues des colonnes comme Guru ; v4 :
@@ -1172,6 +1174,7 @@ def polygone_large(t):
         if pcb is None:
             msg_pc = ["mode Large : Pour / Contre introuvables (fonction coupée ?), polygone seul"]
     for op, valeur, largeur, rayon in TAILLES_TEXTE:
+        haut_poly = None
         b = ni.make_binding(s_vis.sd(vis_m)["Binding"], op, [TAILLE_TEXTE], valeur)
         taille = ni.new_visible(t, s_vis, vis_m, droite, None, "", b, ["row-direction-normal", "align-self-stretch"])
         t.elem(taille)["m_RuleIndex"] = -1
@@ -1247,6 +1250,10 @@ def polygone_large(t):
             t.styles.style(t, taille, {"overflow": "visible"})
             t.styles.style(t, col, {"overflow": "visible"})
             rayon = rayon + RAYON_PROJETS_PLUS
+            # proj8 (mesuré au mod, 2026-11-29 : boîte du polygone 388 x 306, 16 px au-dessus de la grille = la page
+            # défilait de 16 px) : boîte haute de HAUTEUR_POLY_PROJETS, rayon (% du plus petit côté) relevé d'autant
+            haut_poly = HAUTEUR_POLY_PROJETS
+            rayon = round(rayon * BOITE_POLY_FM / HAUTEUR_POLY_PROJETS, 2)
             err = blocs_small(t, col)
             if err and not msg_pc:
                 msg_pc = [f"mode Large : Projets sous le polygone ignorés ({err})"]
@@ -1257,6 +1264,10 @@ def polygone_large(t):
         sd["SpiderChartRadiusPercentage"] = float(rayon)
         sd["NumberOfInnerRings"] = guru.ANNEAUX_POLYGONE
         sd["LabelsTemplate"]["m_AssetGUID"] = guru.GUID_ETIQUETTES
+        if haut_poly:
+            # proj10 (mesuré au mod : proj8/9 boîte écrasée à 221 px = polygone plus petit) : ne rétrécit pas
+            t.styles.style(t, poly, {"height": haut_poly, "min-height": haut_poly, "max-height": haut_poly,
+                                     "flex-shrink": 0})
 
     # bouton de FM à côté d'« Infos » (Large : attributs <-> polygone) : caché, comme la vue Guru ; pas retiré (les
     # conditions polygon_visible copient sa liaison) : dans un conteneur affiché seulement hors Large, lui seulement
@@ -1477,6 +1488,87 @@ def liste_traits(t):
     t.elem(liste)["m_Classes"] = [c for c in cls if not c.startswith("uipicker-liste-traits-v")] + [VERSION_LISTE_TRAITS]
     return [f"caractéristiques : liste haute de {HAUTEUR_LISTE_TRAITS} px au moins (2 lignes)"]
 
+
+# 2026-11-29 : essais du jour (caractéristiques / suspensions bridées qui défilent, v1-v3) REFUSÉS : la page en Large
+# défilait (la grille de FM compte tout ce qui dépasse du bloc, même caché dans une liste qui défile). Retour à FM :
+# les deux défaiseurs retirent nos propriétés et classes (liste_traits garde son min-height), Truncate de FM remis.
+SUSPENSIONS = "PlayerReportBansBlock"
+
+
+def _sans_props(t, r, noms):
+    ids = {PROPRIETES[n][0] for n in noms}
+    e = t.elem(r)
+    if e.get("m_RuleIndex", -1) < 0:
+        return
+    reste = [p for p in t.styles.values(e["m_RuleIndex"]) if p[0] not in ids]
+    e["m_RuleIndex"] = t.styles.add_rule(reste) if reste else -1
+
+
+def traits_retour(t):
+    liste = first(t, lambda r: t.name(r) == "PlayerTraitsList")
+    cls = (t.elem(liste).get("m_Classes") or []) if liste is not None else []
+    if not any(c.startswith("uipicker-traits-defil-v") for c in cls):
+        return []
+    _sans_props(t, liste, ("max-height", "flex-shrink"))
+    t.sd(liste)["Truncate"] = 1
+    garde = [c for c in cls if not c.startswith("uipicker-traits-defil-v")]
+    if "flex-no-shrink-class" not in garde:
+        i = garde.index("flex-grow-class") + 1 if "flex-grow-class" in garde else len(garde)
+        garde.insert(i, "flex-no-shrink-class")
+    t.elem(liste)["m_Classes"] = garde
+    return ["caractéristiques : remises comme FM (liste coupée par FM, plus de défilement)"]
+
+
+# traits v3 (2026-11-29, le joueur : « remets le scroll dans les caractéristiques, qu'on puisse attraper la barre à la
+# souris » ; le mouvement de la page venait en fait de la boîte du polygone, proj8) : la liste de FM (Truncate 0,
+# hauteur naturelle) dans un SIScrollView de FM (comme Pour / Contre en Small : barre qu'on attrape) borné en hauteur
+NOM_TRAITS_DEFIL = "UIPickerTraitsDefilement"
+VERSION_TRAITS_DEFIL = "uipicker-traits-defil-v3"
+HAUTEUR_MAX_TRAITS = 102        # px : ~3 caractéristiques sur 2 lignes (~34 px chacune, mesuré sur capture Large)
+MOLETTE_TRAITS = 34.0           # px par cran de molette (FM : 450 dans ce SIScrollView)
+
+
+def traits_defilement(t):
+    liste = first(t, lambda r: t.name(r) == "PlayerTraitsList")
+    if liste is None:
+        return ["liste des caractéristiques (PlayerTraitsList) introuvable (le jeu a changé ?), défilement ignoré"]
+    olds = named(t, NOM_TRAITS_DEFIL)
+    if len(olds) == 1 and VERSION_TRAITS_DEFIL in (t.elem(olds[0]).get("m_Classes") or []) \
+            and t.parent.get(liste) == olds[0]:
+        return []
+    for o in olds:   # version d'avant : liste remise à sa place
+        p = t.parent[o]
+        i = t.children(p).index(o)
+        for j, k in enumerate(list(t.children(o))):
+            move(t, k, p, i + j)
+        t.remove(o)
+    ds = src_tree(DEFILEMENT_SOURCE)
+    sv = ds and first(ds, lambda r: typ(ds, r).endswith("SIScrollView"))
+    if sv is None:
+        return ["défilement de FM introuvable (le jeu a changé ?), défilement des caractéristiques ignoré"]
+    parent = t.parent[liste]
+    v = t.clone(sv, parent, t.children(parent).index(liste), src=ds)
+    for c in list(t.children(v)):
+        t.remove(c)
+    t.sd(v)["name"], t.sd(v)["name_UxmlAttributeFlags"] = NOM_TRAITS_DEFIL, 1
+    t.sd(v)["mouseWheelScrollSize"] = MOLETTE_TRAITS
+    t.elem(v)["m_Classes"], t.elem(v)["m_RuleIndex"] = ["align-self-stretch", VERSION_TRAITS_DEFIL], -1
+    t.styles.style(t, v, {"max-height": HAUTEUR_MAX_TRAITS, "flex-grow": 0, "flex-shrink": 1, "min-height": 0})
+    t.sd(liste)["Truncate"] = 0
+    if "Truncate_UxmlAttributeFlags" in t.sd(liste):
+        t.sd(liste)["Truncate_UxmlAttributeFlags"] = 1
+    move(t, liste, v)
+    return [f"caractéristiques : {HAUTEUR_MAX_TRAITS} px au plus (~3), le reste défile (barre attrapable)"]
+
+
+def suspensions_retour(t):
+    table = first(t, lambda r: t.name(r) == "BansOverviewTable")
+    cls = (t.elem(table).get("m_Classes") or []) if table is not None else []
+    if not any(c.startswith("uipicker-suspensions-defil-v") for c in cls):
+        return []
+    _sans_props(t, table, ("max-height", "flex-shrink", "min-height"))
+    t.elem(table)["m_Classes"] = [c for c in cls if not c.startswith("uipicker-suspensions-defil-v")]
+    return ["suspensions : remises comme FM (plus de hauteur max)"]
 
 def recaler(t, r):
     """clone() ne refait que m_Parent : l'identifiant du parent aussi, s'il existe (comme Kinito)"""
@@ -1960,10 +2052,26 @@ def trait_colonne_polygone(t):
     return ["Large : trait à droite du polygone retiré (colonne de FM cachée)"]
 
 
+# 2026-11-29 : essai « tout Infos défile » (SIScrollView sous le titre, v1 / v2) refusé par le joueur (la page sous
+# l'en-tête défilait) -> caractéristiques et suspensions bridées à la place (traits_defilement,
+# suspensions_defilement). Ce défaiseur remet le contenu d'Infos à sa place chez ceux qui avaient l'essai
+NOM_DEFIL_INFOS = "UIPickerInfosDefilement"
+
+
+def infos_defilement_defaire(t):
+    info = first(t, lambda r: t.name(r) == "InfoBlockFrame")
+    olds = [k for k in t.children(info) if t.name(k) == NOM_DEFIL_INFOS] if info is not None else []
+    for o in olds:
+        i = t.children(info).index(o)
+        for j, k in enumerate(list(t.children(o))):
+            move(t, k, info, i + j)
+        t.remove(o)
+    return ["Infos : défilement de tout le bloc retiré (essai)"] if olds else []
+
 def jobs():
     # 2026-11-12 : la vue FM Guru est un script à part (fiche_fmguru.py) qui prend le dessus : cette fonction est
     # désactivée quand elle est choisie (main) ; sans_guru nettoie encore une vue Guru d'avant (v1 à v12, ici)
-    big = [fn for on, fn in ((True, sans_guru), (POUR_CONTRE_A_LA_PLACE_DU_POLYGONE, pros_cons), (ENTRAINEMENT_RAPIDE, infos_training_row),
+    big = [fn for on, fn in ((True, infos_defilement_defaire), (True, sans_guru), (POUR_CONTRE_A_LA_PLACE_DU_POLYGONE, pros_cons), (ENTRAINEMENT_RAPIDE, infos_training_row),
                              (LEGENDE_A_GAUCHE, key_left), (LEGENDE_A_GAUCHE, largeur_postes), (True, largeur_options),
                              (POUR_CONTRE_A_LA_PLACE_DU_POLYGONE, largeur_colonne_pc), (True, largeur_infos),
                              (SEPARATEUR_ENTRAINEMENT, training_separator),
@@ -1980,7 +2088,8 @@ def jobs():
     big.append(sans_coupe)   # 2026-11-15 : essais contre le défilement d'1 px en Large défaits (mis de côté)
     # un seul passage par modèle : deux passages séparés repartiraient chacun de l'état d'origine
     return [(POSTES, bouton_comparer), (NOTE_ENTRAINEMENT, pastille_note), (LIGNE_TRAITS, ligne_traits),
-            (LISTE_TRAITS, liste_traits)] \
+            (LISTE_TRAITS, lambda t: liste_traits(t) + traits_retour(t) + traits_defilement(t)),
+            (SUSPENSIONS, suspensions_retour)] \
         + ([(LIGNE_ATTRIBUT, ligne_attribut)] if POLYGONE_LARGE else []) \
         + ([(LIGNE_PC_LARGE, ligne_pc_large)]   # 2026-11-07 : aussi grande tuile (pcseul : lignes vides sans elle)
            if POLYGONE_LARGE and (LARGE_POUR_CONTRE or PC_DESSOUS or LARGE_PC_SEULS) else []) \
