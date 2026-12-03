@@ -173,14 +173,11 @@ OPTIONS = {
         # taille cachée dans Infos avec la grande tuile (elle est dans l'en-tête) ; Kinito 26.20 refaite (si-actif)
         "aussi": ["fiche_joueur_plus", "kinito_entete_large"],
     },
-    # 2026-11-19 (le joueur, maquette « A ») : lu par entete_fiche (entete_tuile) ; « numero » = grand numéro du maillot
-    # derrière la photo, nom plus gros, trait doré à gauche, cartes sans fond ni bord (« que l'en-tête se fonde dans le
-    # skin ») ; « gomez » validé en jeu 2026-11-19 (fiche du skin de base)
+    # 2026-11-19 (le joueur) : lu par entete_fiche (entete_tuile) ; « gomez » validé en jeu (fiche du skin de base) ;
+    # « numero » (grand numéro à gauche de la photo) retiré le 2026-12-03 : un ancien choix retombe sur « cartes »
     "entete_style": {
         "titre": ("Style de l'en-tête en cartes", "Card header style"),
         "valeurs": [("cartes", ("cartes (fond et bord)", "cards (background and border)")),
-                    ("numero", ("grand numéro, cases fondues aux couleurs du club",
-                                "big number, boxes blended into the club colours")),
                     ("gomez", ("3 tuiles qui regroupent : identité, club, statut",
                                "3 grouped tiles: identity, club, status"))],
         "script": "entete_fiche",

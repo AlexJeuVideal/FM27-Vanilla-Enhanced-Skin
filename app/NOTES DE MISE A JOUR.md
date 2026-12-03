@@ -6,6 +6,14 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 
 ## Français
 
+### v2.23 (3 décembre 2026)
+
+**Fiche joueur**
+- **Style d'en-tête « grand numéro » retiré** (grand numéro doré à gauche de la photo) : c'était un essai resté dans les réglages. Si tu l'avais choisi, l'en-tête repasse en « cartes » à la prochaine installation du skin.
+
+**Messages NXGN et 50 meilleurs joueurs du monde**
+- **Correction : le bouton « Ajouter à la sélection » sous chaque joueur ne faisait rien.** Il ouvre maintenant la liste des durées de FM : clique dessus, puis choisis la durée.
+
 ### v2.22 (29 novembre 2026)
 
 **Fiche joueur (mode Large)**
@@ -1343,6 +1351,14 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 ---
 
 ## English
+
+### v2.23 (3 December 2026)
+
+**Player profile**
+- **« Big number » header style removed** (big golden number left of the photo): it was a test left in the settings. If you had picked it, the header goes back to « cards » the next time you install the skin.
+
+**NXGN and world's 50 best players messages**
+- **Fix: the « Add to shortlist » button under each player did nothing.** It now opens FM's list of durations: click it, then pick the duration.
 
 ### v2.22 (29 November 2026)
 

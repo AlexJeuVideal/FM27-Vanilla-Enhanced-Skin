@@ -1,8 +1,8 @@
 //! Messages « NXGN » et « 50 meilleurs joueurs du monde » : bouton FM « Ajouter à la sélection » sous chaque joueur
-//! (port de `recrutement/selection_top50.py`, v3).
+//! (port de `recrutement/selection_top50.py`, v4).
 //!
 //! Bouton = FMActionButton de l'outil Recrutement (RecruitmentFocusToolMainBlock #matched-add-to-shortlist-button),
-//! RecordsBinding `playerWithRank.Player`, gabarit ActionsListSplitLeftWidget, un seul bouton. La carte (#player)
+//! RecordsBinding `playerWithRank.Player`, gabarit ActionsListRegularWidget (liste des durées), un seul bouton. La carte (#player)
 //! passe en hauteur auto, son bas (#2ndHalf) en flex 0 0 auto. v1 (bouton au-dessus de la liste) : seulement retiré.
 
 use std::collections::HashSet;
@@ -17,8 +17,8 @@ pub type Ecrit = (usize, i64, Value);
 
 const CARTE: &str = "TopPlayerRow";
 const ANCIEN: &str = "TopPlayersInTheWorldNewsStoryBlock";
-const VERSION: u32 = 3;
-const GABARIT: &str = "c2457fe00d1f4526b3f9db9cd9513a93";
+const VERSION: u32 = 4;
+const GABARIT: &str = "23461237760028345adfc0d8d53a3f7b";
 const NOM: &str = "UIPickerSelectionTop50";
 const SOURCE: &str = "RecruitmentFocusToolMainBlock";
 const BOUTON: &str = "matched-add-to-shortlist-button";

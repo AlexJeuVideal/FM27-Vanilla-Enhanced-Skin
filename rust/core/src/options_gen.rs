@@ -256,7 +256,6 @@ pub static OPTIONS: &[OptionDef] = &[
         titre_en: "Card header style",
         valeurs: &[
             Valeur { id: "cartes", fr: "cartes (fond et bord)", en: "cards (background and border)" },
-            Valeur { id: "numero", fr: "grand numéro, cases fondues aux couleurs du club", en: "big number, boxes blended into the club colours" },
             Valeur { id: "gomez", fr: "3 tuiles qui regroupent : identité, club, statut", en: "3 grouped tiles: identity, club, status" },
         ],
         script: "entete_fiche",

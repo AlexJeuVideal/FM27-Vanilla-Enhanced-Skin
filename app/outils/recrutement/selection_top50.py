@@ -1,6 +1,6 @@
 """Messages « NXGN » (50 meilleurs jeunes) et « 50 meilleurs joueurs du monde » (news TopPlayersInTheWorldNews, un
 seul modèle pour les deux : TopPlayersInTheWorldNewsStoryBlock, cartes TopPlayerRow) : un bouton « Ajouter à la
-sélection » sous chaque joueur, un clic = ajouté à la sélection (shortlist).
+sélection » sous chaque joueur : clic, puis choix de la durée (shortlist).
 
 Bouton = FMActionButton « Ajouter à la sélection » de FM (action 1097488485, gabarit d'actions 23461237…), copié de
 l'outil Recrutement (RecruitmentFocusToolMainBlock #matched-add-to-shortlist-button). Libellé = celui de l'action FM
@@ -15,6 +15,8 @@ v2 (2026-11-14) : bouton en bas de chaque carte (TopPlayerRow, utilisée seuleme
 v3 (2026-11-14) : gabarit d'actions ActionsListSplitLeftWidget (c2457fe0…, celui du #PrimaryAction du bouton divisé
   de FM, ActionSplitButtonWidget, avec ShowOnlyFirstButton) au lieu d'ActionsListRegularWidget : espoir = un seul
   bouton qui fait la 1re durée (Indéfiniment) en un clic.
+  VU (2026-12-03) : le bouton ne fait rien. Ce gabarit envoie item.Event sans gérer item.ChildList (les durées).
+v4 (2026-12-03) : retour au gabarit de la v2 (ActionsListRegularWidget : liste des durées de FM, 2 clics).
 Usage : selection_top50.py appliquer | si-actif | retirer | etat [--dry-run]
 """
 import json
@@ -32,8 +34,8 @@ from elements import src_tree, first, typ, copy_usings, plain  # noqa: E402
 CARTE = "TopPlayerRow"
 ANCIEN = "TopPlayersInTheWorldNewsStoryBlock"   # v1 : bouton au-dessus de la liste, seulement à retirer
 MODELES = [CARTE, ANCIEN]
-VERSION = 3
-GABARIT = "c2457fe00d1f4526b3f9db9cd9513a93"   # ActionsListSplitLeftWidget
+VERSION = 4
+GABARIT = "23461237760028345adfc0d8d53a3f7b"   # ActionsListRegularWidget (gère les sous-menus)
 NOM = "UIPickerSelectionTop50"
 CLASSE = f"uipicker-selection-top50-v{VERSION}"
 SOURCE, BOUTON = "RecruitmentFocusToolMainBlock", "matched-add-to-shortlist-button"

@@ -471,8 +471,8 @@ FONCTIONS = {
     # 2026-11-13, le joueur (né de essai_selection_top50) ; v2 2026-11-14 : un bouton par carte (WIP tant que pas vu)
     "selection_top50": dict(cat="recrutement",
                             fr="WIP Messages NXGN et 50 meilleurs joueurs du monde : bouton « Ajouter à la "
-                               "sélection » sous chaque joueur, en un clic",
-                            en="WIP NXGN and world's 50 best players messages: one-click « Add to shortlist » "
+                               "sélection » sous chaque joueur",
+                            en="WIP NXGN and world's 50 best players messages: « Add to shortlist » "
                                "button under each player"),
     # --- Vues d'AlexJeuVideal (hors_jeu : fichiers hors du jeu, retirés aussi par « Désinstaller tout ») ---
     "vues_alexjeuvideal": dict(cat="vues", hors_jeu=True,   # 2026-11-12, le joueur ; de base 2026-10-31
