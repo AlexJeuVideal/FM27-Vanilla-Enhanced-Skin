@@ -187,7 +187,10 @@ fn tooltip_parts(t: &Modele) -> Parts {
     });
     let foot_block = foot_comp.and_then(|c| t.parent_de(c)).and_then(|p| t.parent_de(p));
     let foot_container = foot_block.and_then(|b| t.parent_de(b));
-    let traits_container = premier(t, None, |r| t.nom(r) == "Traits").and_then(|r| t.parent_de(r));
+    // FM 27.2 : le cadre « Traits » (logo + texte) n'existe plus, son conteneur s'appelle TraitsBlock
+    let traits_container = premier(t, None, |r| t.nom(r) == "Traits")
+        .and_then(|r| t.parent_de(r))
+        .or_else(|| premier(t, None, |r| t.nom(r) == "TraitsBlock"));
     let visible_model = premier(t, None, |r| t.nom(r) == "PersonalityVisibleForActualPlayer");
     Parts { switch, physical, foot_block, foot_container, traits_container, visible_model }
 }
@@ -377,6 +380,18 @@ fn colonne_gauche(o: &mut Ouvert, l: &Lecture, col: i64, vis: i64) -> Result<std
         let pt = so.t.parent_de(titre).unwrap_or(titre);
         let c = o.t.cloner_externe(&so.t, pt, hc, None)?;
         o.f.copier_de(&so.f, &mut o.t, c)?;
+        // FM 27.2 a ajouté ces classes au cadre : retirées (mêmes tailles qu'avant)
+        let nouv = o.t.classes(c).iter().any(|x| x == "flex-direction-column");
+        let cl = o.t.classes(c).into_iter().filter(|x| x != "margin-bottom-global-gap-large" && x != "flex-direction-column").collect();
+        o.t.set_classes(c, cl);
+        if nouv {
+            // et leurs styles d'avant (en ligne)
+            let mut css = vec![("flex-direction", Value::from("column"))];
+            if i == 0 {
+                css.push(("margin-bottom", Value::Float(8.0)));
+            }
+            o.f.styler(&mut o.t, c, &css)?;
+        }
         sd_set(&mut o.t, c, "name", Value::from(""));
         ajouter_usings(&mut o.t, &so.t, &[pt]);
         for r in o.t.parcours(Some(c)) {
@@ -417,6 +432,19 @@ fn colonne_gauche(o: &mut Ouvert, l: &Lecture, col: i64, vis: i64) -> Result<std
     liste.extend(o.t.parcours(Some(k)));
     for r in ordre_set_py(&liste) {
         let n = o.t.nom(r);
+        // FM 27.2 a changé les classes de PlayerTraitsFrameList : celles d'avant (mêmes tailles qu'avant)
+        let avant: Option<&[&str]> = match n.as_str() {
+            _ if r == k => Some(&["align-self-stretch-class"]),
+            "PlayerTraitsFrame" => Some(&["align-self-stretch-class"]),
+            "PlayerTraitsVisibleSwitch" => Some(&["align-self-stretch-class", "flex-grow-class", "flex-no-shrink-class"]),
+            "PlayerTraitsSwitch" | "PlayerTraitsList" => Some(&["align-self-stretch-class", "flex-grow-class"]),
+            _ => None,
+        };
+        if let Some(avant) = avant {
+            let mut cl: Vec<String> = avant.iter().map(|c| c.to_string()).collect();
+            cl.extend(o.t.classes(r).into_iter().filter(|c| c.starts_with("uipicker-")));
+            o.t.set_classes(r, cl);
+        }
         if r == k || ["PlayerTraitsFrame", "PlayerTraitsSwitch", "PlayerTraitsList"].contains(&n.as_str()) {
             let cl = o.t.classes(r).into_iter().filter(|c| c != "flex-no-shrink-class").collect();
             o.t.set_classes(r, cl);
@@ -535,7 +563,10 @@ fn tooltip_polygon(o: &mut Ouvert, l: &Lecture) -> Result<Vec<String>> {
     });
     let t = &o.t;
     let attrs = premier(t, None, |r| est_attrs(t, r));
-    let infos = attrs.and_then(|a| t.parent_de(a)).and_then(|p| t.enfants(p).into_iter().find(|k| t.nom(*k) == "Frame"));
+    // colonne Infos : « Frame », « RightBlock » depuis FM 27.2
+    let infos = attrs
+        .and_then(|a| t.parent_de(a))
+        .and_then(|p| t.enfants(p).into_iter().find(|k| t.nom(*k) == "Frame" || t.nom(*k) == "RightBlock"));
     let tete =
         infos.and_then(|i| premier(t, Some(i), |r| t.classes(r).iter().any(|c| c == "justify-content-space-between")));
     let (Some(src), Some(sw_src), Some(case), Some(attrs), Some(tete)) = (src, sw_src, case, attrs, tete) else {

@@ -306,7 +306,31 @@ impl Lecture<'_> {
             Some((path_id, valeur)) => Feuille { path_id, valeur, modifiee: true },
             None => Feuille::lire(&self.ateliers[i], &tt)?,
         };
-        Ok(Some(Ouvert { i, pid, t: Modele::depuis(tt)?, f }))
+        let mut o = Ouvert { i, pid, t: Modele::depuis(tt)?, f };
+        if nom == crate::radar_avant::BLOC {
+            // FM 27.2 : radar sorti du bloc ; remis comme avant pour tout le skin
+            crate::radar_avant::deplier(self, &mut o)?;
+        }
+        Ok(Some(o))
+    }
+
+    /// Premier élément de type `type_fin` (fin du nom de type) d'un modèle de FM, ou, s'il n'y est plus, du premier
+    /// modèle de `deplaces` qui l'a (FM 27.2 sort des morceaux dans leur propre modèle : radar des attributs, icônes
+    /// capitaine…). Renvoie le modèle ouvert où il est.
+    pub fn ouvrir_avec(&self, nom: &str, deplaces: &[&str], depart_original: bool, type_fin: &str) -> Result<Option<(Ouvert, i64)>> {
+        for n in std::iter::once(nom).chain(deplaces.iter().copied()) {
+            if let Some(o) = self.ouvrir(n, depart_original)? {
+                if let Some(r) = o.t.parcours(None).into_iter().find(|&r| o.t.type_name(r).ends_with(type_fin)) {
+                    return Ok(Some((o, r)));
+                }
+            }
+        }
+        Ok(None)
+    }
+
+    /// Radar des attributs (FMSpiderChart) : PlayerAttributesLargeBlock, ou depuis FM 27.2 son modèle à part.
+    pub fn radar_attributs(&self, depart_original: bool) -> Result<Option<(Ouvert, i64)>> {
+        self.ouvrir_avec("PlayerAttributesLargeBlock", &["PlayerAttributesSpiderChart"], depart_original, "FMSpiderChart")
     }
 
     /// Valeur brute (sans arbre) : l'original ou l'actuel.

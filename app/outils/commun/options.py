@@ -320,21 +320,6 @@ OPTIONS = {
                  "Licensed competitions have their own match scoreboard. « Our scoreboard everywhere » puts ours "
                  "there (logos, kit colours, time below)."),
     },
-    # 2026-11-11 (retour Discord : Potentiel / Niveau actuel bloqués à 100) : la version chiffres des lignes de
-    # Modifier recherche (notes_staff, boîtes v21) passe en option, pas de base
-    "staff_recherche": {
-        "titre": ("Recherche de staff, lignes de Modifier recherche", "Staff search, Edit search rows"),
-        "valeurs": [("fm", ("menu de FM (Bon, Très bon...)", "FM's menu (Good, Very good...)")),
-                    ("chiffres", ("notes 1-20 avec + / - (casse certaines choses)",
-                                  "ratings 1-20 with + / - (breaks some things)"))],
-        "script": "notes_staff",
-        "aide": ("« Notes 1-20 » remplace le menu de FM par une zone à chiffres avec + / -, mais casse certaines "
-                 "choses : dans la recherche de JOUEURS, Potentiel et Niveau actuel ne montent plus au-dessus de 100 "
-                 "(un choix à 200 revient à 100) ; les + / - avancent de 5 en 5 et peuvent sortir de 1-20.",
-                 "« Ratings 1-20 » replaces FM's menu with a number box with + / -, but breaks some things: in the "
-                 "PLAYER search, Potential and Current ability can no longer go above 100 (picking 200 goes back to "
-                 "100); the + / - move 5 at a time and can leave 1-20."),
-    },
     # --- 2026-11-19 : à la fin (menu 500 : les numéros des autres options ne bougent pas) ---
     # (le joueur : « la couleur derrière les tuiles en haut, désactivable dans l'app ») : lu par entete_fiche
     # (entete_tuile : dégradé du club de l'en-tête de FM, caché si « non ») ; « oui » de base (comme avant) ; un thème
@@ -383,8 +368,7 @@ def defaut(nom):
 # options remises UNE FOIS sur une valeur pour tout le monde (v1.62, le joueur : grande tuile de l'en-tête pour tous à
 # la réinstallation après la MAJ) : fait au début du choix 1, noté dans « _forces » d'options.json ; un choix fait
 # ensuite (app, menu 500) est gardé, on ne repasse plus dessus
-# staff_recherche (v1.78, le joueur) : menu de FM forcé une fois (Potentiel / Niveau actuel jusqu'à 200)
-FORCES = {"entete_vue": "tuile", "staff_recherche": "fm",
+FORCES = {"entete_vue": "tuile",
           # 2026-11-19 (le joueur, v2.07) : fiche du skin de base une fois pour tous (réglages gardés, un bouton pour
           # revenir aux leurs)
           "fiche_skin_base": "oui"}

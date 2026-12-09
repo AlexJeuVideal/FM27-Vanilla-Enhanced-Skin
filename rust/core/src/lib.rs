@@ -80,6 +80,7 @@ pub mod saison;
 pub mod salle_trophees;
 pub mod selection;
 pub mod separateur;
+pub mod radar_avant;
 pub mod staff;
 pub mod staff_fiche;
 pub mod style_mediatique;

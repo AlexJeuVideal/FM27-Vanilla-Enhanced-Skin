@@ -39,6 +39,7 @@ const OP_DIFFERENT: i32 = 5;
 const VERSION: u32 = 43;
 const MODELE: &str = "ClubInfoReportBlock";
 const SOURCE_BOUTON: &str = "CalendarHeaderSeasonBlock";
+const SOURCE_BOUTON_SEUL: &str = "ArrangeFriendlyButton";
 const SOURCE_VISIBLE: (&str, &str) = ("CalendarDay_block", "GradientHeaderVisible");
 const SOURCE_DELAI: &str = "GameCreationGameSummaryScreen";
 const FENETRE: &str = "78a354d56ca929843bf55c2bdb4ec63e";
@@ -444,7 +445,16 @@ pub fn modele_appliquer(l: &Lecture, petite: bool) -> Result<(bool, Vec<String>,
         return Ok((false, vec!["morceaux de FM introuvables, rien enregistré".into()], vec![]));
     };
 
-    let bouton = premier(&src.t, None, |t, r| typ(t, r) == "SIButton" && t.nom(r) == "ArrangeFriendly");
+    // FM 27.2 : le bouton est sorti du calendrier dans son propre modèle (ArrangeFriendlyButton)
+    let est_bouton = |t: &Modele, r: i64| typ(t, r) == "SIButton" && t.nom(r) == "ArrangeFriendly";
+    let modele_bouton = l.ouvrir(SOURCE_BOUTON_SEUL, true)?;
+    let (bsrc, bouton) = match premier(&src.t, None, est_bouton) {
+        Some(b) => (&src, Some(b)),
+        None => match modele_bouton.as_ref() {
+            Some(m) => (m, premier(&m.t, None, est_bouton)),
+            None => (&src, None),
+        },
+    };
     let reglage_src = premier(&src.t, None, |t, r| {
         typ(t, r) == "BindingSetter"
             && t.sd(r)
@@ -649,8 +659,8 @@ pub fn modele_appliquer(l: &Lecture, petite: bool) -> Result<(bool, Vec<String>,
         {
             let mut et_rel = etapes.clone();
             et_rel.extend(relire.iter().cloned());
-            let x = o.t.cloner_externe(&src.t, bouton, connu, None)?;
-            o.f.copier_de(&src.f, &mut o.t, x)?;
+            let x = o.t.cloner_externe(&bsrc.t, bouton, connu, None)?;
+            o.f.copier_de(&bsrc.f, &mut o.t, x)?;
             if let Some(sd) = o.t.sd_mut(x) {
                 sd.set("name", Value::from(format!("{PREFIXE}-bouton-{i}-{k}")));
                 sd.set("name_UxmlAttributeFlags", Value::Int(1));
@@ -667,8 +677,8 @@ pub fn modele_appliquer(l: &Lecture, petite: bool) -> Result<(bool, Vec<String>,
         {
             let mut jet_rel = jetapes.clone();
             jet_rel.extend(jrelire.iter().cloned());
-            let x = o.t.cloner_externe(&src.t, bouton, jeune, None)?;
-            o.f.copier_de(&src.f, &mut o.t, x)?;
+            let x = o.t.cloner_externe(&bsrc.t, bouton, jeune, None)?;
+            o.f.copier_de(&bsrc.f, &mut o.t, x)?;
             if let Some(sd) = o.t.sd_mut(x) {
                 sd.set("name", Value::from(format!("{PREFIXE}-bouton-jeune-{i}-{k}")));
                 sd.set("name_UxmlAttributeFlags", Value::Int(1));

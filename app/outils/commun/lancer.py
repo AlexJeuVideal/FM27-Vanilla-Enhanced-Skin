@@ -240,7 +240,29 @@ def cmd_faire(n, f, action, args):
 # ---------- choix 1, langue, essais ----------
 def cmd_essais():
     for nom in cat.ESSAIS + list(cat.ABANDONNES):
-        lancer(nom, "retirer")
+        if nom not in RETIRES_PAR_ORIGINE:   # eux : abandonnes_marques (leur retrait relancerait tout le skin)
+            lancer(nom, "retirer")
+
+
+# fonctions passées dans ABANDONNES parce que FM le fait lui-même (MAJ de FM 27.2.0, préparé le 2026-12-07) : pas de
+# retrait par leur script (notes_staff = restauration + choix 1 relancé = boucle) ; marqueur trouvé = effacé et fichiers
+# du jeu remis d'origine, la suite du choix 1 refait les fonctions activées. Rien tant qu'elles sont dans FONCTIONS.
+# (+ couleurs_staff_comme_joueurs, le joueur 2026-12-07 : staff rendu à FM) ; nom -> marqueur
+RETIRES_PAR_ORIGINE = {"notes_staff": "notes_staff", "colonnes_separateur": "colonnes_separateur",
+                       "couleurs_staff_comme_joueurs": "couleurs_staff"}
+
+
+def abandonnes_marques():
+    """vrai si un marqueur d'une fonction de RETIRES_PAR_ORIGINE abandonnée était là (effacé ici)"""
+    trouve = False
+    for nom, marque in RETIRES_PAR_ORIGINE.items():
+        m = os.path.join(backup.BACKUP_DIR, marque + ".actif")
+        if nom in cat.ABANDONNES and os.path.exists(m):
+            print(T(f"{nom} : fonction retirée du skin (FM le fait maintenant) : fichiers du jeu remis d'origine",
+                    f"{nom}: feature removed from the skin (FM does it now): game files put back to original"))
+            os.remove(m)
+            trouve = True
+    return trouve
 
 
 def fin(debut):
@@ -266,7 +288,8 @@ def cmd_skin():
     marqueurs_de_base()
     activer_notes_staff()
     activer_offres()
-    if nettoyer_guru() and not os.environ.get(DEPART_ORIGINE):   # mode Guru : retirées en remettant les originaux
+    abandon = abandonnes_marques()   # avant nettoyer_guru : marqueurs effacés dans tous les cas
+    if (nettoyer_guru() or abandon) and not os.environ.get(DEPART_ORIGINE):   # retirées en remettant les originaux
         tout_d_origine()
         os.environ[DEPART_ORIGINE] = "1"
     os.environ[backup.SANS_COMPRESSION] = "1"   # scripts : bundles écrits sans compression, recompressés une fois à la fin
@@ -411,6 +434,8 @@ def retirer_par_restauration(marker):
 def activer_notes_staff():
     """notes du staff : appliquées d'office jusqu'au 2026-11-12, puis fonction avec interrupteur (notes_staff). Une
     fois : marqueur posé pour ne rien perdre chez ceux qui avaient le skin (ensuite, l'interrupteur décide)"""
+    if "notes_staff" not in cat.FONCTIONS:   # fonction abandonnée (MAJ de FM 27.2.0) : surtout pas de marqueur
+        return
     fait = os.path.join(backup.BACKUP_DIR, "notes_staff_v1.fait")
     # marqueur posé par les anciennes versions sous un autre nom (notes_staff_<date>.fait) : retrouvé par le motif
     if glob.glob(os.path.join(backup.BACKUP_DIR, "notes_staff_*.fait")) or not os.path.isdir(backup.BACKUP_DIR):

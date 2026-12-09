@@ -208,6 +208,7 @@ const USINGS_ANCIENS: [&str; 3] = [
 ];
 
 const BLOC: &str = "PlayerAttributesLargeBlock";
+const BLOC_RADAR: &str = "PlayerAttributesSpiderChart";
 const TUILE: &str = "PlayerAttributesTile";
 const GUID_TUILE: &str = "13118d2063ae6a449aac5938bb7d92de";
 const PREFIXE_BLOC: &str = "UIPickerKinitoFicheLarge";
@@ -1404,7 +1405,19 @@ impl Sources {
             return Err(Error("manque sw_std/sw_petit".into()));
         }
         let Some(fa) = l.ouvrir(BLOC, true)? else { return Err(Error("manque fa".into())) };
-        let Some(chart) = premier(&fa.t, None, |r| fa.t.type_name(r).ends_with("FMSpiderChart")) else { return Err(Error("manque chart".into())) };
+        // FM 27.2 : le radar est sorti du bloc dans son propre modèle (PlayerAttributesSpiderChart)
+        let radar = |o: &Ouvert| premier(&o.t, None, |r| o.t.type_name(r).ends_with("FMSpiderChart"));
+        let (fa, chart) = match radar(&fa) {
+            Some(c) => (fa, Some(c)),
+            None => match l.ouvrir(BLOC_RADAR, true)? {
+                Some(o) => {
+                    let c = radar(&o);
+                    (o, c)
+                }
+                None => (fa, None),
+            },
+        };
+        let Some(chart) = chart else { return Err(Error("manque chart".into())) };
         let Some(vis) = visible_model(l)? else { return Err(Error("manque vis".into())) };
         let v_nul = visible_model_src(l.ouvrir(SOURCE_NUL, false)?.map(|o| o.t), FN_NUL);
         let Some(fl) = l.ouvrir(SOURCE_DRAPEAU, true)? else { return Err(Error("manque fl".into())) };

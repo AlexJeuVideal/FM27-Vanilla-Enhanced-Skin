@@ -57,6 +57,15 @@ const TRACES_ESSAIS: &[&str] = &[
     "uipicker-odds",
 ];
 
+/// Fonctions passées dans ABANDONNES parce que FM le fait lui-même (MAJ de FM 27.2.0, préparé le 2026-12-07) :
+/// `abandonnes_marques`. Rien tant qu'elles sont dans FONCTIONS (= `lancer.RETIRES_PAR_ORIGINE`).
+/// (nom, marqueur) ; + couleurs_staff_comme_joueurs (le joueur 2026-12-07 : staff rendu à FM).
+const RETIRES_PAR_ORIGINE: &[(&str, &str)] = &[
+    ("notes_staff", "notes_staff"),
+    ("colonnes_separateur", "colonnes_separateur"),
+    ("couleurs_staff_comme_joueurs", "couleurs_staff"),
+];
+
 pub fn fonction(nom: &str) -> Option<&'static Fonction> {
     catalogue::FONCTIONS.iter().find(|f| f.nom == nom)
 }
@@ -397,6 +406,25 @@ impl Serveur {
         ));
     }
 
+    /// `lancer.abandonnes_marques` : fonction de `RETIRES_PAR_ORIGINE` passée dans ABANDONNES avec son marqueur encore
+    /// là : marqueur effacé ; vrai = fichiers du jeu à remettre d'origine (le choix 1 refait ensuite les activées).
+    fn abandonnes_marques(&self, s: &Sortie) -> bool {
+        let b = self.backups();
+        let mut trouve = false;
+        for (nom, marque) in RETIRES_PAR_ORIGINE {
+            let m = b.join(format!("{marque}.actif"));
+            if catalogue::ABANDONNES.iter().any(|(n, _)| n == nom) && m.is_file() {
+                s.ligne(self.tr(
+                    &format!("{nom} : fonction retirée du skin (FM le fait maintenant) : fichiers du jeu remis d'origine"),
+                    &format!("{nom}: feature removed from the skin (FM does it now): game files put back to original"),
+                ));
+                let _ = std::fs::remove_file(&m);
+                trouve = true;
+            }
+        }
+        trouve
+    }
+
     /// `lancer.activer_notes_staff` : marqueur posé une fois (notes du staff passées en fonction).
     fn activer_notes_staff(&self) {
         let b = self.backups();
@@ -557,7 +585,8 @@ impl Serveur {
         self.activer_notes_staff();
         self.activer_offres();
         let mut depart_origine = false;
-        if self.nettoyer_guru(s) {
+        let abandon = self.abandonnes_marques(s); // avant nettoyer_guru : marqueurs effacés dans tous les cas
+        if self.nettoyer_guru(s) || abandon {
             self.tout_d_origine(s);
             depart_origine = true;
         }

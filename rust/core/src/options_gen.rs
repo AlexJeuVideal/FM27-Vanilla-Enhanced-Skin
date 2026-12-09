@@ -404,25 +404,6 @@ pub static OPTIONS: &[OptionDef] = &[
         refaire_tout: false,
     },
     OptionDef {
-        nom: "staff_recherche",
-        titre_fr: "Recherche de staff, lignes de Modifier recherche",
-        titre_en: "Staff search, Edit search rows",
-        valeurs: &[
-            Valeur { id: "fm", fr: "menu de FM (Bon, Très bon...)", en: "FM's menu (Good, Very good...)" },
-            Valeur { id: "chiffres", fr: "notes 1-20 avec + / - (casse certaines choses)", en: "ratings 1-20 with + / - (breaks some things)" },
-        ],
-        script: "notes_staff",
-        aide_fr: Some("« Notes 1-20 » remplace le menu de FM par une zone à chiffres avec + / -, mais casse certaines choses : dans la recherche de JOUEURS, Potentiel et Niveau actuel ne montent plus au-dessus de 100 (un choix à 200 revient à 100) ; les + / - avancent de 5 en 5 et peuvent sortir de 1-20."),
-        aide_en: Some("« Ratings 1-20 » replaces FM's menu with a number box with + / -, but breaks some things: in the PLAYER search, Potential and Current ability can no longer go above 100 (picking 200 goes back to 100); the + / - move 5 at a time and can leave 1-20."),
-        kinito: false,
-        fmguru: false,
-        bloque: None,
-        sans_effet: None,
-        afficher_aussi: None,
-        aussi: &[],
-        refaire_tout: false,
-    },
-    OptionDef {
         nom: "entete_couleur_club",
         titre_fr: "Couleur du club derrière l'en-tête",
         titre_en: "Club colour behind the header",
@@ -464,6 +445,5 @@ pub static OPTIONS: &[OptionDef] = &[
 
 pub static FORCES: &[(&str, &str)] = &[
     ("entete_vue", "tuile"),
-    ("staff_recherche", "fm"),
     ("fiche_skin_base", "oui"),
 ];

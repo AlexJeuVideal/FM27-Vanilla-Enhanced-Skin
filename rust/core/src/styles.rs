@@ -39,6 +39,7 @@ pub fn propriete(css: &str) -> Option<(i64, i64)> {
         "top" => (131104, 3),
         "right" => (131103, 3),
         "bottom" => (131080, 3),
+        "align-content" => (131072, 7),
         "align-items" => (131073, 7),
         "align-self" => (131074, 7),
         "flex-direction" => (131083, 7),

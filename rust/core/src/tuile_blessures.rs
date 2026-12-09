@@ -40,7 +40,9 @@ const MOLETTE: f64 = -H_LIGNE;
 const TUILE: &str = "InjuryHistoryTile_4x2";
 const LIGNE: &str = "MedicalCentreSeasonSummaryInjuryHistoryTableBlock";
 const GUID_LIGNE: &str = "c33f49b1eb5de344ba42d7072cf1ad89";
-const SOURCE_LISTE: &str = "CareerStatsTile_4x2";
+/// tuile qui prête sa liste (reparamétrée ici) ; FM 27.2 : CareerStatsTile_4x2 refaite en StreamedTable (plus de
+/// StreamedObjectList) -> FavouredPersonnelTile_4x2 (mêmes classes virtualised-list--stretched align-items-stretch)
+const SOURCES_LISTE: [&str; 2] = ["CareerStatsTile_4x2", "FavouredPersonnelTile_4x2"];
 const LISTE: &str = "player.InjuriesHistory";
 const PARAM: &str = "injury";
 const TYPE_BLESSURE: i64 = 929975417;
@@ -727,7 +729,16 @@ fn fiche_large(l: &Lecture, retirer: bool) -> Result<(Vec<String>, Option<Ecrit>
 }
 
 pub fn appliquer(l: &Lecture) -> Result<(bool, Vec<String>, Vec<Ecrit>)> {
-    let (Some(tuile_src), Some(liste_src)) = (l.ouvrir(TUILE, true)?, l.ouvrir(SOURCE_LISTE, true)?) else {
+    let mut liste_src = None;
+    for nom in SOURCES_LISTE {
+        if let Some(s) = l.ouvrir(nom, true)? {
+            if premier(&s.t, |t, r| t.type_name(r).ends_with("StreamedObjectList")).is_some() {
+                liste_src = Some(s);
+                break;
+            }
+        }
+    }
+    let (Some(tuile_src), Some(liste_src)) = (l.ouvrir(TUILE, true)?, liste_src) else {
         return Ok((false, vec!["tuile Historique des blessures ou tuile Carrière introuvable (le jeu a changé ?), ignoré".into()], vec![]));
     };
     let mut msgs = Vec::new();

@@ -6,6 +6,18 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 
 ## Français
 
+### v2.24 (9 décembre 2026)
+
+**Mise à jour FM 27.2**
+- **Le skin est compatible avec FM 27.2.** Réinstalle le skin depuis l'app une fois FM mis à jour.
+- **Correction : fonds de couleur** (thème de fond) qui s'affichaient mal avec FM 27.2.
+- **Polygone des attributs** (fiche joueur, infobulle, rapports du recruteur, en-têtes) : FM 27.2 l'a déplacé, le skin le remet exactement à la même place et à la même taille qu'avant.
+- **Infobulle du joueur** : pieds, polygone et caractéristiques remis comme avant (FM avait renommé ses cadres).
+- **Corrections pour FM 27.2** : Organiser un match amical, icônes capitaine de la Hiérarchie et des cercles d'amis, tuile des blessures, équipes de l'Entraînement, en-tête Kinito large, bouton Vacances de l'onglet Rencontres (Kinito).
+
+**Retirées (FM le fait maintenant)**
+- **Notes chiffrées des attributs du staff**, **couleurs du staff comme les joueurs** et **séparateurs épais des colonnes** : FM 27.2 a sa propre bascule chiffres / mots pour le staff et ses propres séparateurs de tableaux. Les fichiers concernés sont remis d'origine à la prochaine installation.
+
 ### v2.23 (3 décembre 2026)
 
 **Fiche joueur**
@@ -1351,6 +1363,18 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 ---
 
 ## English
+
+### v2.24 (9 December 2026)
+
+**FM 27.2 update**
+- **The skin is compatible with FM 27.2.** Reinstall the skin from the app once FM is updated.
+- **Fix: colour backgrounds** (background theme) displayed wrongly with FM 27.2.
+- **Attribute polygon** (player profile, tooltip, scout reports, headers): FM 27.2 moved it, the skin puts it back exactly where it was, at the same size.
+- **Player tooltip**: feet, polygon and traits back as before (FM had renamed its frames).
+- **Fixes for FM 27.2**: Arrange friendly, captain icons in Hierarchy and friend circles, injuries tile, Training teams, Kinito large header, Holiday button in the Fixtures tab (Kinito).
+
+**Removed (FM does it now)**
+- **Staff attribute numbers**, **staff colours like players** and **thick column separators**: FM 27.2 has its own numbers / words toggle for staff and its own table dividers. The affected files go back to the original at the next install.
 
 ### v2.23 (3 December 2026)
 

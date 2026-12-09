@@ -137,21 +137,6 @@ FONCTIONS = {
                               fr="Courbe des attributs : zone de survol plus grande",
                               en="Attribute chart: bigger hover area"),
     # --- Staff ---
-    "notes_staff": dict(cat="staff",
-                        # 2026-11-12 (le joueur) : « Modifier recherche » (Conditions / Attributs) en WIP : chiffres +
-                        # / -, mais sur les 8 niveaux de FM (menu 1-20 : liste « au go » d'etat.md)
-                        # 2026-11-12 (le joueur) : 1 par 1 impossible (code natif), WIP -> « partiellement fonctionnel »
-                        # 2026-11-11 : lignes de Modifier recherche rendues à FM (Potentiel / Niveau actuel bloqués à 100)
-                        fr="Notes 1-20 au lieu de Bon, Exceptionnel... (profil, liste et recherche de staff). "
-                           "Choisir attributs : notes en chiffres, par paliers (1, 4, 7, 10, 12, 15, 18, 20), pas "
-                           "1 par 1 (limite du jeu). Lignes de Modifier recherche : menu de FM (Bon, Très bon...) "
-                           "ou, en option, notes 1-20 avec + / - (casse Potentiel / Niveau actuel au-dessus de 100 "
-                           "dans la recherche de joueurs)",
-                        en="Ratings 1-20 instead of Good, Outstanding... (profile, staff list and search). "
-                           "Choose attributes: ratings as numbers, in steps (1, 4, 7, 10, 12, 15, 18, 20), not "
-                           "1 by 1 (game limit). Edit search rows: FM's menu (Good, Very good...) or, as an "
-                           "option, ratings 1-20 with + / - (breaks Potential / Current ability above 100 in the "
-                           "player search)"),
     "staff_fm24": dict(cat="staff", textes=True,
                        fr="Écrans du staff comme FM24 (postes, comparaisons, tableau)",
                        en="Staff screens like FM24 (roles, comparisons, table)",
@@ -181,9 +166,6 @@ FONCTIONS = {
                                 "Authority (x2): when the x6 attribute is equal or close, those don't decide the order. "
                                 "The stars are those of a coach on a single category: FM lowers them when he has "
                                 "several (workload).")),
-    "couleurs_staff_comme_joueurs": dict(cat="staff", marqueur="couleurs_staff",
-                                         fr="Couleurs des notes du staff = celles des joueurs",
-                                         en="Staff rating colours = player attribute colours"),
     # --- Club ---
     "club_bandeau_installations": dict(cat="club", textes=True,
                                        fr="Bandeau du haut : installations + étoiles, réputation, finances...",
@@ -423,12 +405,6 @@ FONCTIONS = {
     "moral_icone_seule": dict(cat="tableaux", toujours=True,
                               fr="Moral et État d'esprit en logo seul, sans texte",
                               en="Morale and Happiness as icon only, without text"),
-    # --- Séparateurs ---
-    "colonnes_separateur": dict(cat="separateur", textes=True,
-                                fr="Trait vertical à placer où tu veux dans les vues, jusqu'à 15 par vue "
-                                   "(Insérer colonne > Séparateur)",
-                                en="Vertical line to place anywhere in views, up to 15 per view "
-                                   "(Insert column > Separator)"),
     # --- Haut de l'écran ---
     "prochain_match_domicile": dict(cat="haut_du_jeu", textes=True,
                                     fr="(D) / (E) (domicile / extérieur) après le prochain adversaire",
@@ -616,10 +592,8 @@ OU = {
     "fiche_contexte_equipe": ("Clic sur un de tes joueurs (partout)", "Clicking one of your players (anywhere)"),
     "tuile_forme": _SURVOL,
     "infobulle_pour_contre": _SURVOL, "infobulle_pieds": _SURVOL,
-    "notes_staff": ("Fiche staff, Club > Staff, recherche de staff", "Staff profile, Club > Staff, staff search"),
     "staff_fm24": ("Club > Staff", "Club > Staff"),
     "staff_fiche": ("Fiche staff, survol d'un membre du staff", "Staff profile, hovering a staff member"),
-    "couleurs_staff_comme_joueurs": ("Fiche staff, Club > Staff", "Staff profile, Club > Staff"),
     "etoiles_staff": ("Recrutement > Recrutement du staff (clic droit > Insérer colonne)",
                       "Scouting > Staff Recruitment (right click > Insert column)"),
     "club_bandeau_installations": ("Club > Vue d'ensemble", "Club > Overview"),
@@ -666,8 +640,6 @@ OU = {
                         "Inbox / News (NXGN, world top 50 messages)"),
     "rencontres_place_championnat": ("Portail > Calendrier > Rencontres", "Portal > Calendar > Fixtures"),
     "colonne_personnalite": _TABLEAUX, "colonne_temperament": _TABLEAUX, "nation_drapeau_seul": _TABLEAUX, "moral_icone_seule": _TABLEAUX,
-    "colonnes_separateur": ("Tous les tableaux > clic droit > Insérer colonne > Séparateur",
-                            "All tables > right click > Insert column > Separator"),
     "prochain_match_domicile": ("Barre du haut", "Top bar"),
     "rapport_recrutement_fm24": ("Recrutement > Joueurs recommandés > Rapports",
                                  "Scouting > Recommended players > Reports"),
@@ -698,14 +670,12 @@ OU = {
 #   infobulle_pieds avant style_mediatique : l'infobulle recopie le bloc des pieds du tableau d'attributs d'origine ;
 #   entete_fiche / staff_fiche / entrainement_individuel_boutons avant fiche_joueur_plus : ils lisent le gros bloc
 #   tel qu'avant ses ajouts (ancien fiches_plus, un seul passage).
-#   notes_staff en premier : sa recette passait avant tout le reste (étape « notes au lieu des libellés »).
 ORDRE_SKIN = [
-    "notes_staff", "notes_installations", "club_bandeau_installations", "club_page_bas",
+    "notes_installations", "club_bandeau_installations", "club_page_bas",
     "salle_trophees",   # après club_page_bas (même modèle ClubSiteBlock : repart de l'original + club_page_bas)
     "palmares_images",   # seul sur ClubHistoryHonourCardRow
     "club_histoire",   # après club_page_bas (son stade photo est recopié)
     "club_vue_ensemble",   # après club_page_bas (son stade photo est recopié)
-    "couleurs_staff_comme_joueurs",
     "couleurs_polygone",
     "infobulle_pieds", "style_mediatique",
     "temperament_infos",   # après style_mediatique (sa ligne Média est recopiée de Personnalité, hors de notre ligne)
@@ -746,9 +716,6 @@ ORDRE_SKIN = [
     "rapport_recrutement_fm24",   # après kinito_rapports_vues (même modèle, qu'il réécrit depuis l'original)
     "vues_alexjeuvideal",   # fichiers hors du jeu : n'importe où
     "rencontres_stade_spectateurs",   # son option « rencontres » (version Kinito) suit entrainement_equipes
-    # tout à la fin : après les scripts qui recopient / refont des menus Insérer colonne (colonne_personnalite,
-    # recherches_ciblees, kinito_rapports_vues, kinito_capitaines_vues, kinito_rencontres_vues) et moral_icone_seule
-    "colonnes_separateur",
     # Kinito 26.18 à 26.20 (2026-11-08), dans l'ordre vu en jeu chez lui :
     "kinito_fenetre_but",     # 26.18 : après match_haut (même bundle du match)
     "kinito_cartes_jeunes",   # 26.19 : après jeunes_candidats_fm24 (posée par-dessus son tableau)
@@ -808,7 +775,7 @@ SUIVANTS = {
     "hors_defaut": ["fiche_fmguru"],
     "attributs_tout_cocher": ["fiche_fmguru"],
     # Kinito 26.5 réécrit PlayerRecommendationsMainBlock depuis l'original : le rapport façon FM24 est refait dessus
-    "kinito_rapports_vues": ["rapport_recrutement_fm24", "colonnes_separateur"],
+    "kinito_rapports_vues": ["rapport_recrutement_fm24"],
     # menus Insérer colonne recopiés de l'original (ou ui-tableviews remis d'origine au retrait de
     # colonne_personnalite) : la rubrique Séparateur est remise dessus
     # + colonne_temperament : placée après Personnalité ; remise si ui-tableviews / le menu repart de l'original
@@ -817,11 +784,9 @@ SUIVANTS = {
     #   PlayerIndividualTrainingTableCollection-PhoneLandscape (ui-tableviews) ; remise d'origine, l'écran la citerait
     #   avec les vues du téléphone
     # + etoiles_staff (2026-11-26) : son groupe au menu de la recherche de staff (ui-tableviews)
-    "colonne_personnalite": ["colonne_temperament", "colonnes_separateur", "recruteurs_colonnes",
+    "colonne_personnalite": ["colonne_temperament", "recruteurs_colonnes",
                              "entrainement_individuel_equipes", "etoiles_staff"],
-    "recherches_ciblees": ["colonne_temperament", "colonnes_separateur", "etoiles_staff"],
-    "kinito_capitaines_vues": ["colonnes_separateur"],
-    "rencontres_stade_spectateurs": ["colonnes_separateur"],
+    "recherches_ciblees": ["colonne_temperament", "etoiles_staff"],
     # la tuile unique réécrit FinanceOverviewGraphsBlock depuis l'original : les points des courbes sont refaits dessus
     "finances_tuile_unique": ["graphes_finances"],
     # infobulle du joueur remise d'origine par infobulle_pieds : logos de Taille (tuile_forme) refaits dessus
@@ -855,7 +820,7 @@ AVEC_GURU = ["entete_fiche", "style_mediatique", "hors_defaut", "listes_pour_con
              "infobulle_pour_contre", "fiche_ordre_tuiles", "tuile_forme", "tuile_carriere",
              "match_tuile_banc",   # 2026-11-18, demande du joueur : Banc de touche à choix aussi en vue Guru
              # 2026-11-19 (le joueur : « toutes les options de vues dans Guru », séparateurs, vues ; PAS le tempérament)
-             "vues_alexjeuvideal", "colonnes_separateur", "colonne_personnalite", "nation_drapeau_seul",
+             "vues_alexjeuvideal", "colonne_personnalite", "nation_drapeau_seul",
              "moral_icone_seule", "tactiques_forme_valeur",   # colonne Forme avec valeur (5 matchs)
              "recherches_ciblees",   # (le joueur : « perso dans le recrutement ») vues personnalisables du recrutement
              # (le joueur : « toutes les vues modifiables qu'on a ajoutées ») : programme Rencontres (version Kinito,
@@ -876,6 +841,7 @@ ESSAIS = ["essai_noms_installations", "essai_retour_entrainement", "essai_ids_at
           "essai_continuer_club",     # 2026-11-11 : bouton Continuer à la couleur du club (comme FM24)
           "essai_selection_top50",    # 2026-11-13 : devenu recrutement\selection_top50 ; gardé pour retirer l'essai
           "essai_salle_honneurs",     # 2026-11-15 : Honneurs du club = salle des trophées (fond IA + étagères)
+          "essai_moneyball_sonde",    # 2026-12-09 : sonde du mode Moneyball (poste / type du radar du rapport)
           ]
 # (essai_photo_bord : devenu une partie de fiche_joueur_plus le 2026-11-29 (photo_bord, modèle PersonPicture) ; script
 #  supprimé ; fiche_joueur_plus reprend la marque de l'essai)
@@ -908,7 +874,11 @@ ABANDONNES = {"tactiques_stats_saison": "tactiques",   # 2026-11-12 : bloc Saiso
               "carte_monde": "recrutement",
               # 2026-11-17 (le joueur) : MAJ de FM, Moyen / Petit en 1080p dans le jeu -> plus besoin ; retirer =
               # patch resté enlevé, discret si code pas reconnu (DLL neuve)
-              "echelle_1080p": "affichage"}
+              "echelle_1080p": "affichage",
+              # MAJ de FM 27.2.0 : FM affiche lui-même les attributs du staff en chiffres et a ses séparateurs
+              # de tableaux ; retrait par lancer.abandonnes_marques (RETIRES_PAR_ORIGINE), pas par le script
+              "notes_staff": "staff", "colonnes_separateur": "separateur",
+              "couleurs_staff_comme_joueurs": "staff"}
 
 # rangement du 2026-11-12 : ancien marqueur -> nouveaux (les scripts découpés), fait une fois (lancer.py migrer)
 MIGRATION = {

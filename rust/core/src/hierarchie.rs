@@ -62,6 +62,7 @@ const BOUTON: &str = "CellButton";
 const TEXTES_SOURCE: &str = "PlayerInMeetingCell";
 const NOM_INFO_SOURCE: &str = "PlayerNameCell14px";
 const BRASSARD_SOURCE: &str = "PlayerRoleIconNameDescriptionCell";
+const BRASSARD_SEUL: &str = "PlayerCaptaincyIcon";
 pub(crate) const LISTE_SOURCE: (&str, &str) = ("TeamMeetingBlock", "Players");
 const PREFIXE: &str = "UIPickerPyramide";
 const TYPE_PERSONNE: i64 = 1145176065;
@@ -177,6 +178,11 @@ impl Sources {
     pub(crate) fn lire(l: &Lecture) -> Result<Option<Sources>> {
         let src = |n: &str| -> Result<Option<Modele>> { Ok(l.ouvrir(n, false)?.map(|o| o.t)) };
         let (s, m, n, b) = (src(BOUTON_SOURCE)?, src(TEXTES_SOURCE)?, src(NOM_INFO_SOURCE)?, src(BRASSARD_SOURCE)?);
+        // FM 27.2 : icônes capitaine / vice sorties de la cellule dans leur propre modèle (PlayerCaptaincyIcon)
+        let b = match b {
+            Some(m) if premier(&m, None, |r| m.nom(r) == "CaptainIcon").is_some() => Some(m),
+            _ => src(BRASSARD_SEUL)?,
+        };
         let vis = crate::pastilles::visible_model(l)?;
         let svis = crate::staff::visible_model(src(VISIBLE_TEXTE_SOURCE)?, FN_TEXTE_EGAL);
         let (Some(s), Some(m), Some(n), Some(b), Some(vis), Some(svis)) = (s, m, n, b, vis, svis) else { return Ok(None) };

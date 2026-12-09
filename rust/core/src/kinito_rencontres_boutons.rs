@@ -72,7 +72,12 @@ fn a_nous(t: &Modele, nom: &str) -> bool {
 
 fn ajouter_vacances(t: &mut Modele) -> Result<Vec<String>> {
     let source = premier(t, |t, r| t.nom(r) == "GoOnHolidayEnabled");
-    let amical = premier(t, |t, r| t.nom(r) == "ArrangeFriendly");
+    // FM 27.2 : le bouton est sorti dans Template:ArrangeFriendlyButton (même place, dans HumanActions)
+    let amical = premier(t, |t, r| t.nom(r) == "ArrangeFriendly").or_else(|| {
+        premier(t, |t, r| {
+            t.template_alias(r) == "ArrangeFriendlyButton" && t.parent_de(r).is_some_and(|p| t.nom(p) == "HumanActions")
+        })
+    });
     let (Some(source), Some(amical)) = (source, amical) else {
         return Ok(vec!["bouton « Partir en vacances » ou « Organiser amical » du calendrier introuvable".into()]);
     };

@@ -1978,7 +1978,7 @@ const ORDRE_CATS = ["haut_du_jeu", "calendrier", "effectif", "joueur_entete", "j
   "competition", "tableaux"];
 // rangées ailleurs dans l'app seulement : tout ce qui touche aux vues / colonnes des tableaux dans « tableaux »
 // (vues d'AlexJeuVideal comprises, avant sur la page Features additionnelles), offres / transferts dans Recrutement
-const CAT_APP = { colonnes_separateur: "tableaux", tactiques_forme_valeur: "tableaux", vues_alexjeuvideal: "tableaux",
+const CAT_APP = { tactiques_forme_valeur: "tableaux", vues_alexjeuvideal: "tableaux",
   club_infobulle_offres: "recrutement",
   // 2026-11-14 (le joueur) : tout ce qui modifie le jeu lui-même (DLL, données du moteur de match) réuni, facultatif
   match_camera_limites: "affichage", match_vitesses: "affichage" };
@@ -1993,7 +1993,7 @@ function rangerPourApp(e) {
   for (const c of e.categories || []) if (TITRES_CAT[c.id]) [c.fr, c.en] = TITRES_CAT[c.id];
 }
 const ORDRE_FONCTIONS = [
-  "vues_alexjeuvideal", "colonnes_separateur", "colonne_personnalite", "colonne_temperament", "tactiques_forme_valeur",
+  "vues_alexjeuvideal", "colonne_personnalite", "colonne_temperament", "tactiques_forme_valeur",
   "rapport_recrutement_fm24", "recherches_ciblees", "recruteurs_colonnes", "club_infobulle_offres",
   "effectif_equipes", "effectif_boutons_entrainement", "effectif_repos_equipe", "dynamique_vue_ensemble",
   "hierarchie_pyramide", "cercles_amis_cartes", "etat_esprit_fm24", "jeunes_candidats_fm24",

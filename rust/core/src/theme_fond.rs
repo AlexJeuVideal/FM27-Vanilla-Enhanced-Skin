@@ -104,11 +104,30 @@ fn poser_image(tt: &mut Value, octets: Vec<u8>, largeur: usize, hauteur: usize, 
     }
 }
 
+/// fond sombre (vert, bleu) de l'image rouge d'avant FM 27.2 : presque constant, mesuré le 2026-12-09
+const FOND_SOMBRE: (u32, u32) = (17, 20);
+
+/// FM 27.2 : `fm27_skin_blended` est devenue grise (gris = ancien canal rouge, à l'unité près) ; sans ça, le vert et
+/// le bleu s'ajoutaient au dessin : fond délavé, turquoise. Grise = vert moyen proche du rouge moyen.
+fn source_grise(rgba: &[u8]) -> bool {
+    let (mut r, mut g) = (0u64, 0u64);
+    for p in rgba.chunks_exact(4) {
+        r += p[0] as u64;
+        g += p[1] as u64;
+    }
+    g * 10 >= r * 7
+}
+
 /// `theme_fond.paint` : le dessin rouge prend la couleur choisie, le bandeau sombre (vert, bleu) reste
 fn peindre_pixels(rgba: &mut [u8], rgb: Rgb) {
     let k = rgb.map(|v| v as u32);
+    let grise = source_grise(rgba);
     for p in rgba.chunks_exact_mut(4) {
-        let (r, g, b) = (p[0] as u32, p[1] as u32, p[2] as u32);
+        let (r, g, b) = if grise {
+            (p[0] as u32, FOND_SOMBRE.0, FOND_SOMBRE.1)
+        } else {
+            (p[0] as u32, p[1] as u32, p[2] as u32)
+        };
         p[0] = (r * k[0] / 255) as u8;
         p[1] = (r * k[1] / 255 + g).min(255) as u8;
         p[2] = (r * k[2] / 255 + b).min(255) as u8;
