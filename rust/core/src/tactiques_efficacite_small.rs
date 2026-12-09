@@ -26,12 +26,19 @@ const MARGE_FOND: f64 = 10.0;
 const RAYON: f64 = 6.0;
 const MODE: i32 = 2;
 const OP_EGAL: i32 = 2;
-const PASSAGES: [(&str, &str, i64); 3] = [
+// v5 (FM 27.2) : le tableau attend aussi le nom et les 5 notes (tacticaleffectivenessscore = 910307928)
+const PASSAGES: [(&str, &str, i64); 9] = [
     ("effectiveness", "tactic.TacticalEffectiveness", 842556533),
     ("tactic", "tactic", 2003981122),
     ("showheader", "const.true", 0),
+    ("tacticname", "tactic.Name", 0),
+    ("overall", "tactic.TacticalEffectiveness.OverallEffectiveness", 910307928),
+    ("tacticalunderstanding", "tactic.TacticalEffectiveness.TacticalUnderstanding.OverallEffectiveness", 910307928),
+    ("playerability", "tactic.TacticalEffectiveness.PlayerAbility.OverallEffectiveness", 910307928),
+    ("playerbuyin", "tactic.TacticalEffectiveness.PlayerBuyIn.OverallEffectiveness", 910307928),
+    ("nextmatchinformation", "tactic.TacticalEffectiveness.NextMatchInformation.OverallEffectiveness", 910307928),
 ];
-const VERSION: i64 = 4;
+const VERSION: i64 = 5;
 pub const MODELE: &str = "TacticalPlannerCollapsablePitchesDouble";
 const SOURCE_REMAP: &str = "ClubStatsShortBlock";
 const SOURCE_TITRE: &str = "TacticalEffectivenessBlock";

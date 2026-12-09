@@ -3,6 +3,9 @@
 //! Modèles (tous repartent de l'original) : CareerStatsRow, CareerStatsLargeTileTemplate, CareerStatsTile_4x2,
 //! CareerStatsTile_2x2 (liste recopiée de CareerStatsTile_4x2, BindingVariables de CareerStatsTile_8x4).
 //! Retirer : modèles et feuilles d'origine remis.
+//! FM 27.2 (v8) : Large / 4x2 = CareerStatsTables (tableau de FM) -> notre tableau reposé dans #Frame (trait de la
+//! 2x2, liste empruntée, ligne = CareerStatsRow à plat sous BindingRoot, refaite avec une racine et les paramètres
+//! player / showTransferInfo d'avant).
 
 use crate::modele::Modele;
 use crate::notes::Atelier;
@@ -41,7 +44,14 @@ const EXTRAS: &str = "showTransferInfo";
 const COMPACT: &str = "uipickercompact";
 const GARDIEN: &str = "Player.IsGoalkeeper";
 const PREFIXE: &str = "UIPickerCarriere";
-const VERSION: &str = "uipicker-carriere-v7";
+const VERSION: &str = "uipicker-carriere-v8";
+/// FM 27.2 : Large et 4x2 = modèle CareerStatsTables (StreamedTable de FM), plus de trait ni de liste ; la liste est
+/// prise à la 4x2 d'avant ou, sinon, à FavouredPersonnelTile_4x2 (même fonction de liste), reparamétrée
+const TABLES: &str = "CareerStatsTables";
+const SOURCES_LISTE: [&str; 2] = [T4X2, "FavouredPersonnelTile_4x2"];
+const TRAIT: &str = "layout-divider-solid-horizontal";
+const PARAM_LIGNE: &str = "stat";
+const TYPE_JOUEUR: i64 = 1145176065;
 const MODE_AFFICHAGE: &str = "settings.AdaptiveScalingLevelIndex";
 
 /// Textes traduits de la tuile (langue du skin).
@@ -198,14 +208,35 @@ struct Fab<'a> {
     vis_src: i64,
 }
 
+fn est_visible(t: &Modele, r: i64) -> bool {
+    t.type_name(r).ends_with("SIVisible") && matches!(t.sd(r).and_then(|d| d.get("Binding")), Some(Value::Map(_)))
+}
+
+/// Copie sans enfants (sous `abri`) du 1er élément de `ext` qui répond à `pred` : source d'un SIText / SIVisible /
+/// VisualElement absent du modèle de FM (27.2 : ligne et tuiles refaites). L'abri est vidé à la fin par l'appelant.
+fn emprunter(o: &mut Ouvert, ext: Option<&Ouvert>, abri: i64, pred: impl Fn(&Modele, i64) -> bool) -> Result<Option<i64>> {
+    let Some(e) = ext else { return Ok(None) };
+    let Some(src) = premier(&e.t, pred) else { return Ok(None) };
+    let r = o.t.cloner_externe(&e.t, src, abri, None)?;
+    for k in o.t.enfants(r) {
+        o.t.retirer(k);
+    }
+    regle_vide(&mut o.t, r);
+    Ok(Some(r))
+}
+
 impl<'a> Fab<'a> {
-    fn nouveau(o: &'a mut Ouvert, vis_int: &'a (Modele, i64)) -> Result<Self> {
-        let texte_src = premier(&o.t, |t, r| t.type_name(r).ends_with("SIText"))
-            .ok_or_else(|| Error("SIText source introuvable".into()))?;
-        let vis_src = premier(&o.t, |t, r| {
-            t.type_name(r).ends_with("SIVisible")
-                && matches!(t.sd(r).and_then(|d| d.get("Binding")), Some(Value::Map(_)))
-        })
+    /// `ext` (2x2 d'origine) prête le SIText / SIVisible qui manque au modèle (FM 27.2), copié sous `abri`.
+    fn nouveau(o: &'a mut Ouvert, vis_int: &'a (Modele, i64), ext: Option<&Ouvert>, abri: i64) -> Result<Self> {
+        let texte_src = match premier(&o.t, |t, r| t.type_name(r).ends_with("SIText")) {
+            Some(r) => Some(r),
+            None => emprunter(o, ext, abri, |t, r| t.type_name(r).ends_with("SIText"))?,
+        }
+        .ok_or_else(|| Error("SIText source introuvable".into()))?;
+        let vis_src = match premier(&o.t, est_visible) {
+            Some(r) => Some(r),
+            None => emprunter(o, ext, abri, est_visible)?,
+        }
         .ok_or_else(|| Error("SIVisible source introuvable".into()))?;
         Ok(Self { o, vis_int, large: false, texte_src, vis_src })
     }
@@ -433,25 +464,75 @@ fn deux_tailles(
     Ok(())
 }
 
-fn construire_ligne(o: &mut Ouvert, vis_int: &(Modele, i64), tx: &Textes) -> Result<Vec<String>> {
-    let racine = premier(&o.t, |t, r| {
+/// Paramètre de liaison sur le modèle de `stat` (même forme) : nom, type, facultatif.
+fn param(modele: &Value, nom: &str, type_id: i64, facultatif: bool) -> Value {
+    let mut p = modele.clone();
+    p.set("name", Value::from(nom));
+    if let Some(t) = p.get_mut("type") {
+        t.set("id", Value::Int(type_id));
+    }
+    p.set("isOptional", Value::Int(if facultatif { 1 } else { 0 }));
+    p
+}
+
+fn construire_ligne(o: &mut Ouvert, vis_int: &(Modele, i64), tx: &Textes, ext: Option<&Ouvert>) -> Result<Vec<String>> {
+    let logo = premier(&o.t, |t, r| t.type_name(r).ends_with("BindingRemapper"));
+    let nom = premier(&o.t, |t, r| binding(t, r, "TextBinding").as_deref() == Some("stat.Team.Club.Name"));
+    let (Some(logo), Some(nom)) = (logo, nom) else {
+        return Ok(vec!["ligne de FM introuvable (le jeu a changé ?), ignoré".into()]);
+    };
+    let ancienne = premier(&o.t, |t, r| {
         t.type_name(r) == "UnityEngine.UIElements.VisualElement"
             && t.parent_de(r).is_some_and(|p| t.type_name(p).ends_with("BindingExpect"))
     });
-    let logo = premier(&o.t, |t, r| t.type_name(r).ends_with("BindingRemapper"));
-    let nom = premier(&o.t, |t, r| binding(t, r, "TextBinding").as_deref() == Some("stat.Team.Club.Name"));
-    let (Some(racine), Some(logo), Some(nom)) = (racine, logo, nom) else {
-        return Ok(vec!["ligne de FM introuvable (le jeu a changé ?), ignoré".into()]);
+    // FM 27.2 : ligne à plat sous un BindingRoot (paramètre stat seul) ; on y pose une racine (VisualElement de la
+    // 2x2) et les paramètres de l'ancienne ligne (player, showTransferInfo)
+    let (racine, expect, neuve) = match ancienne {
+        Some(r) => (r, o.t.parent_de(r).unwrap(), false),
+        None => {
+            let Some(expect) = premier(&o.t, |t, r| {
+                t.type_name(r).ends_with("BindingRoot") || t.type_name(r).ends_with("BindingExpect")
+            }) else {
+                return Ok(vec!["ligne de FM introuvable (le jeu a changé ?), ignoré".into()]);
+            };
+            let ve = |t: &Modele, r: i64| {
+                t.type_name(r) == "UnityEngine.UIElements.VisualElement"
+                    && t.template_alias(r).is_empty()
+                    && t.elem(r).and_then(|e| e.get("m_SerializedData")).is_some()
+            };
+            let Some(racine) = emprunter(o, ext, expect, ve)? else {
+                return Ok(vec!["ligne de FM introuvable (le jeu a changé ?), ignoré".into()]);
+            };
+            o.t.deplacer(racine, expect, Some(0))?;
+            o.t.set_classes(racine, vec!["row-direction-normal".into(), "align-items-center".into()]);
+            sd_set(&mut o.t, racine, "name", Value::from(""));
+            o.f.styler(&mut o.t, racine, &[("flex-grow", Value::Int(1))])?;
+            if let Some(params) = o.t.sd_mut(expect).and_then(|d| d.get_mut("Parameters")).and_then(Value::as_list_mut) {
+                let stat = params.iter().find(|p| p.get("name").and_then(Value::as_str) == Some("stat")).cloned();
+                if let Some(stat) = stat {
+                    for (n, id, fac) in [("player", TYPE_JOUEUR, false), (EXTRAS, 0, true)] {
+                        if !params.iter().any(|p| p.get("name").and_then(Value::as_str) == Some(n)) {
+                            params.push(param(&stat, n, id, fac));
+                        }
+                    }
+                }
+            }
+            (racine, expect, true)
+        }
     };
-    let expect = o.t.parent_de(racine).unwrap();
     if let Some(params) = o.t.sd_mut(expect).and_then(|d| d.get_mut("Parameters")).and_then(Value::as_list_mut) {
         if let Some(mut p) = params.iter().find(|p| p.get("name").and_then(Value::as_str) == Some(EXTRAS)).cloned() {
             p.set("name", Value::from(COMPACT));
             params.push(p);
         }
     }
-    let mut f = Fab::nouveau(o, vis_int)?;
-    let anciens = f.o.t.enfants(racine);
+    let abri = if neuve { expect } else { racine };
+    let mut f = Fab::nouveau(o, vis_int, ext, abri)?;
+    let anciens: Vec<i64> = if neuve {
+        f.o.t.enfants(expect).into_iter().filter(|k| *k != racine).collect()
+    } else {
+        f.o.t.enfants(racine)
+    };
     f.o.f.styler(
         &mut f.o.t,
         racine,
@@ -530,23 +611,80 @@ fn regler_liste(o: &mut Ouvert, liste: i64) -> Result<()> {
     Ok(())
 }
 
-struct Sources2x2 {
-    o4: Ouvert,
-    liste_fm: i64,
-    o8: Ouvert,
-    var_src: i64,
+struct Sources {
+    /// (modèle, StreamedObjectList, liste de la ligne de carrière d'origine)
+    liste: Option<(Ouvert, i64, bool)>,
+    /// (CareerStatsTile_8x4, BindingVariables) : variable « compact » de la 2x2
+    var: Option<(Ouvert, i64)>,
+    /// CareerStatsTile_2x2 d'origine : prête trait, SIText, SIVisible, VisualElement (FM 27.2)
+    t2: Option<Ouvert>,
+    /// GUID du modèle CareerStatsRow (m_Container du bundle), pour une liste empruntée
+    guid_ligne: Option<String>,
 }
 
-fn sources_2x2(l: &Lecture) -> Result<Option<Sources2x2>> {
-    let (Some(o4), Some(o8)) = (l.ouvrir(T4X2, true)?, l.ouvrir(T8X4, true)?) else {
-        return Ok(None);
+/// GUID d'un modèle (clé de m_Container de l'AssetBundle qui pointe sur lui).
+fn guid_modele(l: &Lecture, i: usize, pid: i64) -> Result<Option<String>> {
+    let a = &l.ateliers[i];
+    for p in a.paths_ordre() {
+        if a.classe_de(p) != Some(142) {
+            continue;
+        }
+        let tt = a.lire(p)?;
+        for e in tt.get("m_Container").and_then(Value::as_list).unwrap_or(&[]) {
+            let (k, v) = match e {
+                Value::Pair(a, b) => (a.as_str().unwrap_or(""), b.as_ref()),
+                Value::List(x) if x.len() == 2 => (x[0].as_str().unwrap_or(""), &x[1]),
+                Value::Map(_) => (
+                    e.get("first").and_then(Value::as_str).unwrap_or(""),
+                    e.get("second").unwrap_or(&Value::None),
+                ),
+                _ => continue,
+            };
+            if v.get("asset").and_then(|x| x.get("m_PathID")).and_then(Value::as_i64) == Some(pid) && !k.is_empty() {
+                return Ok(Some(k.to_string()));
+            }
+        }
+    }
+    Ok(None)
+}
+
+fn sources(l: &Lecture) -> Result<Sources> {
+    let mut liste = None;
+    for nom in SOURCES_LISTE {
+        if let Some(s) = l.ouvrir(nom, true)? {
+            if let Some(r) = premier(&s.t, |t, r| t.type_name(r).ends_with("StreamedObjectList")) {
+                liste = Some((s, r, nom == T4X2));
+                break;
+            }
+        }
+    }
+    let var = match l.ouvrir(T8X4, true)? {
+        Some(o8) => premier(&o8.t, |t, r| t.type_name(r).ends_with("BindingVariables")).map(|v| (o8, v)),
+        None => None,
     };
-    let liste_fm = premier(&o4.t, |t, r| t.type_name(r).ends_with("StreamedObjectList"));
-    let var_src = premier(&o8.t, |t, r| t.type_name(r).ends_with("BindingVariables"));
-    Ok(match (liste_fm, var_src) {
-        (Some(liste_fm), Some(var_src)) => Some(Sources2x2 { o4, liste_fm, o8, var_src }),
-        _ => None,
-    })
+    let guid_ligne = match l.ouvrir(LIGNE, false)? {
+        Some(o) => guid_modele(l, o.i, o.pid)?,
+        None => None,
+    };
+    Ok(Sources { liste, var, t2: l.ouvrir(T2X2, true)?, guid_ligne })
+}
+
+/// Liste empruntée (pas celle de la ligne de carrière) : modèle de ligne = CareerStatsRow, paramètre `stat`.
+fn reparametrer_liste(o: &mut Ouvert, liste: i64, src: &Sources) -> Result<()> {
+    let g = src.guid_ligne.as_deref().ok_or_else(|| Error("GUID de CareerStatsRow introuvable".into()))?;
+    if let Some(sd) = o.t.sd_mut(liste) {
+        sd.set("name", Value::from(format!("{PREFIXE}Liste")));
+        sd.set(
+            "RowTemplate",
+            mapv(&[
+                ("m_AssetGUID", Value::from(g)),
+                ("m_SubObjectName", Value::from("")),
+                ("m_SubObjectType", Value::from("")),
+            ]),
+        );
+        sd.set("RowParamName", Value::from(PARAM_LIGNE));
+    }
+    Ok(())
 }
 
 fn construire_tuile(
@@ -555,20 +693,42 @@ fn construire_tuile(
     tx: &Textes,
     compact: Option<bool>,
     extras: Option<bool>,
-    src2: Option<&Sources2x2>,
+    src: &Sources,
 ) -> Result<Vec<String>> {
-    let Some(trait_) = premier(&o.t, |t, r| t.template_alias(r) == "layout-divider-solid-horizontal") else {
-        return Ok(vec!["trait de FM introuvable (le jeu a changé ?), ignoré".into()]);
-    };
-    let cadre = o.t.parent_de(trait_).unwrap();
     let mut liste = premier(&o.t, |t, r| t.type_name(r).ends_with("StreamedObjectList"));
-    let mut f = Fab::nouveau(o, vis_int)?;
+    let (trait_, cadre) = match premier(&o.t, |t, r| t.template_alias(r) == TRAIT) {
+        Some(t) => (t, o.t.parent_de(t).unwrap()),
+        None => {
+            // FM 27.2 : #Frame > CareerStatsTables ; trait (de la 2x2) et liste reposés dans #Frame
+            let tables = premier(&o.t, |t, r| t.template_alias(r) == TABLES);
+            let t2 = src.t2.as_ref();
+            let tr_src = t2.and_then(|s| premier(&s.t, |t, r| t.template_alias(r) == TRAIT));
+            let (Some(tables), Some(t2), Some(tr_src), Some((ls, lr, natif))) = (tables, t2, tr_src, src.liste.as_ref())
+            else {
+                return Ok(vec!["trait de FM introuvable (le jeu a changé ?), ignoré".into()]);
+            };
+            let cadre = o.t.parent_de(tables).unwrap();
+            let tr = o.t.cloner_externe(&t2.t, tr_src, cadre, None)?;
+            o.t.copier_usings(&t2.t, tr_src);
+            o.f.copier_de(&t2.f, &mut o.t, tr)?;
+            let l_rid = o.t.cloner_externe(&ls.t, *lr, cadre, None)?;
+            o.t.copier_usings(&ls.t, *lr);
+            o.f.copier_de(&ls.f, &mut o.t, l_rid)?;
+            if !natif {
+                reparametrer_liste(o, l_rid, src)?;
+            }
+            liste = Some(l_rid);
+            (tr, cadre)
+        }
+    };
+    let mut f = Fab::nouveau(o, vis_int, src.t2.as_ref(), cadre)?;
     let anciens: Vec<i64> = f.o.t.enfants(cadre).into_iter().filter(|k| *k != trait_ && Some(*k) != liste).collect();
     if liste.is_none() {
-        let Some(s2) = src2 else {
+        let (Some((ls, lr, natif)), Some((o8, var_src))) = (src.liste.as_ref(), src.var.as_ref()) else {
             return Ok(vec!["liste de la 4x2 introuvable (le jeu a changé ?), ignoré".into()]);
         };
-        let var = f.o.t.cloner_externe(&s2.o8.t, s2.var_src, cadre, None)?;
+        let (lr, var_src) = (*lr, *var_src);
+        let var = f.o.t.cloner_externe(&o8.t, var_src, cadre, None)?;
         for k in f.o.t.enfants(var) {
             f.o.t.retirer(k);
         }
@@ -584,9 +744,12 @@ fn construire_tuile(
             var,
             &[("flex-grow", Value::Int(1)), ("flex-shrink", Value::Int(1)), ("min-height", Value::Int(0))],
         )?;
-        let l_rid = f.o.t.cloner_externe(&s2.o4.t, s2.liste_fm, var, None)?;
-        f.o.t.copier_usings(&s2.o4.t, s2.liste_fm);
-        f.o.f.copier_de(&s2.o4.f, &mut f.o.t, l_rid)?;
+        let l_rid = f.o.t.cloner_externe(&ls.t, lr, var, None)?;
+        f.o.t.copier_usings(&ls.t, lr);
+        f.o.f.copier_de(&ls.f, &mut f.o.t, l_rid)?;
+        if !natif {
+            reparametrer_liste(f.o, l_rid, src)?;
+        }
         liste = Some(l_rid);
     }
     let liste = liste.unwrap();
@@ -628,7 +791,7 @@ pub fn appliquer(l: &Lecture, tx: &Textes) -> Result<(bool, Vec<String>, Vec<Ecr
     let Some(vis_int) = crate::pastilles::visible_model(l)? else {
         return Ok((false, vec!["SIVisible « entier » de FM introuvable, rien fait".into()], vec![]));
     };
-    let src2 = sources_2x2(l)?;
+    let src = sources(l)?;
     let mut msgs = Vec::new();
     let mut ecrits = Vec::new();
     for modele in MODELES {
@@ -646,15 +809,15 @@ pub fn appliquer(l: &Lecture, tx: &Textes) -> Result<(bool, Vec<String>, Vec<Ecr
             msgs.push(format!("{modele} : ancienne version présente et pas d'original, retirer d'abord"));
             continue;
         }
-        if modele == T2X2 && src2.is_none() {
+        if modele == T2X2 && (src.liste.is_none() || src.var.is_none()) {
             msgs.push(format!("{modele} : liste de la 4x2 introuvable (le jeu a changé ?), ignoré"));
             continue;
         }
         let m = match modele {
-            LIGNE => construire_ligne(&mut o, &vis_int, tx)?,
-            GRAND => construire_tuile(&mut o, &vis_int, tx, Some(false), None, None)?,
-            T4X2 => construire_tuile(&mut o, &vis_int, tx, Some(false), Some(false), None)?,
-            T2X2 => construire_tuile(&mut o, &vis_int, tx, Some(true), Some(false), src2.as_ref())?,
+            LIGNE => construire_ligne(&mut o, &vis_int, tx, src.t2.as_ref())?,
+            GRAND => construire_tuile(&mut o, &vis_int, tx, Some(false), None, &src)?,
+            T4X2 => construire_tuile(&mut o, &vis_int, tx, Some(false), Some(false), &src)?,
+            T2X2 => construire_tuile(&mut o, &vis_int, tx, Some(true), Some(false), &src)?,
             _ => unreachable!(),
         };
         for s in &m {

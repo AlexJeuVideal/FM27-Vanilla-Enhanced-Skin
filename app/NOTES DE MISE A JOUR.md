@@ -6,6 +6,16 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 
 ## Français
 
+### v2.25 (9 décembre 2026)
+
+**Suite des corrections pour FM 27.2** (réinstalle le skin depuis l'app)
+- **Efficacité tactique** : les jauges se remplissent de nouveau, en haut de la fiche joueur et sous le terrain des tactiques (affichage Small).
+- **Stats carrière** (bas de la fiche joueur) : le tableau du skin est de retour, et la tuile reprend sa largeur d'avant à côté de Stats saison (Large).
+- **Fiche joueur > Entraînement** : pouces vert / rouge pour féliciter ou critiquer de retour, onglet « Rapport d'entraînement » de retour, boutons du haut de nouveau alignés. Dans la Vue d'ensemble, le petit rond à côté de la note d'entraînement redevient les pouces.
+- **Boutons des équipes** (équipe première / réserve / jeunes) : de nouveau bien placés sur Effectif, Entraînement et Entraînement individuel.
+- **Recherche de staff** : les colonnes d'étoiles affichent de nouveau les vraies valeurs (FM 27.2 a revu le système de staff).
+- **Tuile État d'esprit** (fiche joueur) et son infobulle : rendu du skin de retour.
+
 ### v2.24 (9 décembre 2026)
 
 **Mise à jour FM 27.2**
@@ -1363,6 +1373,16 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 ---
 
 ## English
+
+### v2.25 (9 December 2026)
+
+**More fixes for FM 27.2** (reinstall the skin from the app)
+- **Tactical effectiveness**: the gauges fill up again, at the top of the player profile and under the tactics pitch (Small display).
+- **Career stats** (bottom of the player profile): the skin's table is back, and the tile is back to its previous width next to Season stats (Large).
+- **Player profile > Training**: green / red thumbs to praise or criticise are back, the "Training report" tab is back, top buttons aligned again. In the Overview, the small circle next to the training rating is the thumbs again.
+- **Team buttons** (first team / reserves / youth): correctly placed again on Squad, Training and Individual training.
+- **Staff search**: the star columns show the real values again (FM 27.2 reworked the staff system).
+- **Happiness tile** (player profile) and its tooltip: the skin's look is back.
 
 ### v2.24 (9 December 2026)
 

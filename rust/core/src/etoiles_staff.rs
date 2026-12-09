@@ -28,8 +28,8 @@ use crate::uiargs::{build_args, write_varint};
 use crate::value::Value;
 
 pub const MARQUEUR: &str = "etoiles_staff";
-/// 11 : suite des versions de l'essai (v1-v10) ; +1 par modif
-pub const VERSION: i64 = 11;
+/// 11 : suite des versions de l'essai (v1-v10) ; +1 par modif. 12 : chemins FM 27.2 (`<X>Attribute.PropertyValue`).
+pub const VERSION: i64 = 12;
 pub const CELLULE: &str = "NonPlayerAttributeNameWithIconCell";
 pub const GUID_CELLULE: &str = "751cf0defe2adc546a7cd03495754c45";
 const PREFIXE: &str = "UIPickerEtoilesStaff";
@@ -316,8 +316,20 @@ fn a_nous(cid: &str) -> bool {
     ATELIERS.iter().any(|a| a.0 == cid)
 }
 
+/// FM 27.2 : les attributs du staff sont des objets (`binding.MotivatingAttribute.PropertyValue` = la note, à côté de
+/// `.DisplayString`) au lieu d'un entier (`binding.Motivating`). Forme lue sur la colonne modèle (tri).
+fn chemin_attr(modele: &Value) -> impl Fn(&str) -> String {
+    let neuf = modele
+        .get("m_sortBinding")
+        .and_then(|s| s.get("m_path"))
+        .and_then(Value::as_str)
+        .is_some_and(|p| p.ends_with("Attribute.PropertyValue"));
+    move |n: &str| if neuf { format!("binding.{n}Attribute.PropertyValue") } else { format!("binding.{n}") }
+}
+
 fn colonne(modele: &Value, cid: &str, a: &str, b: &str, titre: i64) -> Value {
     let mut r = modele.clone();
+    let ch = chemin_attr(modele);
     let vb0 = r
         .get("m_valueBindings")
         .and_then(Value::as_list)
@@ -330,7 +342,7 @@ fn colonne(modele: &Value, cid: &str, a: &str, b: &str, titre: i64) -> Value {
             "b" => b,
             c => COMMUNS.iter().find(|x| x.0 == c).map(|x| x.1).unwrap_or(""),
         };
-        format!("binding.{n}")
+        ch(n)
     };
     let liaisons: Vec<Value> = params()
         .into_iter()
@@ -351,7 +363,7 @@ fn colonne(modele: &Value, cid: &str, a: &str, b: &str, titre: i64) -> Value {
     r.set("m_hintID", gid(-1));
     r.set("m_hintArgs", Value::List(vec![]));
     // tri au clic : attribut x6 (FM trie sur un chemin de la ligne, pas sur le score de la cellule)
-    r.set("m_sortBinding", chemin_de(&Value::from(format!("binding.{a}").as_str())));
+    r.set("m_sortBinding", chemin_de(&Value::from(ch(a).as_str())));
     r.set("m_defaultWidth", Value::Float(LARGEUR));
     r.set("m_minimumWidth", Value::Float(LARGEUR_MIN));
     r.set("m_allowWidthAutoResizing", Value::Int(0));

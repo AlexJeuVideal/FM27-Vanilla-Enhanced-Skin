@@ -32,7 +32,8 @@ const TOUS_REMIS: [&str; 7] = [
     "PlayerFitnessTile_2x1",
 ];
 
-const VERSION_GRILLE: &str = "uipicker-tuile-grille-v11";
+const VERSION_GRILLE: &str = "uipicker-tuile-grille-v12";
+const CONTENU_2X2: &str = "PlayerHappinessTile_2x2_Content";
 const CLASSE_DEMANDE: &str = "uipicker-logos-demande-v1";
 const LOGOS_ECART_LARGE: f64 = 20.0;
 const LOGOS_ECART_TEXTE: f64 = 12.0;
@@ -42,7 +43,7 @@ const TAILLE_GRANDE: f64 = 24.0;
 const TAILLE_PETITE: f64 = 18.0;
 const CASE_ICONE: f64 = 28.0;
 const PREFIXE: &str = "UIPickerTuileForme";
-const VERSION: &str = "uipicker-tuile-forme-v6";
+const VERSION: &str = "uipicker-tuile-forme-v7";
 const INFOBULLE: &str = "PlayerAttributesTooltipBlock";
 const NOM_LOGOS_INFOS: &str = "UIPickerLogosTaille";
 const VERSION_LOGOS_INFOS: &str = "uipicker-logos-taille-v2";
@@ -632,6 +633,43 @@ fn mental_logos(
     Ok(None)
 }
 
+/// FM 27.2 a sorti le contenu de la tuile État d'esprit 2x2 dans son propre modèle (`PlayerHappinessTile_2x2_Content`,
+/// sans noms), réutilisé par l'infobulle. On le remet dans le modèle ouvert comme avant la MAJ (même arbre, noms
+/// `Frame` / `ui concepts-placeholder`, trait sans classes) ; sans instance (jeu d'avant) : rien.
+fn deplier_contenu(o: &mut Ouvert, l: &Lecture) -> Result<bool> {
+    let insts: Vec<i64> = o.t.parcours(None).into_iter().filter(|&r| o.t.template_alias(r) == CONTENU_2X2).collect();
+    if insts.is_empty() {
+        return Ok(false);
+    }
+    let Some(src) = l.ouvrir(CONTENU_2X2, false)? else { return Ok(false) };
+    let Some(racine) = src.t.racine().and_then(|r| src.t.enfants(r).first().copied()) else { return Ok(false) };
+    let Some(dedans) = src.t.enfants(racine).into_iter().find(|&r| src.t.type_name(r).ends_with("VisualElement")) else {
+        return Ok(false);
+    };
+    for inst in insts {
+        let Some(parent) = o.t.parent_de(inst) else { continue };
+        let pos = o.t.enfants(parent).iter().position(|&c| c == inst);
+        o.t.retirer(inst);
+        let c = o.t.cloner_externe(&src.t, dedans, parent, pos)?;
+        o.t.copier_usings(&src.t, dedans);
+        o.f.copier_de(&src.f, &mut o.t, c)?;
+        for r in o.t.enfants(c) {
+            if o.t.template_alias(r) == "layout-divider-solid-horizontal" {
+                o.t.set_classes(r, vec![]);
+            }
+        }
+        if let Some(img) = o.t.parcours(Some(c)).into_iter().find(|&r| o.t.type_name(r) == "SI.Bindable.SIImage") {
+            sd_set(&mut o.t, img, "name", Value::from("ui concepts-placeholder"));
+            sd_set(&mut o.t, img, "name_UxmlAttributeFlags", Value::Int(1));
+            if let Some(f) = o.t.parent_de(img) {
+                sd_set(&mut o.t, f, "name", Value::from("Frame"));
+                sd_set(&mut o.t, f, "name_UxmlAttributeFlags", Value::Int(1));
+            }
+        }
+    }
+    Ok(true)
+}
+
 fn grille_mental(o: &mut Ouvert, l: &Lecture, vis_int: &(Modele, i64)) -> Result<Vec<String>> {
     let humeur = first(&o.t, |t, r| t.type_name(r) == "SI.Bindable.SIImage" && t.nom(r) == "ui concepts-placeholder");
     let ns_rm = sources_liaison(l)?;
@@ -1014,11 +1052,15 @@ pub fn appliquer(l: &Lecture, tx: &Textes) -> Result<(bool, Vec<String>, Vec<Ecr
             msgs.push(format!("{modele} : ancienne version présente et pas d'original, retirer d'abord"));
             continue;
         }
-        let m = match sorte {
+        let mut m = Vec::new();
+        if matches!(sorte, Travail::Popout | Travail::Mental) && deplier_contenu(&mut o, l)? {
+            m.push(format!("{CONTENU_2X2} remis dans le modèle (FM 27.2)"));
+        }
+        m.extend(match sorte {
             Travail::Popout => construire_popout(&mut o, l, tx)?,
             Travail::Mental => grille_mental(&mut o, l, &vis_int)?,
             Travail::Physique => grille_physique(&mut o, l, &vis_int)?,
-        };
+        });
         for s in &m {
             msgs.push(format!("{modele} : {s}"));
         }

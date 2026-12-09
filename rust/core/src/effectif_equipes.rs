@@ -55,7 +55,7 @@ const NOM_LIENS: &str = "UIPickerKinito-effectif-vue-liens";
 const NOM_LIENS_LISTE: &str = "UIPickerKinito-effectif-vue-liens-liste";
 const NOM_EQUIPES: &str = "UIPickerKinito-effectif-vue-equipes-v3";
 const NOM_LISTE: &str = "UIPickerKinito-effectif-vue-equipes-liste";
-const NOM_CELLULE: &str = "UIPickerKinito-effectif-vue-bouton-equipe-v1";
+const NOM_CELLULE: &str = "UIPickerKinito-effectif-vue-bouton-equipe-v2"; // v2 : racine sans classes (ee v13)
 const NOM_LIEN: &str = "UIPickerKinito-effectif-vue-lien-equipe-v1";
 const ALEX: &str = "UIPickerKinito-effectif-vue-alex-v1";
 

@@ -28,7 +28,15 @@ const COMPOSITION_AGENT: &str = "PlayerReportOverviewComposition-Large";
 
 /// TAILLES du script : {composition: {tuile: (largeur, mini, maxi)}}
 fn tailles(composition: &str, tuile: &str) -> Option<(i64, i64, i64)> {
-    (composition == "PlayerReportOverviewComposition-Large" && tuile == "PlayerSeasonStats").then_some((8, 8, 10))
+    if composition != "PlayerReportOverviewComposition-Large" {
+        return None;
+    }
+    match tuile {
+        "PlayerSeasonStats" => Some((8, 8, 10)),
+        // FM 27.2 : maxi passé de 4 à 100 (Carrière s'étire et mange Stats saison) -> remis à 4 comme avant
+        "CareerStats" => Some((4, 4, 4)),
+        _ => None,
+    }
 }
 
 pub struct Reglages<'a> {

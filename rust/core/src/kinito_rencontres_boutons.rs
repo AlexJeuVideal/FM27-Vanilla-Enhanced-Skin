@@ -27,7 +27,7 @@ const PREFIXE: &str = "UIPickerKinito";
 const NOM_VACANCES: &str = "UIPickerKinito-vacances-v3";
 const NOM_VACANCES_BOUTON: &str = "UIPickerKinito-vacances-bouton";
 const NOM_EQUIPES: &str = "UIPickerKinito-equipes-v3";
-const NOM_CELLULE: &str = "UIPickerKinitoBoutonEquipe-v4";
+const NOM_CELLULE: &str = "UIPickerKinitoBoutonEquipe-v5"; // v5 : racine sans classes (ee v13)
 
 const ALEX_EQUIPES: &str = "UIPickerEquipesEntrainement-equipes-rencontres";
 const ALEX_VACANCES: &str = "UIPickerEquipesEntrainement-vacances-rencontres";

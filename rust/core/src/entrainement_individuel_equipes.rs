@@ -27,7 +27,7 @@ const MARGE: f64 = 16.0;
 const DESCENDRE: f64 = 0.0;
 const PREFIXE: &str = "UIPickerIndivEquipes";
 const NOM_RACINE: &str = "UIPickerIndivEquipes-v3";
-const NOM_BOUTON: &str = "UIPickerBoutonIndiv-v3";
+const NOM_BOUTON: &str = "UIPickerBoutonIndiv-v4"; // v4 : racine sans classes (ee v13)
 const ZONES: [(&str, &str); 2] = [("Header", "DetailedViewTabs"), ("TopPanel", "ListViewTabs")];
 
 fn set_path(v: &mut Value, chemin: &[&str], val: Value) {

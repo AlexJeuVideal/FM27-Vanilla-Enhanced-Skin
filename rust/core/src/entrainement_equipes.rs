@@ -18,7 +18,7 @@ pub type Ecrit = (usize, i64, Value);
 
 pub const MARQUEUR: &str = "entrainement_equipes";
 pub const MARQUEUR_EFFECTIF: &str = "effectif_boutons_entrainement";
-pub const VERSION: i64 = 12;
+pub const VERSION: i64 = 13;
 
 pub const ENTETE: &str = "CalendarHeaderSeasonBlock";
 pub const EFFECTIF: &str = "TeamSquadBlock";
@@ -27,11 +27,10 @@ pub const EFFECTIF: &str = "TeamSquadBlock";
 /// cité par aucun objet des ui-* avant comme après la MAJ (vérifié le 2026-12-09).
 pub const BOUTON: &str = "NationSiteClubsDivisionReputationCell";
 pub const GUID_BOUTON: &str = "41498875d2b8e6a4e9016416775284c8";
-/// classes de la racine de l'ancien hôte (marges de cellule de tableau), reposées sur le nouveau
-const CLASSES_HOTE: [&str; 2] = [
-    "row-direction-normal",
-    "data_display-table-cell-default-default-type-1---text-basic-space-regular-accent-false-orientation-default-selected-false",
-];
+// v13 : plus de classes posées sur la racine de l'hôte. Les classes de cellule de tableau de TeamIconAndNameCell
+// étaient sur son BindingExpect (enfant), retiré avec les autres enfants : la racine restait nue (= Python). Les
+// reposer (v12, 27.2) ajoutait le padding de cellule et décalait les boutons sur tous les écrans qui
+// réutilisent construire_bouton.
 pub const BOUTON_SOURCE: &str = "ClubNationInfoTabButton";
 pub const LISTE_SOURCE: &str = "ClubInfoReportBlock";
 pub const GUID_LISTE_FM: &str = "49e2bf75b4088f84fbb4a5044f74f9c1";
@@ -51,7 +50,7 @@ pub const SURLIGNER: bool = true;
 
 pub const PREFIXE: &str = "UIPickerEquipesEntrainement";
 pub const NOM_RACINE: &str = "UIPickerEquipesEntrainement-v12";
-pub const NOM_BOUTON: &str = "UIPickerBoutonEquipe-v12";
+pub const NOM_BOUTON: &str = "UIPickerBoutonEquipe-v13";
 
 pub const VAR_CLUB: &str = "uipickerequipeduclub";
 const SOURCE_CALCUL: (&str, &str) = ("GoOnHolidayWidget", "BindingSetter");
@@ -603,7 +602,6 @@ pub fn construire_bouton(o: &mut Ouvert, src: &Ouvert) -> Result<Vec<String>> {
     for k in t.enfants(racine) {
         t.retirer(k);
     }
-    t.set_classes(racine, CLASSES_HOTE.iter().map(|c| c.to_string()).collect());
     let b = t.cloner_externe(&src.t, comp, racine, None)?;
     f.copier_de(&src.f, t, b)?;
     nommer(t, b, NOM_BOUTON);

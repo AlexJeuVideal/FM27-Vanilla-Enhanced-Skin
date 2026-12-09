@@ -57,7 +57,9 @@ const ONGLETS: &str = "PlayerAttributesAndCoachReportIndividualTrainingContent";
 const LIGNE: &str = "TrainingTraitsRow";
 const GUID_LIGNE: &str = "5e27fa9cd2aeece4697983408251f541";
 const SOURCE_RECHERCHE: &str = "GlobalSearchCard";
-const SOURCE_INTER: &str = "NextFixtureCell";
+/// Interrupteur « a == b » de FM (BindTwoIntPropertyComparisonToSwitch) : 1er trouvé (modèle, nom éventuel).
+const SOURCES_INTER: [(&str, Option<&str>); 2] =
+    [("NextFixtureCell", None), ("PotentialTransferTagWidget", Some("OverOrWithinBudgetSwitch"))];
 const SOURCE_CONTIENT: &str = "TacticalTweakTooltip";
 const SOURCE_LISTE: &str = "TrainingUnitInfo";
 const FONCTION_INTER: &str = "0ab972d3f1b7a954295e2ae05b133c98";
@@ -629,11 +631,24 @@ impl Sources {
             t.nom(r) == "NationBindingSetter"
                 && t.sd(r).map(|d| guids_fn_list(d, "BindFunction")) == Some(vec![FONCTION_COPIE.to_string()])
         });
-        let Some(ti) = l.ouvrir(SOURCE_INTER, true)? else { return Ok(None) };
-        let inter = premier(&ti.t, None, |t, r| {
-            typ(t, r) == "BindableSwitchElement"
-                && t.sd(r).and_then(|d| guid_fn(d, "Binding")).as_deref() == Some(FONCTION_INTER)
-        });
+        // FM 27.2 : l'interrupteur de NextFixtureCell est parti (cellule refaite en modèle inclus TeamFixtureCell,
+        // sans lui) -> même interrupteur de FM (même fonction, Mask 3, sans classe ni style) dans
+        // PotentialTransferTagWidget #OverOrWithinBudgetSwitch ; chemins et opérateur sont réécrits (si_egaux).
+        let mut ti_inter = None;
+        for (modele, nom) in SOURCES_INTER {
+            let Some(ti) = l.ouvrir(modele, true)? else { continue };
+            let r = premier(&ti.t, None, |t, r| {
+                typ(t, r) == "BindableSwitchElement"
+                    && nom.map_or(true, |n| t.nom(r) == n)
+                    && t.sd(r).and_then(|d| guid_fn(d, "Binding")).as_deref() == Some(FONCTION_INTER)
+            });
+            if let Some(r) = r {
+                ti_inter = Some((ti, r));
+                break;
+            }
+        }
+        let Some((ti, inter)) = ti_inter else { return Ok(None) };
+        let inter = Some(inter);
         let Some(tc) = l.ouvrir(SOURCE_CONTIENT, true)? else { return Ok(None) };
         let contient = premier(&tc.t, None, |t, r| {
             t.nom(r) == "has-conflicts"
@@ -706,7 +721,8 @@ impl Sources {
             .t
             .racine()
             .and_then(|r| enfant(&tcb.t, r, "VisualElement"))
-            .filter(|c| tcb.t.parcours(Some(*c)).into_iter().any(|r| typ(&tcb.t, r) == "Toggle"));
+            // FM 27.2 : la case de CheckboxTableCell est un ExpandedToggle (Toggle avant)
+            .filter(|c| tcb.t.parcours(Some(*c)).into_iter().any(|r| matches!(typ(&tcb.t, r), "Toggle" | "ExpandedToggle")));
         let segments = premier(&th.t, None, |t, r| t.nom(r) == SOURCE_REGLAGE.1);
         let reglage = segments.and_then(|s| {
             th.t.enfants(s).into_iter().find(|k| {

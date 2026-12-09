@@ -27,7 +27,7 @@ pub const MODELE_RAPPORT: &str = "PlayerReportHeaderScoutSection";
 pub const MODELE_TUILE_AGENT: &str = "PlayerAgentReportTile_2x2";
 
 const PREFIXE: &str = "UIPickerEnteteTuile";
-const VERSION: u32 = 45;
+const VERSION: u32 = 46;
 const CONTENEUR: &str = "report-player-full-header-max";
 const CL_CARTE: &str = "uipicker-entete-carte";
 const CL_LIGNE: &str = "uipicker-gomez-ligne-v1";
@@ -47,6 +47,7 @@ const TYPE_RAPPORT: i64 = 1315196500;
 const MODELE_DEMANDES: &str = "PlayerInfoInterestExpectations";
 const TYPE_EFFICACITE: i64 = 842556533;
 const TYPE_TACTIQUE: i64 = 2003981122;
+const TYPE_NOTE_EFFICACITE: i64 = 910307928; // tacticaleffectivenessscore
 const EFFICACITE_PART_TABLEAU: f64 = 1.3;
 const EFFICACITE_LIGNES: [&str; 4] = ["tactical-understanding", "player-ability", "player-buyin", "match-info"];
 const EFFICACITE_HAUT_LIGNE: f64 = 30.0;
@@ -2329,8 +2330,21 @@ fn zone_droite(
                 ("tactic", ("person.Team.Tactic", TYPE_TACTIQUE)),
                 ("showheader", ("const.false", 0)),
                 ("player", ("person", JOUEUR)),
+                // FM 27.2 : le tableau attend les 5 notes en paramètres (avant : lues dans `effectiveness`)
+                ("overall", ("person.Team.TacticalEffectivenessForPlayer.OverallEffectiveness", TYPE_NOTE_EFFICACITE)),
+                (
+                    "tacticalunderstanding",
+                    ("person.Team.TacticalEffectivenessForPlayer.TacticalUnderstanding.OverallEffectiveness", TYPE_NOTE_EFFICACITE),
+                ),
+                ("playerability", ("person.Team.TacticalEffectivenessForPlayer.PlayerAbility.OverallEffectiveness", TYPE_NOTE_EFFICACITE)),
+                ("playerbuyin", ("person.Team.TacticalEffectivenessForPlayer.PlayerBuyIn.OverallEffectiveness", TYPE_NOTE_EFFICACITE)),
+                (
+                    "nextmatchinformation",
+                    ("person.Team.TacticalEffectivenessForPlayer.NextMatchInformation.OverallEffectiveness", TYPE_NOTE_EFFICACITE),
+                ),
             ],
-            false,
+            // 27.2 : racine = ComponentElement (BindingExpectComponent), plus de `Parameters` lisibles : tout passer
+            true,
         )? {
             msgs.push(m);
         } else {
