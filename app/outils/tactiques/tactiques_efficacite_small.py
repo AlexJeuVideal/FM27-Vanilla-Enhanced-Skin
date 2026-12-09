@@ -43,11 +43,19 @@ OP_EGAL = 2             # ComparisonOperator de FM « = »
 HORS_MATCH = True
 TITRE = True            # v3 (le joueur : « pas de titre ») : titre de FM « Efficacité tactique » au-dessus
 # paramètres du tableau de FM (types de son BindingExpect)
-PASSAGES = [("effectiveness", "tactic.TacticalEffectiveness", 842556533), ("tactic", "tactic", 2003981122),
-            ("showheader", "const.true", 0)]
+#   v5 (FM 27.2) : le tableau attend aussi le nom et les 5 notes (tacticaleffectivenessscore = 910307928)
+_NOTE = 910307928
+_EFF = "tactic.TacticalEffectiveness"
+PASSAGES = [("effectiveness", _EFF, 842556533), ("tactic", "tactic", 2003981122),
+            ("showheader", "const.true", 0), ("tacticname", "tactic.Name", 0),
+            ("overall", f"{_EFF}.OverallEffectiveness", _NOTE),
+            ("tacticalunderstanding", f"{_EFF}.TacticalUnderstanding.OverallEffectiveness", _NOTE),
+            ("playerability", f"{_EFF}.PlayerAbility.OverallEffectiveness", _NOTE),
+            ("playerbuyin", f"{_EFF}.PlayerBuyIn.OverallEffectiveness", _NOTE),
+            ("nextmatchinformation", f"{_EFF}.NextMatchInformation.OverallEffectiveness", _NOTE)]
 # =====================================================================================================
 
-VERSION = 4
+VERSION = 5
 MODELE = "TacticalPlannerCollapsablePitchesDouble"
 SOURCE_REMAP = "ClubStatsShortBlock"      # remappeur FM + modèle inclus dedans (#Goals-Remapper)
 SOURCE_TITRE = "TacticalEffectivenessBlock"   # SIText « Tactical Effectiveness » (traduit par FM)

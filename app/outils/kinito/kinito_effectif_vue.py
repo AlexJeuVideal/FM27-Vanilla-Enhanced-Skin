@@ -116,7 +116,7 @@ VERSION = 4   # Vue d'ensemble. v1 : boutons + flèches ^ v de FM ; v2 : flèche
               # v4 : boutons en icônes OU écrits, selon le réglage 26.11 (nom du SIVisible selon le mode)
 VERSION_RANGEE = 3   # écran Effectif (v2 : première version de la rangée, validée en jeu ; v3 : DECALER_EQUIPES)
 VERSION_ICONES = 1   # boutons d'Alex en icônes (v4 de l'ajout)
-VERSION_CELLULE = 1  # bouton d'équipe
+VERSION_CELLULE = 2  # bouton d'équipe (v2 : racine sans classes, entrainement_equipes v13)
 VERSION_LIEN = 1     # lien d'équipe
 VUE = "SquadOverviewTableBlock"      # Effectif > Vue d'ensemble (seul propriétaire)
 EFFECTIF = "TeamSquadBlock"          # écran Effectif d'une équipe (partagé : propriétaire effectif_boutons_entrainement)

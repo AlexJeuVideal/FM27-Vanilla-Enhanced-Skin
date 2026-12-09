@@ -63,7 +63,7 @@ GUID_BOUTON = "8e1743d159b522542b5635f1a5a045f1"
 ECRAN = "41012275212b88b46957d71fc17c5876"      # TeamIndividualTrainingTool (ui-panelids)
 PREFIXE = "UIPickerIndivEquipes"
 NOM_RACINE = f"{PREFIXE}-v{VERSION}"
-NOM_BOUTON = f"UIPickerBoutonIndiv-v{VERSION}"
+NOM_BOUTON = "UIPickerBoutonIndiv-v4"   # v4 : racine sans classes (entrainement_equipes v13 ; = Rust)
 MARKER = os.path.join(backup.BACKUP_DIR, "entrainement_individuel_equipes.actif")
 ZONES = [("Header", "DetailedViewTabs"), ("TopPanel", "ListViewTabs")]   # (rangée FM, onglets Détaillé | Résumé)
 

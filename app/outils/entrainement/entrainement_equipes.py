@@ -64,7 +64,7 @@ ECART_VACANCES = 8      # px entre « Organiser amical » et « Partir en vacanc
 SURLIGNER = True        # bouton de l'équipe affichée surligné
 # =====================================================================================================
 
-VERSION = 12  # v2 : alignement (hauteur 32 + décalage), rangée aussi sur l'écran Effectif ;
+VERSION = 13  # v2 : alignement (hauteur 32 + décalage), rangée aussi sur l'écran Effectif ;
               # v3 : calendrier descendre 2 -> 0.5 (v1 : 3 px trop haut à l'écran, v2 : 2 px trop bas) ;
               # v4 : calendrier -0.5 (1 px plus haut) ; Effectif : un seul bouton « Entraînement » de l'équipe affichée
               # v5 : Effectif : 2e bouton « Entraînement individuel » à droite
@@ -80,6 +80,8 @@ VERSION = 12  # v2 : alignement (hauteur 32 + décalage), rangée aussi sur l'é
               #       cachée sur son calendrier, vu en jeu 2026-10-30) ; calendrier + effectif
               # v12 : v11 cachait aussi U19 / U23 (IsHuman = équipe entraînée par le joueur, vu en jeu) -> BindingSetter
               #       « human.Club.Teams contient team » (la liste même des boutons) > SIVisible
+              # v13 : aucune classe posée sur la racine du modèle hôte (déjà le cas ici) ; seul le bouton change de
+              #       nom, la racine garde v12 (= Rust)
 ENTETE = "CalendarHeaderSeasonBlock"
 EFFECTIF = "TeamSquadBlock"
 BOUTON = "TeamIconAndNameCell"
@@ -99,7 +101,7 @@ ECRAN_RENCONTRES = "cc93f9746a2f0204d8d5a7bcb3fb316f"
 TYPE_EQUIPE = 1145176088
 PARAM_EQUIPE = "uipickerequipe"                     # équipe affichée, vue depuis le bouton
 PREFIXE = "UIPickerEquipesEntrainement"
-NOM_RACINE = f"{PREFIXE}-v{VERSION}"
+NOM_RACINE = f"{PREFIXE}-v12"   # pas changé en v13 (= Rust)
 NOM_BOUTON = f"UIPickerBoutonEquipe-v{VERSION}"
 MARKER = os.path.join(backup.BACKUP_DIR, "entrainement_equipes.actif")
 

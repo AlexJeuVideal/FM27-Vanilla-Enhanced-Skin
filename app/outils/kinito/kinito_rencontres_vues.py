@@ -284,7 +284,7 @@ PARAMS_IA = [("human", "human"), ("calendartab", "const.Two"), ("team", "row")] 
 VAR_FLECHE = "previoussibling"                         # l'équipe que vise la flèche ^ de FM (relecture de l'événement)
 EQUIPES_IA = {"liste": "team.Club.Teams", "largeur": 520, "hauteur": 32, "descendre": 2, "marge": 24}   # = 26.2
 NOM_EQUIPES_IA = f"UIPickerKinito-rencontres-vues-equipes-ia-v{VERSION}"   # préfixe « -rencontres-vues » : retirer_bloc
-NOM_CELLULE_IA = f"UIPickerKinito-rencontres-bouton-ia-v{VERSION}"
+NOM_CELLULE_IA = "UIPickerKinito-rencontres-bouton-ia-v25"   # v25 : racine sans classes (entrainement_equipes v13 ; = Rust)
 # v12 : la vue « Programme des rencontres », à nous (l'ordre de FM24, Stade en plus à la fin)
 VUE_RENCONTRES = "SquadHierarchyPlayersTable"          # ui-tableviews, citée par rien (vues_libres.py) : réécrite
 GUID_VUE_RENCONTRES = "1e8c7ed1ec1daad4bb61aa6cd384596a"
@@ -983,7 +983,8 @@ def equipes_ia(t, src):
     """v13 : dans le bandeau (celui des boutons de 26.2), une rangée de boutons d'équipes pour une équipe qui n'est pas du
     club du joueur, hors petit format : la rangée d'Alex (entrainement_equipes.rangee, comme 26.2) dans un SIVisible de FM
     (NON V_HUMAIN et NON PETIT), sur team.Club.Teams, boutons = CELLULE_IA ; None ou un texte d'erreur"""
-    bandeau = first(t, lambda r: any(t.elem(k).get("m_TemplateAlias") == "QuickFlick" for k in t.children(r)))
+    import kinito_rencontres_boutons as krb   # même bandeau que 26.2 (FM 27.2 : flèches dans #QuickFlicksVisible)
+    bandeau = first(t, lambda r: krb.est_bandeau(t, r))
     if bandeau is None:
         return "bandeau du programme (flèches QuickFlick) introuvable"
     # v14 : juste AVANT la zone du bouton Filtre (qui s'étire et pousse Filtre au bout), donc juste après la rangée de

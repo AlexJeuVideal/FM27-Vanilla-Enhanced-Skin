@@ -56,13 +56,15 @@ GRILLE_MENTAL = ["PlayerHappinessTile_2x2", "PlayerHappinessTile_4x2", "PlayerHa
 GRILLE_PHYSIQUE = ["PlayerFitnessTile_2x2", "PlayerFitnessTile_4x2"]
 REMISES_FM = ["PlayerFitnessTile_2x1"]
 ANCIENS = GRILLE_MENTAL + GRILLE_PHYSIQUE + REMISES_FM   # retirer : remises d'origine
-VERSION_GRILLE = "uipicker-tuile-grille-v11"# changer le numéro refait les tuiles de grille (v2 : icônes en
+VERSION_GRILLE = "uipicker-tuile-grille-v12"# changer le numéro refait les tuiles de grille (v2 : icônes en
                                                # grand avec leur texte, condition à gauche, forme / fatigue + statut ;
                                                # v7 : Small, forme / fatigue collées au texte, trait d'État d'esprit
                                                # au milieu ; v8 : Condition comme en Small dans tous les modes, 2x2 en
                                                # Large = icônes + petit texte ; v9 : logos Hiérarchie / Groupe social
                                                # dans État d'esprit, 2x2 en Large = 4 icônes sans texte ; v10 :
-                                               # textes liés gardés cachés, demande_cachee)
+                                               # textes liés gardés cachés, demande_cachee ; v12 : FM 27.2,
+                                               # deplier_contenu)
+CONTENU_2X2 = "PlayerHappinessTile_2x2_Content"   # FM 27.2 : contenu de la tuile État d'esprit 2x2 sorti dans ce modèle
 CLASSE_DEMANDE = "uipicker-logos-demande-v1"
 LOGOS_ECART_LARGE = 20                         # px entre [smiley, boussole] et [logos] (2x2 en Large, sans texte)
 LOGOS_ECART_TEXTE = 12                         # px minimum entre les textes et les logos (hors Large)
@@ -75,9 +77,10 @@ TAILLE_PETITE = 18                             # px : forme et fatigue sous la c
 CASE_ICONE = 28                                # px : case commune des icônes (textes alignés les uns sous les autres)
 MARKER = os.path.join(backup.BACKUP_DIR, "tuile_forme.actif")
 PREFIXE = "UIPickerTuileForme"
-VERSION = "uipicker-tuile-forme-v6"     # changer le numéro refait la tuile (v2 : pop-out au lieu des tuiles de grille ;
+VERSION = "uipicker-tuile-forme-v7"     # changer le numéro refait la tuile (v2 : pop-out au lieu des tuiles de grille ;
                                          # v3 : titre « État du joueur » ; v4 : logos sortis, contenu centré ;
-                                         # v5 : centré en hauteur, écarts 10 ; v6 : calé en bas)
+                                         # v5 : centré en hauteur, écarts 10 ; v6 : calé en bas ; v7 : FM 27.2,
+                                         # deplier_contenu)
 # infobulle du joueur (la « pop-out ») : logos Hiérarchie / Groupe à droite de Taille, ajoutés par-dessus le bloc
 INFOBULLE = "PlayerAttributesTooltipBlock"
 NOM_LOGOS_INFOS = "UIPickerLogosTaille"
@@ -404,6 +407,47 @@ def mental_logos(t, cadre, l1, l2, ns, rm_note):
     return None
 
 
+def deplier_contenu(t):
+    """FM 27.2 a sorti le contenu de la tuile État d'esprit 2x2 dans son propre modèle (CONTENU_2X2, sans noms),
+    réutilisé par l'infobulle. On le remet dans le modèle ouvert comme avant la MAJ (même arbre, noms `Frame` /
+    `ui concepts-placeholder`, trait sans classes) ; sans instance (jeu d'avant) : rien. True si remis"""
+    insts = [r for r in t.walk() if t.elem(r).get("m_TemplateAlias") == CONTENU_2X2]
+    if not insts:
+        return False
+    bundle, _, stt = nb.find_vta(CONTENU_2X2)
+    if stt is None:
+        return False
+    s = Tree(stt)
+    kids = s.children(s.tt["m_VisualTree"]["rid"])
+    if not kids:
+        return False
+    racine = kids[0]
+    dedans = next((r for r in s.children(racine) if typ(s, r).endswith("VisualElement")), None)
+    if dedans is None:
+        return False
+    for inst in insts:
+        parent = t.parent.get(inst)
+        if parent is None:
+            continue
+        pos = t.children(parent).index(inst)
+        t.remove(inst)
+        c = t.clone(dedans, parent, pos, src=s)
+        copy_usings(t, s, dedans)
+        t.styles.copy_from(Styles(bundle, stt), t, c)
+        for r in t.children(c):
+            if t.elem(r).get("m_TemplateAlias") == "layout-divider-solid-horizontal":
+                t.elem(r)["m_Classes"] = []
+        img = next((r for r in t.walk(c) if typ(t, r) == "SI.Bindable.SIImage"), None)
+        if img is not None:
+            t.sd(img)["name"] = "ui concepts-placeholder"
+            t.sd(img)["name_UxmlAttributeFlags"] = 1
+            f = t.parent.get(img)
+            if f is not None:
+                t.sd(f)["name"] = "Frame"
+                t.sd(f)["name_UxmlAttributeFlags"] = 1
+    return True
+
+
 def grille_mental(t):
     """tuile État d'esprit de la fiche (v2, le joueur : icônes plus grosses, des détails) : [smiley] mot de FM
     (« Heureux »), puis [boussole] moral en texte (player.MoraleString) ; Points + / − de FM gardés"""
@@ -681,7 +725,10 @@ def cmd_appliquer():
         if marques(t):   # pas de sauvegarde d'origine : on ne refait pas par-dessus
             print(f"{modele} : ancienne version présente et pas d'original, retirer d'abord")
             continue
-        msgs = fn(t)
+        msgs = []
+        if fn in (construire, grille_mental) and deplier_contenu(t):
+            msgs.append(f"{CONTENU_2X2} remis dans le modèle (FM 27.2)")
+        msgs += fn(t)
         for m in msgs + (["ancienne version remplacée"] if old else []):
             print(f"{modele} : {m}")
         if not any("ignoré" in m for m in msgs):

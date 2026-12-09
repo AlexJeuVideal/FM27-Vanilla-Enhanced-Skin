@@ -6,6 +6,13 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 
 ## Français
 
+### v2.26 (9 décembre 2026)
+
+**Encore des corrections pour FM 27.2** (réinstalle le skin depuis l'app)
+- **Calendrier > Rencontres** (version Kinito) : les boutons des équipes reviennent juste après « Programme des rencontres » (ils étaient coincés sous les flèches), et le tableau avec vues personnalisées et bouton Filtre est de retour.
+- **Fiche joueur, Caractéristiques** : la liste n'est plus écrasée, environ 3 caractéristiques visibles avant de devoir faire défiler.
+- **En-tête de la fiche joueur** : la 2e nationalité est de nouveau alignée avec la première.
+
 ### v2.25 (9 décembre 2026)
 
 **Suite des corrections pour FM 27.2** (réinstalle le skin depuis l'app)
@@ -1373,6 +1380,13 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 ---
 
 ## English
+
+### v2.26 (9 December 2026)
+
+**More fixes for FM 27.2** (reinstall the skin from the app)
+- **Calendar > Fixtures** (Kinito version): the team buttons are back right after "Fixture Schedule" (they were stuck under the arrows), and the table with custom views and the Filter button is back.
+- **Player profile, Traits**: the list is no longer squashed, about 3 traits visible before you need to scroll.
+- **Player profile header**: the second nationality is aligned with the first one again.
 
 ### v2.25 (9 December 2026)
 

@@ -2203,7 +2203,7 @@ fn infos_defilement_defaire(t: &mut Modele) -> Result<Vec<String>> {
 // borné en hauteur (barre attrapable à la souris)
 const SUSPENSIONS: &str = "PlayerReportBansBlock";
 const NOM_TRAITS_DEFIL: &str = "UIPickerTraitsDefilement";
-const VERSION_TRAITS_DEFIL: &str = "uipicker-traits-defil-v3";
+const VERSION_TRAITS_DEFIL: &str = "uipicker-traits-defil-v4"; // v4 : classes d'avant FM 27.2 (classes_traits_avant)
 const HAUTEUR_MAX_TRAITS: f64 = 102.0;
 const MOLETTE_TRAITS: f64 = 34.0;
 
@@ -2238,6 +2238,26 @@ fn traits_retour(t: &mut Modele, f: &mut Feuille) -> Result<Vec<String>> {
     Ok(vec!["caractéristiques : remises comme FM (liste coupée par FM, plus de défilement)".into()])
 }
 
+/// FM 27.2 a passé PlayerTraitsFrameList en `flex-grow-class flex-basis-0` partout (au lieu de `flex-no-shrink-class`) :
+/// le bloc ne prenait plus la hauteur de ses caractéristiques (3 coupées, défilement à 2). Classes d'avant remises
+/// (comme infobulle_pieds sur sa copie), nos classes `uipicker-…` gardées.
+fn classes_traits_avant(t: &mut Modele) {
+    let racine = t.racine().and_then(|r| t.enfants(r).first().copied());
+    for r in t.parcours(None) {
+        let avant: &[&str] = match t.nom(r).as_str() {
+            _ if Some(r) == racine => &["align-self-stretch-class"],
+            "PlayerTraitsFrame" => &["align-self-stretch-class"],
+            "PlayerTraitsVisibleSwitch" | "PlayerTraitsSwitch" | "PlayerTraitsList" => {
+                &["align-self-stretch-class", "flex-grow-class", "flex-no-shrink-class"]
+            }
+            _ => continue,
+        };
+        let mut cl: Vec<String> = avant.iter().map(|c| c.to_string()).collect();
+        cl.extend(t.classes(r).into_iter().filter(|c| c.starts_with("uipicker-")));
+        t.set_classes(r, cl);
+    }
+}
+
 fn traits_defilement(l: &Lecture, t: &mut Modele, f: &mut Feuille) -> Result<Vec<String>> {
     let Some(liste) = premier(t, None, |m, r| m.nom(r) == "PlayerTraitsList") else {
         return Ok(vec!["liste des caractéristiques (PlayerTraitsList) introuvable (le jeu a changé ?), défilement ignoré".into()]);
@@ -2259,6 +2279,7 @@ fn traits_defilement(l: &Lecture, t: &mut Modele, f: &mut Feuille) -> Result<Vec
     let (Some(ds), Some(sv)) = (ds, sv) else {
         return Ok(vec!["défilement de FM introuvable (le jeu a changé ?), défilement des caractéristiques ignoré".into()]);
     };
+    classes_traits_avant(t);
     let parent = t.parent_de(liste).ok_or_else(|| Error("liste sans parent".into()))?;
     let idx = index_de(t, parent, liste).unwrap_or(0);
     let v = t.cloner_externe(&ds, sv, parent, Some(idx))?;

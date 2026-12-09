@@ -14,7 +14,7 @@ use crate::value::Value;
 pub type Ecrit = (usize, i64, Value);
 
 pub const MARQUEUR: &str = "kinito_rencontres_boutons";
-const VERSION: i64 = 3;
+const VERSION: i64 = 4; // v4 : bandeau retrouvé malgré #QuickFlicksVisible (FM 27.2)
 const VERSION_CELLULE: i64 = 4;
 
 const ENTETE: &str = "CalendarHeaderSeasonBlock";
@@ -26,7 +26,7 @@ const ECRAN_RENCONTRES: &str = "cc93f9746a2f0204d8d5a7bcb3fb316f";
 const PREFIXE: &str = "UIPickerKinito";
 const NOM_VACANCES: &str = "UIPickerKinito-vacances-v3";
 const NOM_VACANCES_BOUTON: &str = "UIPickerKinito-vacances-bouton";
-const NOM_EQUIPES: &str = "UIPickerKinito-equipes-v3";
+const NOM_EQUIPES: &str = "UIPickerKinito-equipes-v4";
 const NOM_CELLULE: &str = "UIPickerKinitoBoutonEquipe-v5"; // v5 : racine sans classes (ee v13)
 
 const ALEX_EQUIPES: &str = "UIPickerEquipesEntrainement-equipes-rencontres";
@@ -107,12 +107,19 @@ fn ajouter_vacances(t: &mut Modele) -> Result<Vec<String>> {
     Ok(vec!["« Partir en vacances » recopié à droite d'« Organiser amical » (onglet Rencontres)".into()])
 }
 
+/// le bandeau du programme : la rangée qui contient les flèches ^ v (QuickFlick), directement ou (FM 27.2) dans
+/// leur SIVisible #QuickFlicksVisible ; sinon la rangée des équipes tombait dans ce SIVisible, sous les flèches
+pub fn est_bandeau(t: &Modele, r: i64) -> bool {
+    let quickflick = |k: i64| {
+        t.elem(k).and_then(|e| e.get("m_TemplateAlias")).and_then(Value::as_str) == Some("QuickFlick")
+    };
+    t.enfants(r).iter().any(|k| {
+        quickflick(*k) || (t.nom(*k) == "QuickFlicksVisible" && t.enfants(*k).iter().any(|q| quickflick(*q)))
+    })
+}
+
 fn ajouter_equipes(o: &mut Ouvert, mx: &ee::Morceaux) -> Result<Vec<String>> {
-    let Some(bandeau) = premier(&o.t, |t, r| {
-        t.enfants(r).iter().any(|k| {
-            t.elem(*k).and_then(|e| e.get("m_TemplateAlias")).and_then(Value::as_str) == Some("QuickFlick")
-        })
-    }) else {
+    let Some(bandeau) = premier(&o.t, est_bandeau) else {
         return Ok(vec!["bandeau du programme des rencontres (flèches QuickFlick) introuvable".into()]);
     };
     let avant: BTreeSet<i64> = o.t.enfants(bandeau).into_iter().collect();

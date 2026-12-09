@@ -1520,11 +1520,7 @@ fn filtre_bloc(o: &mut Ouvert, src: &Sources) -> Result<Option<String>> {
 }
 
 fn equipes_ia(o: &mut Ouvert, src: &Sources) -> Result<Option<String>> {
-    let Some(bandeau) = premier(&o.t, |t, r| {
-        t.enfants(r).iter().any(|k| {
-            t.elem(*k).and_then(|e| e.get("m_TemplateAlias")).and_then(Value::as_str) == Some("QuickFlick")
-        })
-    }) else {
+    let Some(bandeau) = premier(&o.t, crate::kinito_rencontres_boutons::est_bandeau) else {
         return Ok(Some("bandeau du programme (flèches QuickFlick) introuvable".into()));
     };
     let Some(filtre) = premier(&o.t, |t, r| t.nom(r) == NOM_ZONE_FILTRE) else {

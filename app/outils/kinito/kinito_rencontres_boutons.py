@@ -59,7 +59,7 @@ ALEX_EQUIPES = "UIPickerEquipesEntrainement-equipes-rencontres"   # rangée (Bin
 ALEX_VACANCES = "UIPickerEquipesEntrainement-vacances-rencontres"  # sa copie de « Partir en vacances » : gardée
 # =====================================================================================================
 
-VERSION = 3   # v1 : rangée à droite des boutons d'action (CalendarHeaderSeasonBlock) ; v2 : dans le bandeau du programme ;
+VERSION = 4   # v4 : bandeau retrouvé malgré #QuickFlicksVisible (FM 27.2) ; v1 : rangée à droite des boutons d'action (CalendarHeaderSeasonBlock) ; v2 : dans le bandeau du programme ;
               # v3 : avec la v1.04 d'Alex, sa rangée d'équipes de l'onglet Rencontres retirée, son « Partir en vacances »
               # gardé (le nôtre seulement s'il n'y est pas)
 ENTETE = "CalendarHeaderSeasonBlock"
@@ -71,7 +71,7 @@ PREFIXE = "UIPickerKinito"
 NOM_VACANCES = f"{PREFIXE}-vacances-v{VERSION}"
 NOM_VACANCES_BOUTON = f"{PREFIXE}-vacances-bouton"
 NOM_EQUIPES = f"{PREFIXE}-equipes-v{VERSION}"
-VERSION_CELLULE = 4   # v4 (10/10, Kinito : « l'infobulle vide sur le bouton Rodez, faut l'enlever ; seulement au
+VERSION_CELLULE = 5   # v5 : racine sans classes (entrainement_equipes v13) ; v4 (10/10, Kinito : « l'infobulle vide sur le bouton Rodez, faut l'enlever ; seulement au
                       # clic ») : le texte des boutons (SIText de FM) ne prend plus le clic, le bouton le reçoit
 NOM_CELLULE = f"{PREFIXE}BoutonEquipe-v{VERSION_CELLULE}"
 CONNUS_ENTETE = {NOM_VACANCES, NOM_VACANCES_BOUTON}
@@ -123,9 +123,18 @@ def ajouter_vacances(t):
 
 
 # ---------- CalendarFixturesListBlock (seul propriétaire) : la rangée des équipes ----------
+def est_bandeau(t, r):
+    """v4 : la rangée qui contient les flèches ^ v (QuickFlick), directement ou (FM 27.2) dans leur SIVisible
+    #QuickFlicksVisible ; en v3 la rangée des équipes tombait dans ce SIVisible, sous les flèches"""
+    def qf(k):
+        return t.elem(k).get("m_TemplateAlias") == "QuickFlick"
+    return any(qf(k) or (t.name(k) == "QuickFlicksVisible" and any(qf(q) for q in t.children(k)))
+               for k in t.children(r))
+
+
 def ajouter_equipes(t, mx):
     # le bandeau : la rangée qui commence par les flèches ^ v (QuickFlick), puis l'écusson, puis nom / sous-titre
-    bandeau = first(t, lambda r: any(t.elem(k).get("m_TemplateAlias") == "QuickFlick" for k in t.children(r)))
+    bandeau = first(t, lambda r: est_bandeau(t, r))
     if bandeau is None:
         return ["bandeau du programme des rencontres (flèches QuickFlick) introuvable"]
     avant = set(t.children(bandeau))

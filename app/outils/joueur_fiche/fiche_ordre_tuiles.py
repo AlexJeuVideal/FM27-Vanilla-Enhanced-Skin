@@ -56,7 +56,8 @@ ELARGIR = {}
 # sur 8, maxi 10), configs de FM gardées, Carrière d'origine : 4+4+10+4+4+4 = 30. Standard : d'origine (pas vue).
 # {composition: {tuile: (largeur, mini, maxi)}}
 # place 8 (rangée de 20 comme FM), maxi 10 : s'étire comme les tuiles 2 -> 4 quand la grille a la place
-TAILLES = {"PlayerReportOverviewComposition-Large": {"PlayerSeasonStats": (8, 8, 10)}}
+# FM 27.2 : maxi de Carrière passé de 4 à 100 (elle s'étire et mange Stats saison) -> remis à 4 comme avant
+TAILLES = {"PlayerReportOverviewComposition-Large": {"PlayerSeasonStats": (8, 8, 10), "CareerStats": (4, 4, 4)}}
 LARGEUR = {c: {k: w for k, (w, _, _) in t.items()} for c, t in TAILLES.items()}
 SLOT_ENTRAINEMENT = "PlayerTrainingOverview"
 # 2026-11-19 ESSAI (le joueur : vide en bas en Medium / Small, « étendre ce qu'on a déjà », « try ») : gros bloc

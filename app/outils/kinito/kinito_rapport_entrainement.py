@@ -483,7 +483,11 @@ ONGLETS = "PlayerAttributesAndCoachReportIndividualTrainingContent"
 LIGNE = "TrainingTraitsRow"   # gameworld, citée par rien (modeles_libres.py, 14/10) : réécrite en ligne de la liste
 GUID_LIGNE = "5e27fa9cd2aeece4697983408251f541"
 SOURCE_RECHERCHE = "GlobalSearchCard"       # variables (PortalMessagesTab), renvois (team), copie (8ca91f1c)
-SOURCE_INTER = "NextFixtureCell"            # interrupteur « deux entiers égaux » (0ab972d3)
+# interrupteur « deux entiers égaux » (0ab972d3) : 1er trouvé (modèle, nom éventuel). FM 27.2 : celui de
+# NextFixtureCell est parti (cellule refaite en modèle inclus TeamFixtureCell, sans lui) -> le même interrupteur de FM
+# (même fonction, Mask 3, sans classe ni style) dans PotentialTransferTagWidget #OverOrWithinBudgetSwitch ; chemins et
+# opérateur sont réécrits (si_egaux)
+SOURCES_INTER = (("NextFixtureCell", None), ("PotentialTransferTagWidget", "OverOrWithinBudgetSwitch"))
 SOURCE_CONTIENT = "TacticalTweakTooltip"    # SIVisible « la liste contient » (f6159368)
 SOURCE_LISTE = "TrainingUnitInfo"           # liste non virtualisée « SmalList » (f6846cfe)
 FONCTION_INTER = "0ab972d3f1b7a954295e2ae05b133c98"
@@ -715,10 +719,17 @@ class Sources:
             self.variables = None
         self.copie = ts and first(ts, lambda r: ts.name(r) == "NationBindingSetter"
                                   and guid_fonction(ts.sd(r), "BindFunction") == [FONCTION_COPIE])
-        self.ti = ouvre(SOURCE_INTER)
-        ti = self.ti
-        self.inter = ti and first(ti, lambda r: typ(ti, r) == "BindableSwitchElement"
-                                  and guid_fonction(ti.sd(r)) == FONCTION_INTER)
+        self.ti, self.inter = None, None
+        for modele, nom_inter in SOURCES_INTER:
+            ti = ouvre(modele)
+            if ti is None:
+                continue
+            inter = first(ti, lambda r: typ(ti, r) == "BindableSwitchElement"
+                          and (nom_inter is None or ti.name(r) == nom_inter)
+                          and guid_fonction(ti.sd(r)) == FONCTION_INTER)
+            if inter is not None:
+                self.ti, self.inter = ti, inter
+                break
         self.tc = ouvre(SOURCE_CONTIENT)
         tc = self.tc
         self.contient = tc and first(tc, lambda r: tc.name(r) == "has-conflicts"
@@ -779,7 +790,9 @@ class Sources:
         self.tcb = ouvre(SOURCE_SELECTEUR)
         tcb = self.tcb
         self.case_fm = enfant(tcb, racine(tcb), "VisualElement")
-        if self.case_fm is not None and not any(typ(tcb, r) == "Toggle" for r in tcb.walk(self.case_fm)):
+        # FM 27.2 : la case de CheckboxTableCell est un ExpandedToggle (Toggle avant)
+        if self.case_fm is not None and not any(typ(tcb, r) in ("Toggle", "ExpandedToggle")
+                                                for r in tcb.walk(self.case_fm)):
             self.case_fm = None
         # v20 : le sélecteur de mois du calendrier (menu + boutons précédent / suivant)
         self.tcal = ouvre(SOURCE_NAV)

@@ -8,8 +8,12 @@ nom). La liste défile dans la tuile (rien ne dépasse).
 
 Modèles (tous repartent de l'original) : CareerStatsRow (ligne de saison, commune), CareerStatsLargeTileTemplate
 (4x4 / 8x4), CareerStatsTile_4x2, CareerStatsTile_2x2 (FM n'y met pas de liste : celle de la 4x2 recopiée).
+FM 27.2 (v8) : Large / 4x2 = CareerStatsTables (tableau de FM) -> notre tableau reposé dans #Frame (trait de la 2x2,
+liste empruntée, ligne = CareerStatsRow à plat sous BindingRoot, refaite avec une racine et les paramètres player /
+showTransferInfo d'avant).
 Usage (jeu fermé) : tuile_carriere.py appliquer [--dry-run] | retirer | etat | si-actif
 """
+import copy
 import json
 import os
 import sys
@@ -58,12 +62,19 @@ COMPACT = "uipickercompact"              # notre variable, posée dans la 2x2 : 
 GARDIEN = "Player.IsGoalkeeper"
 MARKER = os.path.join(backup.BACKUP_DIR, "tuile_carriere.actif")
 PREFIXE = "UIPickerCarriere"
-VERSION = "uipicker-carriere-v7"         # changer le numéro refait la tuile (v2 : inversions des SIVisible,
+VERSION = "uipicker-carriere-v8"         # changer le numéro refait la tuile (v2 : inversions des SIVisible,
                                          # ligne pleine largeur, toutes les saisons ; v3 : texte plus petit en
                                          # Large, barre de défilement ; v4 : nom du club coupé en « … », écart ;
                                          # v5 : ligne de saison rétrécissable, sinon le « … » ne venait jamais ;
                                          # v6 : barre toujours là, en-tête et total décalés de sa largeur ;
-                                         # v7 : L_BARRE 8)
+                                         # v7 : L_BARRE 8 ; v8 : FM 27.2)
+# FM 27.2 : Large et 4x2 = modèle CareerStatsTables (StreamedTable de FM), plus de trait ni de liste ; la liste est
+# prise à la 4x2 d'avant ou, sinon, à FavouredPersonnelTile_4x2 (même fonction de liste), reparamétrée
+TABLES = "CareerStatsTables"
+SOURCES_LISTE = [T4X2, "FavouredPersonnelTile_4x2"]
+TRAIT = "layout-divider-solid-horizontal"
+PARAM_LIGNE = "stat"
+TYPE_JOUEUR = 1145176065
 
 ENTETE, LIGNE_SAISON, TOTAL = "entete", "ligne", "total"
 CLASSES = {ENTETE: ["body-sm", "global-text-secondary"], LIGNE_SAISON: ["body-md"], TOTAL: ["body-md-strong"]}
@@ -96,15 +107,43 @@ def lien(chemin):
     return {"m_kind": 1, "m_direct": {"Path": {"m_path": chemin}, "Nullable": 0}, "m_visualFunction": SANS_FONCTION}
 
 
+def est_visible(t, r):
+    return typ(t, r).endswith("SIVisible") and isinstance(t.sd(r).get("Binding"), dict)
+
+
+def emprunter(t, ext, abri, pred):
+    """copie sans enfants (sous abri) du 1er élément de ext qui répond à pred(arbre, r) : source d'un SIText /
+    SIVisible / VisualElement absent du modèle de FM (27.2 : ligne et tuiles refaites) ; l'abri est vidé à la fin par
+    l'appelant"""
+    if ext is None:
+        return None
+    src = first(ext, lambda r: pred(ext, r))
+    if src is None:
+        return None
+    r = t.clone(src, abri, src=ext)
+    for k in list(t.children(r)):
+        t.remove(k)
+    t.elem(r)["m_RuleIndex"] = -1
+    return r
+
+
 class Fab:
     """fabrique des éléments d'un modèle : textes copiés d'un SIText du modèle, conteneurs SIVisible d'après le
-    sien (pris avant qu'on retire le contenu de FM)"""
+    sien (pris avant qu'on retire le contenu de FM) ; absents (FM 27.2) : empruntés à ext (2x2 d'origine), sous abri"""
 
-    def __init__(self, t):
+    def __init__(self, t, ext=None, abri=None):
         self.t = t
         self.classes = CLASSES   # CLASSES_LARGE pendant la version Large d'une ligne
         self.texte_src = first(t, lambda r: typ(t, r).endswith("SIText"))
+        if self.texte_src is None:
+            self.texte_src = emprunter(t, ext, abri, lambda tr, r: typ(tr, r).endswith("SIText"))
+        if self.texte_src is None:
+            raise RuntimeError("SIText source introuvable")
         self.vis_src = visible_model(t)
+        if self.vis_src is None:
+            self.vis_src = emprunter(t, ext, abri, est_visible)
+        if self.vis_src is None:
+            raise RuntimeError("SIVisible source introuvable")
 
     def boite(self, parent, classes, css=None, nom=""):
         t = self.t
@@ -230,20 +269,59 @@ def deux_tailles(f, parent, sorte, compact, extras, apres=None):
     return rangs
 
 
-def construire_ligne(t):
+def param(modele, nom, type_id, facultatif):
+    """paramètre de liaison sur le modèle de `stat` (même forme) : nom, type, facultatif"""
+    p = copy.deepcopy(modele)
+    p["name"] = nom
+    if isinstance(p.get("type"), dict):
+        p["type"]["id"] = type_id
+    p["isOptional"] = 1 if facultatif else 0
+    return p
+
+
+def construire_ligne(t, ext=None):
     """CareerStatsRow : cellules refaites ; logo + nom du club de FM gardés (nom caché en 2x2)"""
-    racine = first(t, lambda r: typ(t, r) == "UnityEngine.UIElements.VisualElement" and t.parent.get(r) is not None
-                   and typ(t, t.parent[r]).endswith("BindingExpect"))
+    introuvable = ["ligne de FM introuvable (le jeu a changé ?), ignoré"]
     logo = first(t, lambda r: typ(t, r).endswith("BindingRemapper"))
     nom = first(t, lambda r: t.binding(r, "TextBinding") == "stat.Team.Club.Name")
-    if racine is None or logo is None or nom is None:
-        return ["ligne de FM introuvable (le jeu a changé ?), ignoré"]
-    t.sd(t.parent[racine])["Parameters"].append(
-        {**next(p for p in t.sd(t.parent[racine])["Parameters"] if p["name"] == EXTRAS), "name": COMPACT})
-    f = Fab(t)
-    anciens = t.children(racine)
+    if logo is None or nom is None:
+        return introuvable
+    racine = first(t, lambda r: typ(t, r) == "UnityEngine.UIElements.VisualElement" and t.parent.get(r) is not None
+                   and typ(t, t.parent[r]).endswith("BindingExpect"))
+    neuve = racine is None
+    if neuve:
+        # FM 27.2 : ligne à plat sous un BindingRoot (paramètre stat seul) ; on y pose une racine (VisualElement de la
+        # 2x2) et les paramètres de l'ancienne ligne (player, showTransferInfo)
+        expect = first(t, lambda r: typ(t, r).endswith("BindingRoot") or typ(t, r).endswith("BindingExpect"))
+        if expect is None:
+            return introuvable
+        racine = emprunter(t, ext, expect, lambda tr, r: typ(tr, r) == "UnityEngine.UIElements.VisualElement"
+                           and not tr.elem(r).get("m_TemplateAlias")
+                           and tr.elem(r).get("m_SerializedData") is not None)
+        if racine is None:
+            return introuvable
+        move(t, racine, expect, 0)
+        t.elem(racine)["m_Classes"] = ["row-direction-normal", "align-items-center"]
+        t.sd(racine)["name"] = ""
+        t.styles.style(t, racine, {"flex-grow": 1})
+        params = t.sd(expect).get("Parameters")
+        if isinstance(params, list):
+            stat = next((p for p in params if p.get("name") == "stat"), None)
+            if stat is not None:
+                for n, id_, fac in (("player", TYPE_JOUEUR, False), (EXTRAS, 0, True)):
+                    if not any(p.get("name") == n for p in params):
+                        params.append(param(stat, n, id_, fac))
+    else:
+        expect = t.parent[racine]
+    params = t.sd(expect).get("Parameters")
+    if isinstance(params, list):
+        extras = next((p for p in params if p.get("name") == EXTRAS), None)
+        if extras is not None:
+            params.append({**copy.deepcopy(extras), "name": COMPACT})
+    f = Fab(t, ext, expect if neuve else racine)
+    anciens = [k for k in t.children(expect) if k != racine] if neuve else t.children(racine)
     t.styles.style(t, racine, {"height": H_LIGNE, "flex-shrink": 1, "min-width": 0})
-    t.styles.style(t, t.parent[racine], {"flex-shrink": 1, "min-width": 0})   # BindingExpect (FM : shrink 0)
+    t.styles.style(t, expect, {"flex-shrink": 1, "min-width": 0})   # BindingExpect (FM : shrink 0)
 
     def club_de_fm(rang, club, large):
         # v2 : parent en ligne -> toute la largeur (sinon serrée à gauche)
@@ -284,17 +362,46 @@ def regler_liste(t, liste):
     t.styles.style(t, liste, {"flex-grow": 1, "flex-shrink": 1, "min-height": 0})
 
 
-def construire_tuile(t, compact, extras, liste_src=None):
+def reparametrer_liste(t, liste, src):
+    """liste empruntée (pas celle de la ligne de carrière) : modèle de ligne = CareerStatsRow, paramètre `stat`"""
+    if not src["guid_ligne"]:
+        raise RuntimeError("GUID de CareerStatsRow introuvable")
+    sd = t.sd(liste)
+    sd["name"] = PREFIXE + "Liste"
+    sd["RowTemplate"] = {"m_AssetGUID": src["guid_ligne"], "m_SubObjectName": "", "m_SubObjectType": ""}
+    sd["RowParamName"] = PARAM_LIGNE
+
+
+def construire_tuile(t, compact, extras, src):
     """tuile (ou modèle 4x4 / 8x4) : [en-tête, liste, trait, total] dans le cadre de FM"""
-    trait = first(t, lambda r: t.elem(r).get("m_TemplateAlias") == "layout-divider-solid-horizontal")
-    if trait is None:
-        return ["trait de FM introuvable (le jeu a changé ?), ignoré"]
-    cadre = t.parent[trait]
     liste = first(t, lambda r: typ(t, r).endswith("StreamedObjectList"))
-    f = Fab(t)
+    trait = first(t, lambda r: t.elem(r).get("m_TemplateAlias") == TRAIT)
+    t2 = src["t2"]
+    if trait is not None:
+        cadre = t.parent[trait]
+    else:
+        # FM 27.2 : #Frame > CareerStatsTables ; trait (de la 2x2) et liste reposés dans #Frame
+        tables = first(t, lambda r: t.elem(r).get("m_TemplateAlias") == TABLES)
+        tr_src = None if t2 is None else first(t2, lambda r: t2.elem(r).get("m_TemplateAlias") == TRAIT)
+        if tables is None or tr_src is None or src["liste"] is None:
+            return ["trait de FM introuvable (le jeu a changé ?), ignoré"]
+        ls, lr, natif = src["liste"]
+        cadre = t.parent[tables]
+        trait = t.clone(tr_src, cadre, src=t2)
+        copy_usings(t, t2, tr_src)
+        t.styles.copy_from(t2.styles, t, trait)
+        liste = t.clone(lr, cadre, src=ls)
+        copy_usings(t, ls, lr)
+        t.styles.copy_from(ls.styles, t, liste)
+        if not natif:
+            reparametrer_liste(t, liste, src)
+    f = Fab(t, t2, cadre)
     anciens = [k for k in t.children(cadre) if k not in (trait, liste)]
     if liste is None:   # 2x2 : liste de la 4x2 recopiée, dans la variable « compact »
-        s, liste_fm, var_src, s8 = liste_src
+        if src["liste"] is None or src["var"] is None:
+            return ["liste de la 4x2 introuvable (le jeu a changé ?), ignoré"]
+        s, liste_fm, natif = src["liste"]
+        s8, var_src = src["var"]
         var = t.clone(var_src, cadre, src=s8)
         for k in list(t.children(var)):
             t.remove(k)
@@ -305,6 +412,8 @@ def construire_tuile(t, compact, extras, liste_src=None):
         liste = t.clone(liste_fm, var, src=s)
         copy_usings(t, s, liste_fm)
         t.styles.copy_from(s.styles, t, liste)
+        if not natif:
+            reparametrer_liste(t, liste, src)
     regler_liste(t, liste)
     deux_tailles(f, cadre, ENTETE, compact, extras)
     bloc = liste if t.parent[liste] == cadre else t.parent[liste]
@@ -321,14 +430,42 @@ def construire_tuile(t, compact, extras, liste_src=None):
             + (["Infos / Note / HdM en 8x4"] if extras is None else []))
 
 
-def sources_2x2():
-    o4, o8 = ouvrir(T4X2, depart_original=True), ouvrir(T8X4, depart_original=True)
-    if o4 is None or o8 is None:
-        return None
-    s, s8 = o4[3], o8[3]
-    liste = first(s, lambda r: typ(s, r).endswith("StreamedObjectList"))
-    var = first(s8, lambda r: typ(s8, r).endswith("BindingVariables"))
-    return (s, liste, var, s8) if liste is not None and var is not None else None
+def guid_modele(bundle, obj):
+    """GUID d'un modèle (clé de m_Container de l'AssetBundle qui pointe sur lui)"""
+    for o in nb.env_of(bundle).objects:
+        if o.type.name != "AssetBundle":
+            continue
+        for k, v in o.read_typetree().get("m_Container") or []:
+            if k and v["asset"]["m_PathID"] == obj.path_id:
+                return k
+    return None
+
+
+def sources():
+    """liste : (arbre, StreamedObjectList, liste de la ligne de carrière d'origine) ; var : (CareerStatsTile_8x4,
+    BindingVariables) ; t2 : CareerStatsTile_2x2 d'origine (prête trait, SIText, SIVisible, VisualElement) ;
+    guid_ligne : GUID de CareerStatsRow, pour une liste empruntée"""
+    src = {"liste": None, "var": None, "t2": None, "guid_ligne": None}
+    for nom in SOURCES_LISTE:
+        o = ouvrir(nom, depart_original=True)
+        if o is not None:
+            s = o[3]
+            r = first(s, lambda x: typ(s, x).endswith("StreamedObjectList"))
+            if r is not None:
+                src["liste"] = (s, r, nom == T4X2)
+                break
+    o8 = ouvrir(T8X4, depart_original=True)
+    if o8 is not None:
+        s8 = o8[3]
+        v = first(s8, lambda x: typ(s8, x).endswith("BindingVariables"))
+        if v is not None:
+            src["var"] = (s8, v)
+    o = ouvrir(LIGNE)
+    if o is not None:
+        src["guid_ligne"] = guid_modele(o[0], o[1])
+    o2 = ouvrir(T2X2, depart_original=True)
+    src["t2"] = o2[3] if o2 is not None else None
+    return src
 
 
 def enregistrer(bundle, obj, tt, t):
@@ -355,9 +492,11 @@ def remettre(modeles):
 
 
 def cmd_appliquer():
-    travaux = [(LIGNE, construire_ligne), (GRAND, lambda t: construire_tuile(t, False, None)),
-               (T4X2, lambda t: construire_tuile(t, False, False)),
-               (T2X2, lambda t: construire_tuile(t, True, False, sources_2x2()))]
+    src = sources()
+    travaux = [(LIGNE, lambda t: construire_ligne(t, src["t2"])),
+               (GRAND, lambda t: construire_tuile(t, False, None, src)),
+               (T4X2, lambda t: construire_tuile(t, False, False, src)),
+               (T2X2, lambda t: construire_tuile(t, True, False, src))]
     change = False
     for modele, fn in travaux:
         o = ouvrir(modele)
@@ -372,7 +511,7 @@ def cmd_appliquer():
         if marques(t):
             print(f"{modele} : ancienne version présente et pas d'original, retirer d'abord")
             continue
-        if modele == T2X2 and sources_2x2() is None:
+        if modele == T2X2 and (src["liste"] is None or src["var"] is None):
             print(f"{modele} : liste de la 4x2 introuvable (le jeu a changé ?), ignoré")
             continue
         msgs = fn(t)

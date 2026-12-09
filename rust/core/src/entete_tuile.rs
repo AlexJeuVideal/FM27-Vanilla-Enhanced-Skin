@@ -27,7 +27,8 @@ pub const MODELE_RAPPORT: &str = "PlayerReportHeaderScoutSection";
 pub const MODELE_TUILE_AGENT: &str = "PlayerAgentReportTile_2x2";
 
 const PREFIXE: &str = "UIPickerEnteteTuile";
-const VERSION: u32 = 46;
+const VERSION: u32 = 47; // v47 : 2e nationalité descendue (gomez Large, DECALAGE_NAT2_LARGE)
+const DECALAGE_NAT2_LARGE: f64 = 2.0;
 const CONTENEUR: &str = "report-player-full-header-max";
 const CL_CARTE: &str = "uipicker-entete-carte";
 const CL_LIGNE: &str = "uipicker-gomez-ligne-v1";
@@ -2906,6 +2907,11 @@ fn tuiles_gomez(
                 .collect();
             t.set_classes(x, filt);
         }
+    }
+    // v47 : 2e(s) nationalité(s) (NationCellShort, plus petite que la 1re en gras) 2 px trop haut : descendue
+    let listes: Vec<i64> = t.parcours(Some(n)).into_iter().filter(|&x| t.type_name(x).ends_with("StreamedObjectList")).collect();
+    for x in listes {
+        f.styler(t, x, &[("margin-top", px(DECALAGE_NAT2_LARGE))])?;
     }
     let k = cloner_src(src, t, f, p.caps, r, None)?;
     sans_marges(t, f, k)?;

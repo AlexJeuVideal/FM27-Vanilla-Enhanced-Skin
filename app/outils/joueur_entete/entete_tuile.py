@@ -107,7 +107,8 @@ PREFIXE = "UIPickerEnteteTuile"
 # v42 (2026-11-19, le joueur : clic sur les étoiles = rapport vide) : bloc Niveau / Potentiel dans un remapper
 # player / team / human (scout_lie), tous les styles
 # v43 (2026-11-19, le joueur) : trait fin sous l'en-tête retiré (trait_bas) ; option entete_couleur_club
-VERSION = 45   # v44 : trait du bas de notre tuile transparent ; v45 : photo cartes plus coupée
+VERSION = 46   # v44 : trait du bas de notre tuile transparent ; v45 : photo cartes plus coupée ; v46 (FM 27.2) :
+#                tableau Efficacité tactique avec ses 5 notes
 CONTENEUR = "report-player-full-header-max"   # élément de FM qui porte la classe à hauteur fixe
 AUTO = (1, 2)                                  # mot-clé Auto (style intégré)
 CL_CARTE = "uipicker-entete-carte"     # classe fixe (sans version) : couleurs_interface.ENTETE_CARTE la vise
@@ -132,6 +133,7 @@ TYPE_RAPPORT = 1315196500
 MODELE_DEMANDES = "PlayerInfoInterestExpectations"   # liste des demandes de l'agent (Person.PlayerAgentDemands)
 CHEMIN_DEMANDES = "person.PlayerAgentDemands"        # gom37 : pas nul = l'agent a répondu (sinon : rapport)
 TYPE_EFFICACITE, TYPE_TACTIQUE = 842556533, 2003981122
+TYPE_NOTE_EFFICACITE = 910307928   # v46 (FM 27.2) : tacticaleffectivenessscore
 EFFICACITE_PART_TABLEAU = 1.3   # part de largeur du tableau (la 2x2 : 1)
 EFFICACITE_LIGNES = ("tactical-understanding", "player-ability", "player-buyin", "match-info")
 EFFICACITE_HAUT_LIGNE = 30      # px par ligne du tableau (FM : row-height-large)
@@ -1549,10 +1551,21 @@ def zone_droite(t, carte, dims, poly_src, rm_model, s_vis, vis, txt, habille, se
                 # de l'écran Tactiques (TacticsTEGaugeWrapperCell : team.TacticalEffectivenessForPlayer, joueur lu
                 # dans le contexte) : player / person posés dans un remapper au-dessus
                 ctx = remapper(t, rm_model, de, {"player": ("person", JOUEUR)}, ["align-self-stretch"])
+                # v46 (FM 27.2) : le tableau attend les 5 notes en paramètres (avant : lues dans `effectiveness`) ;
+                # racine = ComponentElement (BindingExpectComponent), plus de `Parameters` lisibles : tout passer
+                eff = "person.Team.TacticalEffectivenessForPlayer"
                 m = tuile_fm(t, ctx, rm_model, MODELE_EFFICACITE_TABLEAU,
-                             {"effectiveness": ("person.Team.TacticalEffectivenessForPlayer", TYPE_EFFICACITE),
+                             {"effectiveness": (eff, TYPE_EFFICACITE),
                               "tactic": ("person.Team.Tactic", TYPE_TACTIQUE), "showheader": ("const.false", 0),
-                              "player": ("person", JOUEUR)})
+                              "player": ("person", JOUEUR),
+                              "overall": (f"{eff}.OverallEffectiveness", TYPE_NOTE_EFFICACITE),
+                              "tacticalunderstanding": (f"{eff}.TacticalUnderstanding.OverallEffectiveness",
+                                                        TYPE_NOTE_EFFICACITE),
+                              "playerability": (f"{eff}.PlayerAbility.OverallEffectiveness", TYPE_NOTE_EFFICACITE),
+                              "playerbuyin": (f"{eff}.PlayerBuyIn.OverallEffectiveness", TYPE_NOTE_EFFICACITE),
+                              "nextmatchinformation": (f"{eff}.NextMatchInformation.OverallEffectiveness",
+                                                       TYPE_NOTE_EFFICACITE)},
+                             tous=True)
                 if m:
                     msgs.append(m)
                 else:
