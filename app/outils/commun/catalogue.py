@@ -40,6 +40,9 @@ CATEGORIES = [
     ("affichage", "Modifications du jeu (code et données de FM)", "Game changes (FM's code and data)"),
     # 2026-11-20 : pages des compétitions (31), à la fin pour ne pas décaler les numéros du menu
     ("competition", "Compétitions", "Competitions"),
+    # 2026-12-10 : mode Moneyball (stats /90 au lieu des attributs, partout) ; app : page à part, en surbrillance, à côté
+    # de « Features additionnelles » (pas dans « Fonctions du skin »)
+    ("moneyball", "Mode Moneyball", "Moneyball mode"),
 ]
 PREMIER_NUMERO = 11
 
@@ -66,7 +69,8 @@ FONCTIONS = {
     "style_mediatique": dict(cat="joueur_fiche",
                              fr="Style médiatique sous Personnalité, Réputation en bas, pieds écartés",
                              en="Media handling under Personality, Reputation last, feet spread out"),
-    "temperament_infos": dict(cat="joueur_fiche",   # 2026-11-13, validé ; jamais en vue Guru (hors AVEC_GURU)
+    # 2026-12-10 (le joueur) : décochée de base (facultative) ; coupée en mode Moneyball
+    "temperament_infos": dict(cat="joueur_fiche", facultatif=True,   # jamais en vue Guru (hors AVEC_GURU)
                               fr="Logo du tempérament à droite de la personnalité (fiche : nom au survol ; aussi "
                                  "dans l'infobulle du joueur)",
                               en="Mindset icon right of the personality (profile: name on hover; also in the "
@@ -573,6 +577,14 @@ FONCTIONS = {
             "(on a national team, its own; nations with no league: the window recorded in game), next to Population "
             "and World Ranking"),
     ),
+    # --- Mode Moneyball (2026-12-10) : posé en dernier, par-dessus les autres affichages ; coupe BLOQUES_MONEYBALL ---
+    "moneyball": dict(
+        cat="moneyball", facultatif=True,
+        fr=("Mode Moneyball : les stats /90 du joueur au lieu des attributs, partout (fiche, survol, rapports, "
+            "comparaisons, entraînement individuel) : pizza par poste et liste Stats /90"),
+        en=("Moneyball mode: the player's per-90 stats instead of attributes, everywhere (profile, hover, reports, "
+            "comparisons, individual training): pizza chart per position and Stats /90 list"),
+    ),
 }
 
 # où voir le changement en jeu (fr, en) : ligne « 📍 » sous le titre de la tuile dans l'app (2026-11-12, demande du
@@ -664,6 +676,8 @@ OU = {
     "kinito_contrat_cadenas": ("Négociations de contrat / transfert", "Contract / transfer negotiations"),
     "kinito_pays_formation": ("Pays > Vue d'ensemble ; sélection > Vue d'ensemble",
                               "Nation > Overview; national team > Overview"),
+    "moneyball": ("Fiche joueur, survol d'un joueur, rapports, comparaisons, Entraînement > Individuel",
+                  "Player profile, hovering a player, reports, comparisons, Training > Individual"),
 }
 
 # ordre du choix 1 (des fonctions lisent des modèles que d'autres modifient : ne pas changer sans raison)
@@ -725,6 +739,8 @@ ORDRE_SKIN = [
     # v6 : retouche PlayerReport (règle « pas en Large ») sur place : après kinito_cartes_jeunes (révélation des
     # jeunes), qui le refait depuis l'original
     "tuile_blessures",
+    # mode Moneyball : tout en dernier, par-dessus la fiche, l'infobulle, les rapports (et rapport_recrutement_fm24)
+    "moneyball",
 ]
 
 # fonction activée ou retirée seule (app, menu) : ces fonctions sont relancées ensuite (« si-actif »), parce qu'elles
@@ -755,13 +771,13 @@ SUIVANTS = {
     "jeunes_candidats_fm24": ["kinito_cartes_jeunes", "tuile_blessures"],
     # tuile_blessures v6 : sa règle de visibilité est dans PlayerReport, que la révélation des jeunes (Kinito 26.22,
     # posée par kinito_cartes_jeunes) refait depuis l'original
-    "kinito_cartes_jeunes": ["tuile_blessures"],
+    "kinito_cartes_jeunes": ["tuile_blessures", "moneyball"],
     # Kinito 26.20 : sa bande est dans PlayerReportHeader, que entete_fiche (entete_tuile) réécrit
-    "entete_fiche": ["kinito_entete_large"],
+    "entete_fiche": ["kinito_entete_large", "moneyball"],
     # Kinito 26.14 / 26.15 (lancés par entrainement_individuel_equipes) et 26.17 : leurs morceaux partent quand ces
     # fonctions repartent de l'original
-    "entrainement_individuel_boutons": ["entrainement_individuel_equipes"],
-    "entrainement_pouces": ["entrainement_individuel_equipes"],
+    "entrainement_individuel_boutons": ["entrainement_individuel_equipes", "moneyball"],
+    "entrainement_pouces": ["entrainement_individuel_equipes", "moneyball"],
     # + rencontres_stade_spectateurs : sa version Kinito (kinito_rencontres_vues) a sa colonne « kinito-selection »
     # dans ui-tablefactories (sans elle : plantage du tableau)
     # + recruteurs_colonnes v3 (2026-11-26) : sa fabrique RecruitmentFocusStaffTableFactory (173 colonnes du staff)
@@ -771,11 +787,17 @@ SUIVANTS = {
     # (attributs_tout_cocher : le tableau d'attributs qu'elle recopie)
     # (fiche_joueur_plus : sa copie du tableau d'attributs pour le mode Large, refaite quand le modèle change)
     # + temperament_infos : posée seule après lui, la ligne Média tomberait dans notre ligne Personnalité (ressortie)
-    "style_mediatique": ["temperament_infos", "fiche_joueur_plus", "fiche_fmguru"],
-    "hors_defaut": ["fiche_fmguru"],
-    "attributs_tout_cocher": ["fiche_fmguru"],
+    # + moneyball (2026-12-10) : ses pizzas sont posées dans les modèles de la fiche, de l'infobulle, des rapports, que
+    #   ces fonctions réécrivent
+    "style_mediatique": ["temperament_infos", "fiche_joueur_plus", "fiche_fmguru", "moneyball"],
+    "hors_defaut": ["fiche_fmguru", "moneyball"],
+    "attributs_tout_cocher": ["fiche_fmguru", "moneyball"],
     # Kinito 26.5 réécrit PlayerRecommendationsMainBlock depuis l'original : le rapport façon FM24 est refait dessus
-    "kinito_rapports_vues": ["rapport_recrutement_fm24"],
+    "kinito_rapports_vues": ["rapport_recrutement_fm24", "moneyball"],
+    "rapport_recrutement_fm24": ["moneyball"], "fiche_joueur_plus": ["moneyball"],
+    "infobulle_pour_contre": ["moneyball"], "listes_pour_contre": ["moneyball"], "couleurs_polygone": ["moneyball"],
+    "graphes_attributs": ["moneyball"], "suspensions_noms_courts": ["moneyball"], "fiche_ordre_tuiles": ["moneyball"],
+    "kinito_entete_large": ["moneyball"], "tuile_blessures": ["moneyball"],
     # menus Insérer colonne recopiés de l'original (ou ui-tableviews remis d'origine au retrait de
     # colonne_personnalite) : la rubrique Séparateur est remise dessus
     # + colonne_temperament : placée après Personnalité ; remise si ui-tableviews / le menu repart de l'original
@@ -791,7 +813,7 @@ SUIVANTS = {
     "finances_tuile_unique": ["graphes_finances"],
     # infobulle du joueur remise d'origine par infobulle_pieds : logos de Taille (tuile_forme) refaits dessus
     # + temperament_infos : sa ligne Média posée après tomberait dans notre rangée Personnalité de l'infobulle
-    "infobulle_pieds": ["tuile_forme", "temperament_infos"],
+    "infobulle_pieds": ["tuile_forme", "temperament_infos", "moneyball"],
     # cartes du terrain du match refaites depuis l'original par photos_match : jaune / buts / passes D remis dessus
     "photos_match": ["match_cartons_buts"],
 }
@@ -828,6 +850,12 @@ AVEC_GURU = ["entete_fiche", "style_mediatique", "hors_defaut", "listes_pour_con
              "rencontres_stade_spectateurs", "kinito_rapports_vues", "kinito_capitaines_vues"]
 # (temperament_infos : jamais en vue Guru, ni fiche ni infobulle, le joueur 2026-11-13)
 
+# mode Moneyball activé (2026-12-10, le joueur : « tu enlèves le tempérament et tout ce qui va avec ») : ces fonctions
+# sont retirées en l'activant et désactivées tant qu'il est là (raison affichée dans l'app)
+_RAISON_MB = ("Coupée par le mode Moneyball (stats /90 au lieu des attributs) : désactivée tant qu'il est activé.",
+              "Turned off by the Moneyball mode (per-90 stats instead of attributes): disabled while it is on.")
+BLOQUES_MONEYBALL = {"temperament_infos": _RAISON_MB, "colonne_temperament": _RAISON_MB}
+
 # zones d'essai : jamais dans le choix 1, retirées au début du choix 1
 ESSAIS = ["essai_noms_installations", "essai_retour_entrainement", "essai_ids_attributs",
           "essai_raccourcis_selections",   # 2026-11-13 : sonde des sous-entrées de Sélect. rapide ; 2026-11-14 :
@@ -842,6 +870,8 @@ ESSAIS = ["essai_noms_installations", "essai_retour_entrainement", "essai_ids_at
           "essai_selection_top50",    # 2026-11-13 : devenu recrutement\selection_top50 ; gardé pour retirer l'essai
           "essai_salle_honneurs",     # 2026-11-15 : Honneurs du club = salle des trophées (fond IA + étagères)
           "essai_moneyball_sonde",    # 2026-12-09 : sonde du mode Moneyball (poste / type du radar du rapport)
+          # Moneyball : fonction moneyball (outils\moneyball\, 2026-12-10) ; essai_rapport_bandeau devenu mb_bandeau
+          "essai_traits_fiche",   # 2026-12-10 : caractéristiques de la fiche à leur hauteur (Grand)
           ]
 # (essai_photo_bord : devenu une partie de fiche_joueur_plus le 2026-11-29 (photo_bord, modèle PersonPicture) ; script
 #  supprimé ; fiche_joueur_plus reprend la marque de l'essai)
@@ -894,4 +924,4 @@ assert sorted(ORDRE_SKIN) == sorted(FONCTIONS), set(ORDRE_SKIN) ^ set(FONCTIONS)
 assert sorted(OU) == sorted(FONCTIONS), set(OU) ^ set(FONCTIONS)
 assert all(f["cat"] in {c for c, _, _ in CATEGORIES} for f in FONCTIONS.values())
 assert all(n in FONCTIONS or n in AUTRES for k, v in SUIVANTS.items() for n in [k, *v])
-assert all(n in FONCTIONS for n in [*BLOQUES_GURU, *AVEC_GURU])
+assert all(n in FONCTIONS for n in [*BLOQUES_GURU, *AVEC_GURU, *BLOQUES_MONEYBALL])

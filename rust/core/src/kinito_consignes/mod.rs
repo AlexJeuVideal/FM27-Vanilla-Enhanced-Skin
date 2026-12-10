@@ -63,7 +63,7 @@ pub struct B {
 
 impl B {
     pub fn nouveau(lg: &Lg, reglages: Reglages) -> B {
-        let version = format!("99-{}-{}-{}{}", reglages.onglet24, reglages.arrivee24, reglages.arrivee_indiv24, lg.suffixe);
+        let version = format!("105-{}-{}-{}{}", reglages.onglet24, reglages.arrivee24, reglages.arrivee_indiv24, lg.suffixe);
         let nom = format!("{PREFIXE}-b-v{version}");
         let textes_vues = vec![lg.tx("Tuiles", "Tiles"), lg.tx("Terrain", "Pitch")];
         let vues_langues = vues_langues()
@@ -194,6 +194,7 @@ pub fn appliquer(l: &Lecture, aa: &Path, lg: &Lg, reglages: &Reglages) -> Result
     let Some(src) = Sources::lire(l, aa, lg.clone(), reglages.clone())? else {
         return Ok((false, vec![p("morceaux de FM introuvables (fenêtres Progression / Courses de soutien), rien enregistré")], vec![]));
     };
+    ecran::groupes_raz();   // v103 : les groupes de tuiles au choix posés sur l'onglet (ce passage)
     retirer_essai_b(l, &mut o, &b)?;
     retirer_ecran(&mut oe);
     miroir::retirer_miroir(&mut oe.t)?;
@@ -262,10 +263,17 @@ pub fn appliquer(l: &Lecture, aa: &Path, lg: &Lg, reglages: &Reglages) -> Result
                         let attendu = somme(ecran::bande24()) + somme(ecran::tuiles_sous_vde()) + somme(ecran::bande24_moyen())
                             + somme(ecran::tuiles_sous_vde_moyen()) + somme(ecran::tuiles_hautes_moyen()) + somme(ecran::bande24_3440())
                             + 2 * somme(ecran::bande24_2560()) + ecran::col_3440_petit().len() + ecran::col_2560_petit().len()
-                            + ecran::tuiles_sous_deux24().len() + ecran::cols_3440_moyen().iter().map(|(h, r)| h.len() + r.len()).sum::<usize>();
+                            + ecran::tuiles_sous_deux24().len()
+                            + ecran::nb_places_1080(b.miroir24()) * ecran::tuiles_choix_1080().len()
+                            + ecran::cols_3440_moyen().iter().map(|(h, r)| h.len() + r.len()).sum::<usize>();
                         if n24 != attendu {
                             v.push(format!("vue FM24 : {n24} tuiles sur {attendu} (introuvables)"));
                         }
+                        // v103 : chaque groupe d'emplacements au choix posé entier (vue Terrain et vue FM24)
+                        v.extend(ecran::verifier_groupes());
+                        let (ne, nt, ng) = ecran::bilan_groupes();
+                        v.push(format!("tuiles au choix (v103) : {ne} emplacements en {ng} groupes, {nt} tuiles de FM recopiées dans leurs listes (plus la rangée du 1080p Moyen)"));
+                        v.extend(ecran::cacher_efficacite_alex(&mut oe.t, &mut oe.f)?);   // v104
                         Ok(v)
                     })();
                     match r {

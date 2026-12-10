@@ -352,6 +352,9 @@ pub(crate) fn poser_tuiles24(o: &mut Ouvert, src: &Sources, bloc: &Ouvert, b: &s
     let cg = b.classe_grille();
     rg(f, vec![p_(pid("max-height"), dim(ecran::HAUT_PANNEAU))], 74.0, CASES_COUPEES24.iter().map(|case| vec![sel(TYPE_CLASSE, cg, 0),
         sel(TYPE_NOM, "TeamInstructionsTabGrid", DESCENDANT), sel(TYPE_NOM, "GridLayoutElementContent", DESCENDANT), sel(TYPE_NOM, case, ENFANT)]).collect())?;
+    // v100 : le panneau de nos trois copies du terrain plafonné à HAUT_PANNEAU, à toutes les tailles
+    rg(f, vec![p_(pid("max-height"), dim(ecran::HAUT_PANNEAU))], 100.2,
+        [&terrain, &deux, &seul_d].iter().map(|nom| vec![sel(TYPE_NOM, nom, 0), sel(TYPE_CLASSE, PANNEAU_FM, DESCENDANT)]).collect())?;
     rg(f, vec![p_(pid("margin-left"), dim(ecran::ECART_DEUX))], 72.0, vec![vec![sel(TYPE_NOM, &deux, 0), sel(TYPE_CLASSE, "margin-left-8", DESCENDANT)]])?;
     poser_fm24_match(f, b, &terrain, &bande, &ajuste)?;
     poser_3440(f, b, &deux, &bande, &ajuste, &terrain)?;
@@ -447,7 +450,8 @@ fn poser_3440(f: &mut crate::styles::Feuille, b: &super::B, deux: &str, bande: &
         rc(f, z2, 90.6, vec![ch])?;
         rc(f, vec![p_(pid("margin-left"), dim((804.0 + 312.0) * (z - 1.0)))], 90.7, vec![vec![hh.clone(), nomc(&tuiles, DESCENDANT)]])?;
         sans_coupe(f, 91.6, &hh)?;
-        rc(f, vec![p_(ID_TRANSLATE, vec![(3, px(0.0)), (3, px(monte_entrainement_3440()))])], 93.1, vec![vec![hh.clone(), nomc(&format!("{vz}-tuiles-moyen"), DESCENDANT)]])?;
+        rc(f, vec![p_(ID_TRANSLATE, vec![(3, px(0.0)), (3, px(monte_entrainement_3440()))])], 93.1,
+            [format!("{vz}-tuiles-moyen"), format!("{}-menus", ecran::nom_groupe(&vz, "fw"))].iter().map(|x| vec![hh.clone(), nomc(x, DESCENDANT)]).collect())?;
     }
     let h2 = h(&[ecran::CLASSE_HORS_MATCH, ecran::CLASSE_2560, ecran::CLASSE_ONGLET_MOYEN, ecran::CLASSE_ONGLET_FM24]);
     rc(f, vec![p_(pid("right"), auto()), p_(pid("bottom"), auto()), p_(pid("width"), pct(100.0 / ECHELLE_2560_MOYEN)), p_(pid("height"), pct(100.0 / ECHELLE_2560_MOYEN))],
@@ -455,15 +459,29 @@ fn poser_3440(f: &mut crate::styles::Feuille, b: &super::B, deux: &str, bande: &
     rc(f, vec![echelle(ECHELLE_2560_MOYEN), origine_lt()], 88.1, vec![vec![h2.clone(), fm24.clone()]])?;
     rc(f, vec![p_(pid("display"), mot7("none"))], 88.2, [tuiles.clone(), bande.to_string()].iter().map(|x| vec![h2.clone(), nomc(x, DESCENDANT)]).collect())?;
     let vde = format!("{tuiles}-vde");
-    let h3 = h(&[ecran::CLASSE_HORS_MATCH, ecran::CLASSE_2560, ecran::CLASSE_PETIT, ecran::CLASSE_ONGLET_FM24]);
+    // v104 : le 1080p Petit a la place du 2 560 Petit : chaque règle vaut aussi pour lui (une chaîne de plus)
+    let h3s = [h(&[ecran::CLASSE_HORS_MATCH, ecran::CLASSE_2560, ecran::CLASSE_PETIT, ecran::CLASSE_ONGLET_FM24]),
+               h(&[ecran::CLASSE_HORS_MATCH, ecran::CLASSE_1080, ecran::CLASSE_PETIT, ecran::CLASSE_ONGLET_FM24])];
     rc(f, vec![p_(pid("right"), auto()), p_(pid("bottom"), auto()), p_(pid("width"), pct(100.0 / ECHELLE_2560_PETIT)), p_(pid("height"), pct(100.0 / ECHELLE_2560_PETIT))],
-        88.3, vec![vec![h3.clone(), nomc(ajuste, DESCENDANT)]])?;
-    rc(f, vec![echelle(ECHELLE_2560_PETIT), origine_lt()], 88.4, vec![vec![h3.clone(), fm24.clone()]])?;
-    rc(f, vec![p_(pid("display"), mot7("none"))], 88.5, [vde.clone(), format!("{bande}-petit")].iter().map(|x| vec![h3.clone(), nomc(x, DESCENDANT)]).collect())?;
-    rc(f, vec![p_(pid("display"), mot7("flex"))], 88.6, [format!("{bande}-seul"), format!("{tuiles}-col5")].iter().map(|x| vec![h3.clone(), nomc(x, DESCENDANT)]).collect())?;
-    rc(f, vec![p_(pid("justify-content"), mot7("center"))], 92.0, vec![vec![h3.clone(), nomc(&format!("{bande}-seul-tuiles"), DESCENDANT)]])?;
+        88.3, h3s.iter().map(|h3| vec![h3.clone(), nomc(ajuste, DESCENDANT)]).collect())?;
+    rc(f, vec![echelle(ECHELLE_2560_PETIT), origine_lt()], 88.4, h3s.iter().map(|h3| vec![h3.clone(), fm24.clone()]).collect())?;
+    rc(f, vec![p_(pid("display"), mot7("none"))], 88.5, h3s.iter().flat_map(|h3| [vde.clone(), format!("{bande}-petit")].into_iter()
+        .map(move |x| vec![h3.clone(), nomc(&x, DESCENDANT)])).collect())?;
+    rc(f, vec![p_(pid("display"), mot7("flex"))], 88.6, h3s.iter().flat_map(|h3| [format!("{bande}-seul"), format!("{tuiles}-col5")].into_iter()
+        .map(move |x| vec![h3.clone(), nomc(&x, DESCENDANT)])).collect())?;
+    rc(f, vec![p_(pid("justify-content"), mot7("center"))], 92.0, h3s.iter().map(|h3| vec![h3.clone(), nomc(&format!("{bande}-seul-tuiles"), DESCENDANT)]).collect())?;
     rc(f, vec![p_(pid("margin-left"), dim(8.0)), p_(pid("margin-right"), dim(8.0))], 92.1,
-        (1..=ecran::bande24_2560().len()).map(|i_| vec![h3.clone(), nomc(&format!("{bande}-seul-tuiles-{i_}"), DESCENDANT)]).collect())?;
+        h3s.iter().flat_map(|h3| (1..=ecran::bande24_2560().len()).map(move |i_| vec![h3.clone(), nomc(&format!("{bande}-seul-tuiles-{i_}"), DESCENDANT)])).collect())?;
+    // v100 : 1080p Moyen hors match, vue FM24 : la rangée du Moyen et l'Entraînement sous la colonne cachés, la rangée
+    // du 1080p montrée ; v101 : tout agrandi de ECHELLE_1080_MOYEN, comme le 2 560 Moyen
+    let h6 = h(&[ecran::CLASSE_HORS_MATCH, ecran::CLASSE_1080, ecran::CLASSE_ONGLET_MOYEN, ecran::CLASSE_ONGLET_FM24]);
+    rc(f, vec![p_(pid("display"), mot7("none"))], 100.0, [format!("{bande}-moyen"), format!("{vde}-tuiles-moyen")].iter()
+        .map(|x| vec![h6.clone(), nomc(x, DESCENDANT)]).collect())?;
+    rc(f, vec![p_(pid("display"), mot7("flex"))], 100.1, vec![vec![h6.clone(), nomc(&format!("{bande}-1080"), DESCENDANT)]])?;
+    let k1080 = ecran::ECHELLE_1080_MOYEN;
+    rc(f, vec![p_(pid("right"), auto()), p_(pid("bottom"), auto()), p_(pid("width"), pct(100.0 / k1080)), p_(pid("height"), pct(100.0 / k1080))],
+        101.0, vec![vec![h6.clone(), nomc(ajuste, DESCENDANT)]])?;
+    rc(f, vec![echelle(k1080), origine_lt()], 101.1, vec![vec![h6.clone(), fm24.clone()]])?;
     let h4 = h(&[ecran::CLASSE_HORS_MATCH, ecran::CLASSE_3440, ecran::CLASSE_ONGLET_GRAND, ecran::CLASSE_ONGLET_FM24]);
     let h5 = h(&[ecran::CLASSE_HORS_MATCH, ecran::CLASSE_3440, ecran::CLASSE_ONGLET_MOYEN, ecran::CLASSE_ONGLET_FM24]);
     rc(f, vec![p_(pid("flex-basis"), dim(BASE_INTERIEUR_3440_GRAND))], 89.0, vec![vec![h4.clone(), nomc(&inter, DESCENDANT)]])?;
@@ -492,7 +510,8 @@ fn poser_3440(f: &mut crate::styles::Feuille, b: &super::B, deux: &str, bande: &
         rc(f, z2, 91.3, vec![ch])?;
         rc(f, vec![p_(pid("margin-left"), dim((804.0 + 312.0) * (zm - 1.0)))], 91.4, vec![vec![h5.clone(), nomc(&tuiles, DESCENDANT)]])?;
         sans_coupe(f, 91.5, &h5)?;
-        rc(f, vec![p_(ID_TRANSLATE, vec![(3, px(0.0)), (3, px(monte_entrainement_3440()))])], 93.2, vec![vec![h5.clone(), nomc(&format!("{vde}-tuiles-moyen"), DESCENDANT)]])?;
+        rc(f, vec![p_(ID_TRANSLATE, vec![(3, px(0.0)), (3, px(monte_entrainement_3440()))])], 93.2,
+            [format!("{vde}-tuiles-moyen"), format!("{}-menus", ecran::nom_groupe(&vde, "fw"))].iter().map(|x| vec![h5.clone(), nomc(x, DESCENDANT)]).collect())?;
     }
     Ok(())
 }

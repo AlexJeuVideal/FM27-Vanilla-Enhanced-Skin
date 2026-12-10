@@ -6,6 +6,24 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 
 ## Français
 
+### v2.27 (10 décembre 2026)
+
+**Nouveau : mode Moneyball** (nouvelle catégorie MONEYBALL dans l'app)
+- Les stats /90 du joueur à la place des attributs : une pizza par poste (avec un sélecteur de poste) et une liste Stats /90, sur la fiche joueur, au survol d'un joueur, dans les rapports, les comparaisons et l'entraînement individuel.
+- Attention : une fois activé, le skin n'est plus modulaire. Ce mode passe par-dessus tous les autres modes d'affichage (fiches joueurs, infobulle du joueur), et le tempérament est coupé tant qu'il est actif.
+- Conseillé : Mode de mise à l'échelle au minimum Moyen, police en Grand (préférences d'affichage de FM).
+- Mode encore en cours de travail : vos retours sur Discord sont les bienvenus (détails, captures, chemin de la page).
+
+**Fiche joueur**
+- **Logo du tempérament** : n'est plus coché de base (tu peux toujours l'activer dans l'app).
+
+**Ajouts de Kinito**
+- **Consignes en 1080p Moyen (vue FM24)** : les blocs un peu plus grands ; en bas, les remplaçants sous le terrain, puis quatre tuiles centrées sur l'écran.
+- **Consignes en 1080p Petit (vue FM24)** : la même mise en page qu'en 2 560 Petit, plus grande, avec un seul terrain et la bascule Dispositif / Visualiseur.
+- **Consignes : toutes les tuiles au choix** : dans les vues Terrain et FM24, à toutes les tailles, chaque tuile a un ˅ en haut à droite. Il ouvre la liste des tuiles de l'onglet (Efficacité tactique et Centre des données compris). Le choix est gardé.
+- **Consignes : le tableau « Efficacité tactique » ne recouvre plus notre terrain** en Petit, dans les vues Terrain et FM24.
+- **Fiche joueur : les Caractéristiques de nouveau visibles** : depuis la dernière mise à jour de FM, la liste était vide sous son titre.
+
 ### v2.26 (9 décembre 2026)
 
 **Encore des corrections pour FM 27.2** (réinstalle le skin depuis l'app)
@@ -1380,6 +1398,24 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 ---
 
 ## English
+
+### v2.27 (10 December 2026)
+
+**New: Moneyball mode** (new MONEYBALL category in the app)
+- The player's per-90 stats instead of attributes: a pizza per position (with a position picker) and a Stats /90 list, on the player profile, the player tooltip, reports, comparisons and individual training.
+- Warning: once on, the skin is no longer modular. This mode overrides every other display mode (player profiles, player tooltip), and Temperament is turned off while it is on.
+- Recommended: Scaling Mode at least on Medium, font on Large (FM display preferences).
+- Still a work in progress: feedback on Discord is welcome (details, screenshots, path to the page).
+
+**Player profile**
+- **Mindset icon**: no longer ticked by default (you can still turn it on in the app).
+
+**Kinito's additions**
+- **Instructions in 1080p Medium (FM24 view)**: slightly bigger blocks; at the bottom, the substitutes under the pitch, then four tiles centred on the screen.
+- **Instructions in 1080p Small (FM24 view)**: the same layout as 2560 Small, bigger, with a single pitch and the Shape / Visualiser switch.
+- **Instructions: every tile can be swapped**: in the Pitch and FM24 views, at every size, each tile has a ˅ at its top right. It opens the list of the tab's tiles (Tactical Effectiveness and Data Hub included). Your choice is kept.
+- **Instructions: the "Tactical Effectiveness" table no longer covers our pitch** in Small, in the Pitch and FM24 views.
+- **Player profile: Traits are visible again**: since the latest FM update, the list was empty under its title.
 
 ### v2.26 (9 December 2026)
 

@@ -72,7 +72,7 @@ mod tests {
     #[test]
     fn catalogue_engendre() {
         assert_eq!(CATEGORIES.len(), 21); // skin v2.11 : competition
-        assert_eq!(FONCTIONS.len(), 84); // skin v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
+        assert_eq!(FONCTIONS.len(), 85); // skin v2.27 (+ moneyball) ; v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
         assert!(FONCTIONS.iter().all(|f| CATEGORIES.iter().any(|c| c.id == f.cat)));
     }
 

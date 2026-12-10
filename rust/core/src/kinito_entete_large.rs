@@ -1,5 +1,5 @@
 //! Fiche joueur Kinito en 1080p (affichage Grand, Moyen et Petit) : bande du haut en tuiles + grand bloc
-//! (`kinito/kinito_entete_large.py`, v21 / bloc v33).
+//! (`kinito/kinito_entete_large.py`, v21 / bloc v34).
 //!
 //! Touche :
 //! - `ui-visualfunctions_assets_all.bundle` : `StaticStringTacticalAnimation` -> `UIPickerKinitoDrapeau-v1`
@@ -27,7 +27,7 @@ pub const VERSION: i64 = 21;
 pub const BUNDLE_FONCTIONS: &str = "ui-visualfunctions_assets_all.bundle";
 
 const VERSION_FN: i64 = 1;
-const VERSION_BLOC: i64 = 33;
+const VERSION_BLOC: i64 = 34; // v34 (Kinito, 2026-12-10) : caractéristiques à hauteur naturelle (hauteur_naturelle)
 
 const GRILLE_FICHE: &str = "PlayerReport";
 const GRILLE_TYPE: &str = "ScalableBindableGridLayoutElement";
@@ -4865,7 +4865,28 @@ fn liste_qui_defile(o: &mut Ouvert, k: &SourcesBloc, parent: i64, src_bloc: &Ouv
     o.f.styler(&mut o.t, titre_, &[("flex-shrink", Value::Int(0))])?;
     let ir = index_de(&o.t, haut, reste[0]);
     dans_defilement(o, k, haut, ir, &reste)?;
+    hauteur_naturelle(o, &reste);
     Ok(vec![])
+}
+
+/// bloc v34 (Kinito) : dans la zone qui défile, flex-basis-0 (posé par FM sur PlayerTraitsFrameList depuis sa mise à
+/// jour) redevient flex-no-shrink-class, sinon les caractéristiques s'écrasent à 0 px ; autres classes et ordre gardés.
+fn hauteur_naturelle(o: &mut Ouvert, racines: &[i64]) {
+    let mut pile: Vec<i64> = racines.to_vec();
+    while let Some(r) = pile.pop() {
+        let cls = o.t.classes(r);
+        if cls.iter().any(|c| c == "flex-basis-0") {
+            let mut neuves: Vec<String> = Vec::new();
+            for c in cls {
+                let c = if c == "flex-basis-0" { "flex-no-shrink-class".to_string() } else { c };
+                if !neuves.contains(&c) {
+                    neuves.push(c);
+                }
+            }
+            o.t.set_classes(r, neuves);
+        }
+        pile.extend(o.t.enfants(r));
+    }
 }
 
 fn taille_reputation(o: &mut Ouvert, k: &SourcesBloc, parent: i64) -> Result<()> {

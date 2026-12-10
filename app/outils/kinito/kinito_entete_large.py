@@ -180,7 +180,17 @@ s'affiche que pour un joueur sous contrat : il est dans une copie de l'aiguillag
 tes joueurs perd le fantôme du statut : elle reprend les textes du bouton, qui n'en a plus que trois. La bande est la
 même dans les trois affichages : Grand, Moyen et Petit changent ensemble.
 
-Usage : python kinito_entete_large.py appliquer|retirer|etat|si-actif [--dry-run]
+BLOC v34 (10/12/2026, Kinito, capture de Mbappé en Moyen : « on ne voit plus les caractéristiques, Mbappé en a et elles
+n'apparaissent pas ») : une mise à jour de FM d'après le 19/11 (27.1.1 fin novembre, ou celle du 10/12) a changé son
+modèle PlayerTraitsFrameList. Sur les deux aiguillages (PlayerTraitsVisibleSwitch, PlayerTraitsSwitch) et la liste
+(PlayerTraitsList), flex-no-shrink-class (hauteur naturelle) est devenu flex-basis-0 (hauteur de départ nulle, prend la
+place qui reste). Chez FM, le cadre a une hauteur fixe ; chez nous, ils sont dans la zone qui défile (SIScrollView), qui
+n'a pas de place à donner : tout s'écrasait à 0 px, seul le titre restait. Notre copie remet flex-no-shrink-class sur ce
+qui est dans la zone qui défile (_hauteur_naturelle), soit exactement les classes de notre bloc vu en jeu les 16 et
+19/11. Rien d'autre ne change : c'est la seule liste qui défile dont FM a changé les classes (mesuré sur les 320
+éléments de nos zones qui défilent).
+
+Usage : python kinito_entete_large.py appliquer|retirer|etat|caracteristiques|si-actif [--dry-run]
 """
 import copy
 import json
@@ -3251,7 +3261,10 @@ def _marquer():
 # recopient « le 1er SIVisible » ou « le 1er VisualElement » du modèle n'en héritent rien) autour de l'élément de FM qui
 # porte tout le bloc (ExpandableContentElement) : [« mode > 0 » : lui, tel qu'Alex l'a fait | « mode == 0 » : notre
 # modèle, inclus].
-VERSION_BLOC = 33    # v33 (Kinito, 2026-11-17, v32 vue en jeu, en affichage GRAND seulement : « vire Rapport du
+VERSION_BLOC = 34    # v34 (2026-12-10, Kinito : « on ne voit plus les caractéristiques » ; FM, mis à jour depuis le
+#                      19/11, a passé sa liste et ses deux aiguillages en flex-basis-0) : dans la zone qui défile, flex-basis-0
+#                      redevient flex-no-shrink-class (_hauteur_naturelle) ;
+#                      v33 (Kinito, 2026-11-17, v32 vue en jeu, en affichage GRAND seulement : « vire Rapport du
 #                      préparateur, mets niveau actuel et potentiel sur les colonnes Pour et Contre comme sur Moyen ;
 #                      remets pour les joueurs en prêt club parent et club en prêt comme avant ») : en Grand aussi,
 #                      niveau et potentiel au-dessus de Pour / Contre (plus dans la carte), plus de titre « Rapport du
@@ -4060,7 +4073,27 @@ def _liste_qui_defile(t, k, parent, src_bloc, titre_nom):
         return [f"colonne de droite : {titre_nom} introuvable"]
     t.styles.style(t, titre_, {"flex-shrink": 0})
     _dans_defilement(t, k, haut, t.children(haut).index(reste[0]), reste)
+    _hauteur_naturelle(t, reste)
     return []
+
+
+def _hauteur_naturelle(t, racines):
+    """bloc v34 : ce qui est dans la zone qui défile garde sa hauteur naturelle. FM (une mise à jour d'après le 19/11) a passé
+    les deux aiguillages et la liste de PlayerTraitsFrameList de flex-no-shrink-class à flex-basis-0 : bon dans son cadre
+    à hauteur fixe, mais dans un SIScrollView il n'y a pas de place à prendre, la liste s'écrasait à 0 px. On remet la
+    classe d'avant, celle de notre bloc vu en jeu (16/11, 19/11), sans toucher aux autres classes ni à leur ordre"""
+    pile = list(racines)
+    while pile:
+        r = pile.pop()
+        cls = t.elem(r).get("m_Classes") or []
+        if "flex-basis-0" in cls:
+            neuves = []
+            for c in cls:
+                c = "flex-no-shrink-class" if c == "flex-basis-0" else c
+                if c not in neuves:
+                    neuves.append(c)
+            t.elem(r)["m_Classes"] = neuves
+        pile.extend(t.children(r))
 
 
 def _taille_reputation(t, k, parent):
@@ -4650,6 +4683,41 @@ def cmd_etat():
     print("réapplication automatique (choix 1) :", "oui" if os.path.exists(MARKER) else "non")
 
 
+def cmd_caracteristiques():
+    """bloc v34, sur le jeu TEL QUE L'APPLI D'ALEX L'A POSÉ (10/12/2026) : depuis la mise à jour de FM, notre script ne
+    peut plus reconstruire la fiche (le polygone de FM a quitté PlayerAttributesLargeBlock pour un sous-modèle) ; cette
+    commande corrige seulement, dans notre tuile déjà posée, les caractéristiques qui sont dans une zone qui défile
+    (_hauteur_naturelle). Rien d'autre n'est reconstruit ni touché ; un 2e passage ne fait rien"""
+    o = ouvrir_modele(TUILE)
+    if o is None:
+        print(f"{TUILE} introuvable, rien à faire")
+        return
+    t = o[3]
+    # notre tuile, quelle que soit sa version (celle de l'appli d'Alex garde son nom : seules ces classes changent)
+    racine = next((x for x in t.children(t.tt["m_VisualTree"]["rid"])
+                   if t.name(x).startswith(f"{PREFIXE_BLOC}Tuile-v")), None)
+    if racine is None:
+        print(f"{TUILE} : notre bloc n'y est pas, rien à faire")
+        return
+
+    def dans_defilement(x):
+        while x in t.parent:
+            x = t.parent[x]
+            if typ(t, x).endswith("SIScrollView"):
+                return True
+        return False
+    cibles = [x for x in t.walk(racine) if t.name(x) == "PlayerTraitsVisibleSwitch" and dans_defilement(x)]
+    avant = {x: list(t.elem(x).get("m_Classes") or []) for c in cibles for x in t.walk(c)}
+    _hauteur_naturelle(t, cibles)
+    n = sum(1 for x, cls in avant.items() if (t.elem(x).get("m_Classes") or []) != cls)
+    if not n:
+        print(f"{TUILE} : caractéristiques déjà à leur hauteur naturelle ({len(cibles)} listes), rien à faire")
+        return
+    enregistrer(*o, modele=TUILE)
+    nb.save_all()
+    print(f"{TUILE} : caractéristiques remises à leur hauteur naturelle ({n} éléments dans {len(cibles)} listes)")
+
+
 def main(argv):
     if "--dry-run" in argv:
         nb.DRY_RUN = True
@@ -4661,6 +4729,8 @@ def main(argv):
         cmd_retirer()
     elif op == "etat":
         cmd_etat()
+    elif op == "caracteristiques":
+        cmd_caracteristiques()
     elif op == "si-actif":
         if os.path.exists(MARKER):
             cmd_appliquer()

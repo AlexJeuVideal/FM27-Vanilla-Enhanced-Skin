@@ -37,7 +37,8 @@ pub(crate) const LANGUES_NOMS: [(&str, &str); 12] = [
 ];
 
 /// Fonctions dont le script est porté en Rust (servies par ce serveur).
-const PORTES: [&str; 85] = [
+const PORTES: [&str; 86] = [
+    "moneyball",
     "etoiles_staff", // Rust seulement (2026-11-26)
     "kinito_cartes_jeunes",
     "colonne_personnalite",
@@ -1063,6 +1064,9 @@ impl Serveur {
         }
         if nom == "nation_drapeau_seul" {
             return self.action_nation(&jeu, type_action == "appliquer");
+        }
+        if nom == "moneyball" {
+            return self.action_moneyball(&jeu, type_action == "appliquer");
         }
         if nom == "colonne_temperament" {
             return self.action_temperament(&jeu, type_action == "appliquer");
@@ -3476,7 +3480,7 @@ impl Serveur {
         }
     }
 
-    /// `kinito_entete_large` (v21 / bloc v33) : bande 1080p en tuiles + grand bloc + fonction drapeau.
+    /// `kinito_entete_large` (v21 / bloc v34) : bande 1080p en tuiles + grand bloc + fonction drapeau.
     fn action_kinito_entete_large(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
         use fm27_core::{kinito_entete_large as kel, separateur, Atelier};
         let nom = kel::MARQUEUR;
@@ -4112,6 +4116,63 @@ impl Serveur {
 
     /// `colonne_temperament` (script v2.11) : appliquer = cellule logo seul (depuis l'original), colonnes logo des
     /// fabriques, entrées des menus, marqueur ; retirer = menus, fabriques, cellule.
+    /// `moneyball` (outils/moneyball/moneyball.py) : appliquer = tempéraments coupés (BLOQUES_MONEYBALL), les 6
+    /// étapes, grille de l'infobulle, marqueur ; retirer = étapes à l'envers, grille d'origine.
+    fn action_moneyball(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
+        use fm27_core::{moneyball as mb, separateur, Atelier};
+        let mut avant = Vec::new();
+        if appliquer {
+            for n in mb::COUPEES {
+                if self.actif(n) {
+                    let (code, v) =
+                        if n == "colonne_temperament" { self.action_temperament(jeu, false) } else { self.action_temperament_infos(jeu, false) };
+                    if code != 200 {
+                        return (code, v);
+                    }
+                    avant.push(format!("{n} : retirée (mode Moneyball)"));
+                }
+            }
+        }
+        let outil = fm27_core::Outil::nouveau(&self.skin, jeu, mb::NOM_FONCTION, mb::MARQUEUR, &[]);
+        let g = &outil.gardien;
+        let faire = || -> fm27_core::typetree::Result<Vec<String>> {
+            let chemins: Vec<std::path::PathBuf> = separateur::VTA.iter().map(|b| jeu.join(b)).collect();
+            let mut ateliers =
+                chemins.iter().map(|c| Atelier::ouvrir(c)).collect::<fm27_core::typetree::Result<Vec<_>>>()?;
+            let originaux: Vec<Option<Atelier>> = chemins
+                .iter()
+                .map(|c| Some(g.backup_path(c)).filter(|p| p.is_file()).and_then(|p| Atelier::ouvrir(&p).ok()))
+                .collect();
+            let mut msgs = avant.clone();
+            if !appliquer {
+                outil.desmarquer()?;
+            }
+            msgs.extend(if appliquer { mb::appliquer(&mut ateliers, &originaux)? } else { mb::retirer_tout(&mut ateliers, &originaux)? });
+            for (a, c) in ateliers.iter_mut().zip(&chemins) {
+                a.sauver_dans(c, g)?;
+            }
+            let tuiles = jeu.join(mb::TUILES_BUNDLE);
+            let orig_tuiles = {
+                let s = g.backup_path(&tuiles);
+                Atelier::ouvrir(if s.is_file() { &s } else { &tuiles })?
+            };
+            let mut a_t = Atelier::ouvrir(&tuiles)?;
+            let (chg, mg) = mb::grille(&mut a_t, &orig_tuiles, !appliquer)?;
+            msgs.extend(mg);
+            if chg {
+                a_t.sauver_dans(&tuiles, g)?;
+            }
+            if appliquer {
+                outil.marquer()?;
+            }
+            Ok(msgs)
+        };
+        match faire() {
+            Ok(msgs) => (200, json!({"message": "ok", "details": msgs})),
+            Err(e) => (400, json!({"message": e.to_string()})),
+        }
+    }
+
     fn action_temperament(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
         use fm27_core::{separateur, temperament, Atelier};
         const FABRIQUES: &str = "ui-tablefactories_assets_all.bundle";
@@ -4557,8 +4618,8 @@ mod tests {
         let (base, s) = serveur_banc("etat");
         let e = s.etat();
         assert_eq!(e["langue"], "en");
-        assert_eq!(e["fonctions"].as_array().unwrap().len(), 84); // skin v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
-        assert_eq!(e["categories"].as_array().unwrap().len(), 21);
+        assert_eq!(e["fonctions"].as_array().unwrap().len(), 85); // skin v2.27 (+ moneyball) ; v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
+        assert_eq!(e["categories"].as_array().unwrap().len(), 22);
         // serveur.py installe() : une empreinte écrite dans backups (pas un marqueur)
         assert_eq!(e["installation"]["installe"], false);
         std::fs::write(base.join("backups/ui-tileslayouts_assets_all.bundle.written.sha256"), "x").unwrap();
@@ -4589,7 +4650,7 @@ mod tests {
         assert_eq!(code, 200);
         assert!(corps.contains("\"fonctions\""));
         let v: Value = serde_json::from_str(&corps).unwrap();
-        assert_eq!(v["fonctions"].as_array().unwrap().len(), 84); // skin v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
+        assert_eq!(v["fonctions"].as_array().unwrap().len(), 85); // skin v2.27 (+ moneyball) ; v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
         assert_eq!(v["options"].as_array().unwrap().len(), 23); // skin v2.17 (medias_entrainement retirée)
         assert!(v["fonctions"][0].get("options").is_some());
         let fmguru = v["options"]

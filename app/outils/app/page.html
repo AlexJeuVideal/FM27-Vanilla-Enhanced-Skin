@@ -144,6 +144,11 @@
     padding: 8px 10px; border-radius: 8px; cursor: pointer; color: var(--texte-2);
   }
   .nav-el:hover { background: var(--survol); color: var(--texte); }
+/* mode Moneyball : mis en avant dans le menu */
+.nav-el.nav-mb { color: #f2b51c; font-weight: 700; letter-spacing: .06em; border: 1px solid rgba(242, 181, 28, .55);
+  background: rgba(242, 181, 28, .10); margin-top: 6px; }
+.nav-el.nav-mb:hover { background: rgba(242, 181, 28, .20); color: #f2b51c; }
+.mb-avert { border-color: rgba(242, 181, 28, .6); }
   .nav-el.choisi { background: var(--survol); color: var(--texte); box-shadow: inset 3px 0 0 var(--violet); }
   .nav-el .txt { flex: 1; min-width: 0; }
   .nav-el .compte { font-size: 12px; color: var(--texte-3); font-variant-numeric: tabular-nums; }
@@ -813,6 +818,17 @@ const TXT = {
   guruRefait: ["Revenir sur « version du skin » remet le skin de base. Changer ce choix remet les fichiers d'origine puis refait le skin (FM fermé, environ une minute).",
     "Going back to « skin version » puts the default skin back. Changing this choice puts the original files back then redoes the skin (FM closed, about a minute)."],
   bloqueGuru: ["Désactivée : vue FM Guru", "Disabled: FM Guru view"],
+  bloqueMb: ["Désactivée : mode Moneyball", "Disabled: Moneyball mode"],
+  pageMb: ["MONEYBALL", "MONEYBALL"],
+  mbTitre: ["Mode Moneyball", "Moneyball mode"],
+  mbIntro: ["Les stats /90 du joueur à la place des attributs : une pizza par poste et une liste Stats /90, sur la fiche joueur, au survol d'un joueur, dans les rapports, les comparaisons et l'entraînement individuel.",
+    "The player's per-90 stats instead of attributes: a pizza per position and a Stats /90 list, on the player profile, the player tooltip, reports, comparisons and individual training."],
+  mbAvert: ["Attention : une fois ce mode activé, le skin n'est plus modulaire. Il n'y a plus QUE ce mode, QUE ces affichages, QUE cette façon d'afficher : il passe par-dessus tous les autres modes d'affichage, notamment les fiches joueurs et l'infobulle du joueur. Le tempérament est coupé tant qu'il est activé.",
+    "Warning: once this mode is on, the skin is no longer modular. There is ONLY this mode, ONLY these displays, ONLY this way of showing things: it overrides every other display mode, especially the player profiles and the player tooltip. Temperament is turned off while it is on."],
+  mbWip: ["Nouveau mode, encore en cours de travail : n'hésitez pas à faire des retours sur Discord, avec des détails, des captures d'écran et le chemin de la page en cas de souci.",
+    "New mode, still a work in progress: feel free to give feedback on Discord, with details, screenshots and the path to the page if something is wrong."],
+  mbConseil: ["Conseillé : jouer au minimum en Mode de mise à l'échelle Moyen, avec la police en Grand (préférences d'affichage de FM).",
+    "Recommended: play with the Scaling Mode at least on Medium, with the font on Large (FM display preferences)."],
   avecGuru: ["Activée avec la vue FM Guru", "On with the FM Guru view"],
   guruTitre: ["Mode FM Guru", "FM Guru mode"],
   guruLarge: ["FAIT UNIQUEMENT POUR LE MODE LARGE", "MADE ONLY FOR LARGE MODE"],
@@ -2004,7 +2020,7 @@ const ORDRE_FONCTIONS = [
   "nation_drapeau_seul", "moral_icone_seule", "colonne_personnalite", "colonne_temperament"];
 const rang = (liste, x) => { const i = liste.indexOf(x); return i < 0 ? 999 : i; };
 // pas Couleurs (page à part), ni Kinito / vues (page Features additionnelles) ; une catégorie inconnue va à la fin
-const categoriesRangees = () => E.categories.filter(c => c.id !== "theme" && c.id !== "kinito" && c.id !== "vues"
+const categoriesRangees = () => E.categories.filter(c => c.id !== "theme" && c.id !== "kinito" && c.id !== "vues" && c.id !== "moneyball"
     && fonctionsDe(c.id).length)   // vide après CAT_APP (Séparateurs) : pas affichée
   .map((c, i) => [c, i]).sort((a, b) => rang(ORDRE_CATS, a[0].id) - rang(ORDRE_CATS, b[0].id) || a[1] - b[1]).map(x => x[0]);
 const fonctionsDe = c => E.fonctions.filter(f => f.cat === c)
@@ -2065,6 +2081,7 @@ function dessiner() {
   else if (vue.page === "cat") mettre(...pageCategorie(vue.cat));
   else if (vue.page === "joueur") mettre(...pageJoueur());
   else if (vue.page === "options") mettre(...pageOptions());
+  else if (vue.page === "moneyball") mettre(...pageMoneyball());
   else if (vue.page === "fond") mettre(...pageFond());
   else if (vue.page === "notes") mettre(...pageNotes());
   themeActuel();
@@ -2123,6 +2140,11 @@ function dessinerNav() {
   n.append(lien(t("couleursTitre"), { page: "fond" }, null, ecartsCat("theme").length > 0, aMaj("theme")));
   n.append(lien(t("pageOptions"), { page: "options" }, null, ecarts().some(x => x.o?.kinito || x.o?.fmguru || x.cat === "kinito" || x.cat === "vues"),
     aMaj("kinito", "vues") || E.options.some(o => o.fmguru && o.reinstaller)));
+  if (fonction("moneyball")) {   // mode Moneyball : mis en avant, sa page à part
+    const mb = lien(t("pageMb"), { page: "moneyball" }, fonction("moneyball").actif ? "ON" : null, false, aMaj("moneyball"));
+    mb.classList.add("nav-mb");
+    n.append(mb);
+  }
   n.append(lien(t("jeuTitre"), { page: "jeu" }, null, false));
   n.append(el("button", { class: "nav-el", onclick: () => { assistant = true; etape = 0; dessiner(); } }, el("span", { class: "txt" }, t("refaireAssistant"))));
   n.append(el("div", { class: "nav-titre" }, t("retrouver")));
@@ -2361,6 +2383,16 @@ function ecartEl(ou, titre, actuel, base, bouton, cible) {
     bouton);
 }
 
+function pageMoneyball() {
+  const f = fonction("moneyball");
+  return [
+    el("h1", {}, t("mbTitre")),
+    el("p", { class: "sous-titre" }, t("mbIntro")),
+    el("section", { class: "carte verif mb-avert" }, el("p", {}, el("strong", {}, t("mbAvert"))), el("p", {}, t("mbWip")), el("p", {}, t("mbConseil"))),
+    f ? el("div", { class: "liste" }, carteFonction(f)) : null,
+  ].filter(Boolean);
+}
+
 function pageCategorie(c) {
   const fs = fonctionsDe(c);
   return [
@@ -2378,7 +2410,7 @@ function carteFonction(f, avecKinito = false) {
   // Kinito / FM Guru : page Options, leur section ; dans la section Kinito, ses options vont dans la carte de leur fonction
   const opts = f.options.map(option).filter(o => o && (!o.kinito || avecKinito === true) && !o.fmguru);   // === : .map(carteFonction) passe l'index
   const sous = [];
-  if (guru) sous.push(el("span", { class: "badge rouge" }, t("bloqueGuru")));
+  if (guru) sous.push(el("span", { class: "badge rouge" }, t(String(guru[0]).includes("Moneyball") ? "bloqueMb" : "bloqueGuru")));
   if (f.avecGuru) sous.push(el("span", { class: "badge vert" }, t("avecGuru")));
   if (ecart) sous.push(el("span", { class: "badge ambre" }, t("pasLeChoixDeBase")));
   if (f.facultatif) sous.push(el("span", { class: "badge gris" }, t("facultatif")));

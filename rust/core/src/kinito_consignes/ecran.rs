@@ -217,6 +217,209 @@ pub(crate) fn ligne_terrain() -> Vec<Tuile> {
          tu("SetPiecesTile_4x4", "480cb417c12b8554cbf05cb2ac019bf2", 4),
          tt(3, 0), tt(0, 0)]
 }
+// ---------- v100-v105 : le 1080p Moyen, les tuiles au choix (kinito_consignes_ecran.py) ----------
+pub(crate) const CLASSE_1080: &str = "kinito-consignes-ecran-1080";
+pub(crate) const TEXTE_1080: &str = "1920 x 1080";
+pub(crate) const ECHELLE_1080: f64 = 1.146;
+pub(crate) const ECHELLE_1080_MOYEN: f64 = 1.04;
+pub(crate) const LARGEUR_BODY_1080_MOYEN: f64 = 2034.48;
+pub(crate) const ECART_RANGEE_1080: f64 = ECART;
+pub(crate) const LARGEUR_1080_R: f64 = 1942.0;
+pub(crate) const DEPART_1080: [i64; 5] = [0, 1, 2, 3, 5];
+pub(crate) const V_MENU_1080: &str = "kinitomenutuile";
+pub(crate) const CONSTANTES: [&str; 13] = ["const.Zero", "const.One", "const.Two", "const.Three", "const.Four", "const.Five", "const.Six",
+    "const.Seven", "const.Eight", "const.Nine", "const.Ten", "const.Eleven", "const.Twelve"];
+pub(crate) const ICONE_CHEVRON: &str = "ui-concepts-chevron-down_small";
+pub(crate) const ICONE_COCHE: &str = "ui-concepts-tick_small";
+pub(crate) const CLASSE_CHOISIE_1080: &str = "kinito-consignes-tuile-choisie";
+pub(crate) const LIGNE_MENU_1080: f64 = 30.0;
+pub(crate) const BORD_MENU_1080: f64 = 6.0;
+pub(crate) const FOND_MENU_1080: Rgba = [0x1c as f64 / 255.0, 0x1f as f64 / 255.0, 0x28 as f64 / 255.0, 0.98];
+pub(crate) const BORD_COUL_MENU_1080: Rgba = [1.0, 1.0, 1.0, 0.22];
+pub(crate) const LARGE_LISTE: f64 = COLONNE;
+pub(crate) const NOM_COCHE: &str = "kinito-consignes-choix-coche";
+pub(crate) const X_COLONNE: f64 = -8.0 + ECART_TUILES;
+pub(crate) const ECHELLE_CACHE: f64 = 0.001;
+
+pub(crate) fn chevron_1080() -> Css {
+    css!("right" => 8, "top" => 8, "width" => 32, "height" => 28)
+}
+/// `DESSOUS_CHEVRON` : top + height + 4
+pub(crate) fn dessous_chevron() -> f64 {
+    8.0 + 28.0 + 4.0
+}
+pub(crate) fn attrape() -> Css {
+    css!("position" => "absolute", "left" => -4000, "top" => -4000, "width" => 8000, "height" => 8000)
+}
+pub(crate) fn plein() -> Css {
+    css!("position" => "absolute", "left" => 0, "top" => 0, "right" => 0, "bottom" => 0)
+}
+pub(crate) fn v_tuiles_1080() -> Vec<String> {
+    (0..DEPART_1080.len()).map(|i| format!("kinitotuile{i}")).collect()
+}
+
+/// une tuile au choix : (tuile, n° de traduction de son nom, nom anglais de secours)
+#[derive(Clone)]
+pub(crate) struct Choix {
+    pub tuile: Tuile,
+    pub ident: i32,
+    pub anglais: &'static str,
+}
+
+fn ch(tuile: Tuile, ident: i32, anglais: &'static str) -> Choix {
+    Choix { tuile, ident, anglais }
+}
+
+pub(crate) fn tuiles_choix_1080() -> Vec<Choix> {
+    vec![
+        ch(tt(1, 0), 28107, "Team Report"),
+        ch(tt(1, 1), 28089, "Captains"),
+        ch(tt(2, 0), 18239, "Set Pieces"),
+        ch(tt(2, 1), 25505, "Penalties"),
+        ch(tt(4, 0), 42933, "Opposition Instructions"),
+        ch(tt(4, 1), 28110, "Training"),
+        ch(tu("TacticalEffectivenessTile_4x2", "414d4dc7ae21fca47a2684eb783dd244", 2), 46051, "Tactical Effectiveness"),
+        ch(tu("DataHubTile_4x2", "26771f738deefc04896cea7b03915443", 2), 28090, "Data Hub"),
+        ch(tu("SquadDynamicsTile_4x2", "d8dd200c9b102754ca4dfd0974b8f900", 2), 28092, "Dynamics"),
+        ch(tu("SquadCurrentInjuriesTile_4x2", "76c1231ee9eceed468d4e8a11c69e0ec", 2), 1068, "Current Injuries"),
+        ch(tu("TacticsFeedbackTile_4x2", "d0f28a30066cc2f4593dd72fd9806160", 2), 37998, "Tactics Feedback"),
+    ]
+}
+
+pub(crate) fn choix_grandes() -> Vec<Choix> {
+    let lt = ligne_terrain();
+    vec![
+        ch(lt[0].clone(), 28107, "Team Report"),
+        ch(lt[2].clone(), 28089, "Captains"),
+        ch(lt[3].clone(), 18239, "Set Pieces"),
+        ch(tu("PenaltiesTile_4x4", "4d3ca93b1aebaed4998692832652b9f2", 4), 25505, "Penalties"),
+        ch(lt[1].clone(), 42933, "Opposition Instructions"),
+        ch(tu("TrainingTile_4x4", "f2f247589d223b54a978f8d687337c12", 4), 28110, "Training"),
+        ch(tt(3, 0), 46051, "Tactical Effectiveness"),
+        ch(tt(0, 0), 28090, "Data Hub"),
+        ch(tu("SquadDynamicsTile_4x4", "866fe8b3e5d15de499db570cbc77ffbd", 4), 28092, "Dynamics"),
+        ch(tu("SquadCurrentInjuriesTile_4x4", "45a9c5bdac3b3094ebcf9ff253e63508", 4), 1068, "Current Injuries"),
+        ch(tu("TacticsFeedbackTile_4x4", "569c7dd6b7d31434992b5fec48a05277", 4), 37998, "Tactics Feedback"),
+        ch(tt(5, 0), 43226, "Individual Training"),
+    ]
+}
+
+fn a_plat(colonnes: Vec<Vec<Tuile>>) -> Vec<Tuile> {
+    colonnes.into_iter().flatten().collect()
+}
+
+/// `GROUPES_CHOIX` : code -> (vue, tuiles dans l'ordre de pose). Les codes entrent dans les variables gardées : ne pas
+/// les changer.
+pub(crate) fn groupes_choix() -> Vec<(&'static str, &'static str, Vec<Tuile>)> {
+    let c3m = cols_3440_moyen();
+    vec![
+        ("tb", "terrain", a_plat(tuiles())),
+        ("tl", "terrain", ligne_terrain()),
+        ("tv", "terrain", vec![tt(0, 0)]),
+        ("tr", "terrain", bande4()),
+        ("fp", "fm24", a_plat(bande24())),
+        ("fm", "fm24", a_plat(bande24_moyen())),
+        ("fg", "fm24", a_plat(bande24_3440())),
+        ("fs", "fm24", a_plat(bande24_2560())),
+        ("fn", "fm24", a_plat(bande24_2560())),
+        ("fd", "fm24", tuiles_sous_deux24()),
+        ("fh", "fm24", a_plat(tuiles_hautes_moyen())),
+        ("fv", "fm24", a_plat(tuiles_sous_vde())),
+        ("fw", "fm24", a_plat(tuiles_sous_vde_moyen())),
+        ("c2", "fm24", [c3m[0].0.clone(), c3m[0].1.clone()].concat()),
+        ("c3", "fm24", [c3m[1].0.clone(), c3m[1].1.clone()].concat()),
+        ("c4", "fm24", col_3440_petit()),
+        ("c5", "fm24", col_2560_petit()),
+    ]
+}
+
+pub(crate) fn var_tuile(code: &str, i: usize) -> String {
+    format!("kinitotuile{code}{i}")
+}
+pub(crate) fn var_menu(code: &str) -> String {
+    format!("kinitomenu{code}")
+}
+/// les variables de liste ouverte d'une vue (en FM24, celle de la rangée du 1080p aussi)
+pub(crate) fn menus_vue(vue: &str) -> Vec<String> {
+    let mut v: Vec<String> = groupes_choix().into_iter().filter(|g| g.1 == vue).map(|g| var_menu(g.0)).collect();
+    if vue == "fm24" {
+        v.push(V_MENU_1080.to_string());
+    }
+    v
+}
+pub(crate) fn nom_groupe(nom: &str, code: &str) -> String {
+    format!("{nom}-choix-{code}")
+}
+/// (liste, n°) : la liste d'un emplacement (grandes pour une tuile de 4 rangées) et la place de la tuile dedans
+pub(crate) fn choix_de(tuile: &Tuile) -> Result<(Vec<Choix>, usize)> {
+    let liste = if tuile.rangees == 4 { choix_grandes() } else { tuiles_choix_1080() };
+    match liste.iter().position(|c| c.tuile.alias == tuile.alias) {
+        Some(j) => Ok((liste, j)),
+        None => err(format!("tuiles au choix : {} n'est dans aucune liste (introuvable)", tuile.alias)),
+    }
+}
+/// (code, n°, départ) de chaque emplacement de chaque groupe
+pub(crate) fn emplacements_choix() -> Vec<(&'static str, usize, usize)> {
+    let mut v = Vec::new();
+    for (code, _, tuiles) in groupes_choix() {
+        for (i, t_) in tuiles.iter().enumerate() {
+            v.push((code, i, choix_de(t_).map(|x| x.1).unwrap_or(0)));
+        }
+    }
+    v
+}
+/// le haut de chaque tuile d'une colonne : les unes sous les autres (écart dessous), ou réparties sur hauteur
+pub(crate) fn positions_colonne(tuiles: &[Tuile], ecart: f64, hauteur: Option<f64>) -> Vec<f64> {
+    let hs: Vec<f64> = tuiles.iter().map(|t_| rangee(t_.rangees)).collect();
+    let mut ecart = ecart;
+    if let (Some(h), true) = (hauteur, hs.len() > 1) {
+        ecart = (h - hs.iter().sum::<f64>()) / (hs.len() - 1) as f64;
+    }
+    let (mut ys, mut y) = (Vec::new(), 0.0);
+    for h in hs {
+        ys.push(y);
+        y += h + ecart;
+    }
+    ys
+}
+/// `nb_places_1080(visu_droite)` (v105)
+pub(crate) fn nb_places_1080(visu_droite: bool) -> usize {
+    if visu_droite { DEPART_1080.len() } else { DEPART_1080.len() - 1 }
+}
+
+thread_local! {
+    /// `t.kinito_groupes_choix` (code -> (emplacements, tuiles recopiées)) et `t.kinito_regles_coche` du modèle de
+    /// l'onglet : remis à zéro au début de chaque pose (`groupes_raz`)
+    static GROUPES_POSES: std::cell::RefCell<Vec<(String, usize, usize)>> = const { std::cell::RefCell::new(Vec::new()) };
+    static REGLES_COCHE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+pub(crate) fn groupes_raz() {
+    GROUPES_POSES.with(|g| g.borrow_mut().clear());
+    REGLES_COCHE.with(|c| c.set(false));
+}
+
+/// `verifier_groupes(t)` (v103)
+pub(crate) fn verifier_groupes() -> Vec<String> {
+    let poses = GROUPES_POSES.with(|g| g.borrow().clone());
+    let mut msgs = Vec::new();
+    for (code, _, tuiles) in groupes_choix() {
+        let n = poses.iter().find(|p| p.0 == code).map(|p| p.1).unwrap_or(0);
+        if n != tuiles.len() {
+            msgs.push(format!("tuiles au choix : groupe {code}, {n} emplacements sur {} (introuvables)", tuiles.len()));
+        }
+    }
+    msgs
+}
+
+/// `bilan_groupes(t)` : (emplacements, tuiles recopiées, groupes)
+pub(crate) fn bilan_groupes() -> (usize, usize, usize) {
+    GROUPES_POSES.with(|g| {
+        let g = g.borrow();
+        (g.iter().map(|x| x.1).sum(), g.iter().map(|x| x.2).sum(), g.len())
+    })
+}
+
 const VISUALISEUR: (&str, &str) = ("TacticalPlannerTeamInstructionsPitchBlock", "40ee2527178f425d956e5d2e8f8f89cb");
 const PASSAGES_TUILES: [(&str, &str, i64); 3] =
     [("team", "Team", 1145176088), ("isonmainscreen", "const.False", 0), ("human", "game.GameCurrentManager", 1145176065)];
@@ -1621,6 +1824,11 @@ fn ancetres(t: &Modele, r: i64) -> Vec<i64> {
 }
 
 pub(crate) fn interrupteur(e: &mut Ecran, parent: i64, nom: &str, variable: &str) -> Result<i64> {
+    interrupteur_css(e, parent, nom, variable, None)
+}
+
+/// `interrupteur(e, tb, parent, nom, variable, css)` : v101, css = une autre place que le plein
+pub(crate) fn interrupteur_css(e: &mut Ecran, parent: i64, nom: &str, variable: &str, css: Option<&Css>) -> Result<i64> {
     let tb = e.tb;
     let sw = e.fab.t.cloner_externe(&tb.t, e.se.inter.unwrap(), parent, None)?;
     for k in e.fab.t.enfants(sw) {
@@ -1634,9 +1842,296 @@ pub(crate) fn interrupteur(e: &mut Ecran, parent: i64, nom: &str, variable: &str
     if let Some(p) = e.fab.t.sd_mut(sw).and_then(|d| d.get_mut("Binding")).and_then(|x| x.get_mut("m_direct")).and_then(|x| x.get_mut("Path")) {
         p.set("m_path", s(variable));
     }
-    e.fab.style(sw, &css!("position" => "absolute", "left" => 0, "top" => 0, "right" => 0, "bottom" => 0))?;
+    match css {
+        Some(c) => e.fab.style(sw, c)?,
+        None => e.fab.style(sw, &css!("position" => "absolute", "left" => 0, "top" => 0, "right" => 0, "bottom" => 0))?,
+    }
     e.sans_clic(sw);
     Ok(sw)
+}
+
+/// `bouton_ecrit(e, parent, nom, ecritures, css)` (v101) : un bouton de FM seul et transparent qui écrit au clic chaque
+/// (constante, variable), dans l'ordre
+pub(crate) fn bouton_ecrit(e: &mut Ecran, parent: i64, nom: &str, ecritures: &[(&str, String)], css: &Css) -> Result<i64> {
+    let th = &e.fab.src.th;
+    let r = e.seul(th, e.se.bouton.unwrap(), parent, Some(nom), None)?;
+    let evs: Vec<Vec<u8>> = ecritures.iter().map(|(c, v)| copier(c, v, if *c == "const.Zero" { 0 } else { 1 })).collect();
+    sd_set(e.fab.t, r, "Events", m(vec![("m_bytes", liste_octets(&liste(&evs)))]));
+    sd_set(e.fab.t, r, "Events_UxmlAttributeFlags", Value::Int(1));
+    e.fab.style(r, &css!("background-color" => [0.0, 0.0, 0.0, 0.0], "border-top-width" => 0, "border-bottom-width" => 0,
+        "border-left-width" => 0, "border-right-width" => 0, "margin-top" => 0, "margin-bottom" => 0, "margin-left" => 0, "margin-right" => 0,
+        "padding-top" => 0, "padding-bottom" => 0, "padding-left" => 0, "padding-right" => 0).et(css))?;
+    e.avec_clic(r);
+    Ok(r)
+}
+
+/// `texte_traduit(e, parent, ident, anglais, classes, css)` (v101) : le texte de FM n° ident dans la langue du jeu
+pub(crate) fn texte_traduit(e: &mut Ecran, parent: i64, ident: i32, anglais: &str, cl: &[&str], css: &Css) -> Result<i64> {
+    let src = e.fab.src;
+    let r = e.fab.t.cloner_externe(&src.tp.t, src.titre, parent, None)?;
+    e.fab.copier_de(&src.tp, r)?;
+    recaler_parent(e.fab.t, r);
+    for k in e.fab.t.enfants(r) {
+        e.fab.t.retirer(k);
+    }
+    sd_set(e.fab.t, r, "name", s(""));
+    sd_set(e.fab.t, r, "name_UxmlAttributeFlags", Value::Int(0));
+    sd_set(e.fab.t, r, "text", s(anglais));
+    sd_set(e.fab.t, r, "text_UxmlAttributeFlags", Value::Int(1));
+    sd_set(e.fab.t, r, "DebugDisplay", s(anglais));
+    let mut tb = e.se.liaison_traduite.clone().unwrap();
+    {
+        let fnv = tb.get_mut("m_visualFunction").unwrap();
+        let mut args = args_de(fnv)?;
+        let mut v = ident.to_le_bytes().to_vec();
+        v.extend(super::b::texte_arg(anglais).map_err(|_| Error(format!("texte trop long : {anglais}")))?);
+        args[0].val = v;
+        poser_args(fnv, &args);
+    }
+    sd_set(e.fab.t, r, "TextBinding", tb);
+    sd_set(e.fab.t, r, "TextBinding_UxmlAttributeFlags", Value::Int(1));
+    if e.fab.t.sd(r).and_then(|d| d.get("TextCase")).is_some() {
+        sd_set(e.fab.t, r, "TextCase", Value::Int(0));
+        sd_set(e.fab.t, r, "TextCase_UxmlAttributeFlags", Value::Int(1));
+    }
+    classes_sans_regle(e.fab.t, r, cl);
+    e.fab.style(r, css)?;
+    e.sans_clic(r);
+    e.n += 1;
+    e.n_traduits += 1;
+    Ok(r)
+}
+
+/// `icone_fm(e, parent, nom, icone, taille, css)` (v101) : une boîte qui porte la classe d'icône de FM
+pub(crate) fn icone_fm(e: &mut Ecran, parent: i64, nom: &str, icone: &str, taille: f64, css: Option<&Css>) -> Result<i64> {
+    let c = css!("width" => taille, "height" => taille, "min-width" => taille, "min-height" => taille, "flex-shrink" => 0, "flex-grow" => 0)
+        .et(&css.cloned().unwrap_or_default());
+    let r = e.boite(parent, &c, Some(nom), None)?;
+    classes(e.fab.t, r, &[icone]);
+    Ok(r)
+}
+
+/// le style d'une liste ouverte (rangée du 1080p et groupes)
+/// rangée du 1080p : left, width, top, height ; groupes (`groupe`) : left, top, width, height (ordre de Python)
+fn css_liste(left: f64, top: f64, width: f64, height: f64, groupe: bool) -> Css {
+    let tete = if groupe {
+        css!("position" => "absolute", "left" => left, "top" => top, "width" => width, "height" => height)
+    } else {
+        css!("position" => "absolute", "left" => left, "width" => width, "top" => top, "height" => height)
+    };
+    tete.et(&css!("flex-direction" => "column", "padding-top" => BORD_MENU_1080, "padding-bottom" => BORD_MENU_1080, "padding-left" => BORD_MENU_1080,
+        "padding-right" => BORD_MENU_1080, "background-color" => FOND_MENU_1080, "border-top-width" => 1, "border-bottom-width" => 1,
+        "border-left-width" => 1, "border-right-width" => 1, "border-top-color" => BORD_COUL_MENU_1080, "border-bottom-color" => BORD_COUL_MENU_1080,
+        "border-left-color" => BORD_COUL_MENU_1080, "border-right-color" => BORD_COUL_MENU_1080, "border-top-left-radius" => 4,
+        "border-top-right-radius" => 4, "border-bottom-left-radius" => 4, "border-bottom-right-radius" => 4))
+}
+
+fn css_ligne_menu() -> Css {
+    css!("height" => LIGNE_MENU_1080, "flex-shrink" => 0, "flex-direction" => "row", "align-items" => "center", "padding-left" => 8, "padding-right" => 8)
+}
+
+fn css_texte_menu() -> Css {
+    css!("flex-grow" => 1, "flex-shrink" => 1, "white-space" => "nowrap", "overflow" => "hidden", "text-overflow" => "ellipsis",
+        "-unity-text-align" => "middle-left")
+}
+
+fn zero(v: &str) -> (&'static str, String) {
+    ("const.Zero", v.to_string())
+}
+
+/// `rangee_choix_1080(e, src, tb, inst, reg, nom, largeur, visu_droite)` (v101-v105) : rend le nombre de tuiles
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn rangee_choix_1080(e: &mut Ecran, inst: i64, reg: i64, nom: &str, _largeur: f64, visu_droite: bool) -> Result<usize> {
+    let nb = nb_places_1080(visu_droite);
+    let (k, lw, lh, large, gauche, debut);
+    if visu_droite {
+        k = ECHELLE_1080;
+        lw = (COLONNE * k).round_ties_even();
+        lh = (rangee(2) * k).round_ties_even();
+        large = nb as f64 * lw + (nb as f64 - 1.0) * ECART_RANGEE_1080;
+        gauche = None;
+        debut = 0.0;
+    } else {
+        large = LARGEUR_1080_R;
+        lw = round_py((large - largeur_terrain24() - nb as f64 * ECART_RANGEE_1080) / nb as f64, 2);
+        k = lw / COLONNE;
+        lh = (rangee(2) * k).round_ties_even();
+        gauche = Some(DECALE_FM24);
+        debut = largeur_terrain24() + ECART_RANGEE_1080;
+    }
+    let plein_ = LARGEUR_BODY_1080_MOYEN / ECHELLE_1080_MOYEN;
+    let gauche = gauche.unwrap_or_else(|| round_py((plein_ - large) / 2.0, 2));
+    let r1080 = e.boite(reg, &css!("position" => "absolute", "left" => gauche, "top" => haut_terrain_coupe(), "width" => large,
+        "height" => lh, "flex-direction" => "row", "justify-content" => "space-between"), Some(&format!("{nom}-1080")), None)?;
+    if !visu_droite {
+        let (boite_r, _) = boite_variables(&mut e.fab, r1080, &format!("{nom}-1080-remplacants"), &[("mode", 0)],
+            &css!("width" => largeur_terrain24(), "height" => lh, "flex-shrink" => 0, "flex-direction" => "column"))?;
+        poser_remplacants(e, inst, boite_r, &format!("{nom}-1080-remplacants-zone"),
+            &css!("flex-grow" => 1, "flex-shrink" => 1, "flex-basis" => 0, "min-height" => 0))?;
+    }
+    let vt = v_tuiles_1080();
+    let choix = tuiles_choix_1080();
+    let mut n = 0;
+    for (i, var) in vt.iter().take(nb).enumerate() {
+        let place = e.boite(r1080, &css!("width" => lw, "height" => lh, "flex-shrink" => 0), Some(&format!("{nom}-1080-{i}")), None)?;
+        let sw = interrupteur(e, place, &format!("{nom}-1080-{i}-tuiles"), var)?;
+        for (j, c) in choix.iter().enumerate() {
+            let z = e.boite(sw, &plein(), Some(&format!("{nom}-1080-{i}-{j}")), None)?;
+            let remap = tuile_fm(e, inst, z, &c.tuile, Some(&css!("position" => "absolute", "left" => (lw - COLONNE) / 2.0, "top" => (lh - rangee(2)) / 2.0)))?;
+            e.fab.style_brut(remap, &[(ID_ECHELLE, vec![(2, Value::Float(k)), (2, Value::Float(k))])])?;
+            n += 1;
+        }
+        let mut ecr: Vec<(&str, String)> = vec![(CONSTANTES[i + 1], V_MENU_1080.to_string())];
+        ecr.extend(menus_vue("fm24").iter().filter(|m_| m_.as_str() != V_MENU_1080).map(|m_| zero(m_)));
+        let chv = bouton_ecrit(e, place, &format!("{nom}-1080-{i}-chevron"), &ecr,
+            &css!("position" => "absolute").et(&chevron_1080()).et(&css!("justify-content" => "center", "align-items" => "center")))?;
+        icone_fm(e, chv, &format!("{nom}-1080-chevron-icone"), ICONE_CHEVRON, 20.0, None)?;
+    }
+    let haut_liste = choix.len() as f64 * LIGNE_MENU_1080 + 2.0 * BORD_MENU_1080;
+    let menus = interrupteur_css(e, r1080, &format!("{nom}-1080-menus"), V_MENU_1080, Some(&css!("position" => "absolute", "left" => -gauche,
+        "top" => -haut_terrain_coupe(), "width" => round_py(plein_, 2), "height" => haut_terrain_coupe() + lh)))?;
+    e.boite(menus, &plein(), Some(&format!("{nom}-1080-menu-0")), None)?;
+    let fermer: Vec<(&str, String)> = menus_vue("fm24").iter().map(|m_| zero(m_)).collect();
+    for (i, var) in vt.iter().take(nb).enumerate() {
+        let zm = e.boite(menus, &plein(), Some(&format!("{nom}-1080-menu-{}", i + 1)), None)?;
+        bouton_ecrit(e, zm, &format!("{nom}-1080-menu-{}-fermer", i + 1), &fermer, &plein())?;
+        let liste_ = e.boite(zm, &css_liste(round_py(gauche + debut + i as f64 * (lw + ECART_RANGEE_1080), 2),
+            haut_terrain_coupe() - BORD_MENU_1080 - haut_liste, lw, haut_liste, false), Some(&format!("{nom}-1080-menu-{}-liste", i + 1)), None)?;
+        for (j, c) in choix.iter().enumerate() {
+            let ligne = bouton_ecrit(e, liste_, &format!("{nom}-1080-menu-{}-{j}", i + 1), &[(CONSTANTES[j], var.clone()), zero(V_MENU_1080)], &css_ligne_menu())?;
+            super::miroir::reglage_parent(&mut e.fab, ligne, &format!("{nom}-1080-menu-{}-{j}-choisie", i + 1), var, j as i64, CLASSE_CHOISIE_1080,
+                &css!("position" => "absolute", "left" => 0, "top" => 0, "width" => 0, "height" => 0))?;
+            icone_fm(e, ligne, &format!("{nom}-1080-coche"), ICONE_COCHE, 16.0, Some(&css!("margin-right" => 8)))?;
+            texte_traduit(e, ligne, c.ident, c.anglais, &["body-md"], &css_texte_menu())?;
+        }
+    }
+    regle_selecteurs(e.fab.f, vec![p_(VISIBILITE, mot7("hidden"))], 101.2, &[vec![sel(TYPE_NOM, &format!("{nom}-1080-coche"), 0)]])?;
+    regle_selecteurs(e.fab.f, vec![p_(VISIBILITE, mot7("visible"))], 101.3,
+        &[vec![sel(TYPE_CLASSE, CLASSE_CHOISIE_1080, 0), sel(TYPE_NOM, &format!("{nom}-1080-coche"), DESCENDANT)]])?;
+    Ok(n)
+}
+
+/// v103 : les emplacements au choix d'un groupe (`GROUPES_CHOIX`)
+pub(crate) struct Emplacements {
+    pub code: &'static str,
+    pub nom: String,
+    pub vue: &'static str,
+    pub tuiles: Vec<Tuile>,
+    pub places: Vec<(f64, f64, Vec<Choix>)>,
+    pub n_tuiles: usize,
+}
+
+impl Emplacements {
+    pub fn new(code: &'static str, nom: &str) -> Emplacements {
+        let (code, vue, tuiles) = groupes_choix().into_iter().find(|g| g.0 == code).unwrap();
+        Emplacements { code, nom: nom_groupe(nom, code), vue, tuiles, places: vec![], n_tuiles: 0 }
+    }
+
+    /// l'emplacement n° len(places) : une boîte à la taille de la tuile (x echelle), ses tuiles au choix sous un
+    /// interrupteur sur sa variable, et son ˅ ; rend la boîte
+    pub fn poser(&mut self, e: &mut Ecran, inst: i64, parent: i64, tuile: &Tuile, css: Option<&Css>, echelle: f64) -> Result<i64> {
+        let i = self.places.len();
+        if i >= self.tuiles.len() || self.tuiles[i].alias != tuile.alias {
+            return err(format!("tuiles au choix, groupe {} : n° {i}, {} (inattendue : introuvable)", self.code, tuile.alias));
+        }
+        let (liste_, _) = choix_de(tuile)?;
+        let (w, h) = (COLONNE, rangee(tuile.rangees));
+        let (lw, lh) = ((w * echelle).round_ties_even(), (h * echelle).round_ties_even());
+        let place = e.boite(parent, &css!("width" => lw, "height" => lh, "flex-shrink" => 0).et(&css.cloned().unwrap_or_default()),
+            Some(&format!("{}-{i}", self.nom)), None)?;
+        let sw = interrupteur(e, place, &format!("{}-{i}-tuiles", self.nom), &var_tuile(self.code, i))?;
+        for c in &liste_ {
+            let z = e.boite(sw, &plein(), None, None)?;
+            let remap = tuile_fm(e, inst, z, &c.tuile, Some(&css!("position" => "absolute", "left" => (lw - w) / 2.0, "top" => (lh - h) / 2.0)))?;
+            if echelle != 1.0 {
+                e.fab.style_brut(remap, &[(ID_ECHELLE, vec![(2, Value::Float(echelle)), (2, Value::Float(echelle))])])?;
+            }
+            self.n_tuiles += 1;
+        }
+        let vm = var_menu(self.code);
+        let mut ecr: Vec<(&str, String)> = vec![(CONSTANTES[i + 1], vm.clone())];
+        ecr.extend(menus_vue(self.vue).iter().filter(|m_| **m_ != vm).map(|m_| zero(m_)));
+        let chv = bouton_ecrit(e, place, &format!("{}-{i}-chevron", self.nom), &ecr,
+            &css!("position" => "absolute").et(&chevron_1080()).et(&css!("justify-content" => "center", "align-items" => "center")))?;
+        icone_fm(e, chv, &format!("{}-chevron-icone", self.nom), ICONE_CHEVRON, 20.0, None)?;
+        self.places.push((lw, lh, liste_));
+        Ok(place)
+    }
+
+    /// les listes, dans parent (après les emplacements : par-dessus), sous un interrupteur sur la variable de liste
+    /// ouverte ; positions : (x, y, « haut » ou « bas ») de chaque emplacement ; bornes (haut, bas)
+    pub fn poser_menus(&mut self, e: &mut Ecran, parent: i64, positions: &[(f64, f64, &str)], css: Option<&Css>, bornes: Option<(f64, f64)>) -> Result<i64> {
+        if self.places.len() != self.tuiles.len() || positions.len() != self.places.len() {
+            return err(format!("tuiles au choix, groupe {} : {} emplacements posés, {} places, {} attendus (introuvables)",
+                self.code, self.places.len(), positions.len(), self.tuiles.len()));
+        }
+        let vm = var_menu(self.code);
+        let menus = interrupteur_css(e, parent, &format!("{}-menus", self.nom), &vm, css)?;
+        attacher_feuille(&mut e.fab, menus)?;
+        e.boite(menus, &plein(), Some(&format!("{}-menu-0", self.nom)), None)?;
+        let fermer: Vec<(&str, String)> = menus_vue(self.vue).iter().map(|m_| zero(m_)).collect();
+        let places = self.places.clone();
+        for (i, (&(x, y, sens), (lw, _lh, liste_))) in positions.iter().zip(places.iter()).enumerate() {
+            let zm = e.boite(menus, &plein(), Some(&format!("{}-menu-{}", self.nom, i + 1)), None)?;
+            bouton_ecrit(e, zm, &format!("{}-menu-{}-fermer", self.nom, i + 1), &fermer, &attrape())?;
+            let larg = lw.max(LARGE_LISTE);
+            let haut = liste_.len() as f64 * LIGNE_MENU_1080 + 2.0 * BORD_MENU_1080 + 2.0;
+            let mut ly = if sens == "haut" { y - BORD_MENU_1080 - haut } else { y + dessous_chevron() };
+            if let Some((b0, b1)) = bornes {
+                ly = b0.max(ly.min(b1 - haut));
+            }
+            let lx = x + (lw - larg) / 2.0;
+            let boite = e.boite(zm, &css_liste(round_py(lx, 2), round_py(ly, 2), larg, haut, true), Some(&format!("{}-menu-{}-liste", self.nom, i + 1)), None)?;
+            let var = var_tuile(self.code, i);
+            for (j, c) in liste_.iter().enumerate() {
+                let ligne = bouton_ecrit(e, boite, &format!("{}-menu-{}-{j}", self.nom, i + 1), &[(CONSTANTES[j], var.clone()), zero(&vm)], &css_ligne_menu())?;
+                super::miroir::reglage_parent(&mut e.fab, ligne, &format!("{}-menu-{}-{j}-choisie", self.nom, i + 1), &var, j as i64, CLASSE_CHOISIE_1080,
+                    &css!("position" => "absolute", "left" => 0, "top" => 0, "width" => 0, "height" => 0))?;
+                icone_fm(e, ligne, NOM_COCHE, ICONE_COCHE, 16.0, Some(&css!("margin-right" => 8)))?;
+                texte_traduit(e, ligne, c.ident, c.anglais, &["body-md"], &css_texte_menu())?;
+            }
+        }
+        regles_coche(e)?;
+        let (code, n, k) = (self.code.to_string(), self.places.len(), self.n_tuiles);
+        GROUPES_POSES.with(|g| {
+            let mut g = g.borrow_mut();
+            match g.iter_mut().find(|x| x.0 == code) {
+                Some(x) => *x = (code, n, k),
+                None => g.push((code, n, k)),
+            }
+        });
+        Ok(menus)
+    }
+}
+
+/// `regles_coche(t)` (v103) : une fois par modèle
+fn regles_coche(e: &mut Ecran) -> Result<()> {
+    if REGLES_COCHE.with(|c| c.get()) {
+        return Ok(());
+    }
+    regle_selecteurs(e.fab.f, vec![p_(VISIBILITE, mot7("hidden"))], 103.0, &[vec![sel(TYPE_NOM, NOM_COCHE, 0)]])?;
+    regle_selecteurs(e.fab.f, vec![p_(VISIBILITE, mot7("visible"))], 103.1,
+        &[vec![sel(TYPE_CLASSE, CLASSE_CHOISIE_1080, 0), sel(TYPE_NOM, NOM_COCHE, DESCENDANT)]])?;
+    REGLES_COCHE.with(|c| c.set(true));
+    Ok(())
+}
+
+/// `cacher_efficacite_alex(t)` (v104) : le cadre « Efficacité tactique » de tactiques_efficacite_small caché sur nos
+/// copies du terrain de Positionnement ; rend les messages
+pub(crate) fn cacher_efficacite_alex(t: &mut Modele, f: &mut crate::styles::Feuille) -> Result<Vec<String>> {
+    let copies: Vec<i64> = t.parcours(None).into_iter().filter(|&r| t.template_alias(r) == DOUBLE24.0).collect();
+    if copies.is_empty() {
+        return Ok(vec!["terrain de Positionnement dans l'onglet (introuvable)".into()]);
+    }
+    for r in &copies {
+        if let Some(p) = t.parent_de(*r) {
+            attacher_feuille_t(t, f, p);
+        }
+    }
+    let sels: Vec<Vec<_>> = (1..=30).map(|k| vec![sel(TYPE_CLASSE, &format!("uipicker-efficacite-small-v{k}"), 0)]).collect();
+    regle_selecteurs(f, vec![p_(VISIBILITE, mot7("hidden")), p_(ID_ECHELLE, vec![(2, Value::Float(ECHELLE_CACHE)), (2, Value::Float(ECHELLE_CACHE))])],
+        104.0, &sels)?;
+    Ok(vec![format!("cadre « Efficacité tactique » de l'appli d'Alex caché sur nos {} terrains de Positionnement", copies.len())])
 }
 
 /// alias inséré à sa place dans l'ordre des noms (comme FM)
@@ -1917,9 +2412,16 @@ pub(crate) fn poser_terrain24(e: &mut Ecran, parent: i64, nom: &str, o: &OptTerr
                 Some(&format!("{nom}-fond")), None)?;
             let rg = e.boite(boite, &css!("height" => rangee(2), "flex-shrink" => 0, "flex-direction" => "row", "justify-content" => "center",
                 "margin-top" => ECART_TUILES - o.bas), Some(&format!("{nom}-tuiles")), None)?;
+            // v103 : des emplacements au choix (groupe « fd ») ; leurs listes au-dessus, dans la boîte
+            let mut grp = Emplacements::new("fd", nom);
+            let larg = o.css.as_ref().and_then(|c| c.get("width")).and_then(Value::as_f64).unwrap_or_else(largeur_terrain24);
+            let total = td.len() as f64 * COLONNE + (td.len() as f64 - 1.0) * ECART_TUILES;
+            let y = (hauteur - o.descend) + h_reg + (ECART_TUILES - o.bas);
             for (i_, tl) in td.iter().enumerate() {
-                tuile_fm(e, inst, rg, tl, Some(&css!("margin-left" => if i_ > 0 { ECART_TUILES } else { 0.0 })))?;
+                grp.poser(e, inst, rg, tl, Some(&css!("margin-left" => if i_ > 0 { ECART_TUILES } else { 0.0 })), 1.0)?;
             }
+            let places: Vec<(f64, f64, &str)> = (0..td.len()).map(|i_| ((larg - total) / 2.0 + i_ as f64 * (COLONNE + ECART_TUILES), y, "haut")).collect();
+            grp.poser_menus(e, boite, &places, None, None)?;
         }
     }
     Ok(boite)
@@ -1963,20 +2465,31 @@ pub(crate) fn poser_bande24(e: &mut Ecran, parent: i64, nom: &str, largeur: f64,
         None, Some(CLASSE_MOYEN), AFFICHAGE_MOYEN, Some(CHEMIN_AFFICHAGE))?;
     e.sans_clic(reg);
     let mut n = 0;
-    for (fin, colonnes, haut, bas) in [("-petit", bande24(), haut_terrain_coupe(), BAS_FM24), ("-moyen", bande24_moyen(), haut_rangee_moyen(), 0.0),
-                                       ("-grand", bande24_3440(), haut_terrain_coupe(), BAS_FM24)] {
-        let bd = e.boite(reg, &css!("position" => "absolute", "left" => DECALE_FM24, "top" => haut, "width" => largeur - 2.0 * DECALE_FM24,
+    let mut menus_bandes: Vec<(Emplacements, Vec<(f64, f64, &str)>)> = Vec::new();
+    let lb = largeur - 2.0 * DECALE_FM24;
+    for (fin, colonnes, haut, bas, code) in [("-petit", bande24(), haut_terrain_coupe(), BAS_FM24, "fp"), ("-moyen", bande24_moyen(), haut_rangee_moyen(), 0.0, "fm"),
+                                             ("-grand", bande24_3440(), haut_terrain_coupe(), BAS_FM24, "fg")] {
+        let bd = e.boite(reg, &css!("position" => "absolute", "left" => DECALE_FM24, "top" => haut, "width" => lb,
             "bottom" => bas, "flex-direction" => "row", "justify-content" => "space-between", "overflow" => "hidden"), Some(&format!("{nom}{fin}")), None)?;
-        for colonne in colonnes {
+        let mut grp = Emplacements::new(code, nom);
+        let mut places = Vec::new();
+        let ecart = if fin == "-petit" { ECART_TUILES } else { 0.0 };
+        let nc = colonnes.len();
+        for (c, colonne) in colonnes.into_iter().enumerate() {
             let col = e.boite(bd, &css!("width" => COLONNE, "height" => pc(100.0), "flex-shrink" => 0, "flex-direction" => "column",
                 "flex-wrap" => "wrap", "align-content" => "flex-start", "overflow" => "hidden"), None, None)?;
             e.boite(col, &css!("width" => pc(100.0), "height" => 0, "flex-shrink" => 0), None, None)?;
-            for tl in colonne {
-                tuile_fm(e, inst, col, &tl, Some(&css!("margin-bottom" => if fin == "-petit" { ECART_TUILES } else { 0.0 })))?;
+            let x = DECALE_FM24 + c as f64 * (lb - COLONNE) / (nc as f64 - 1.0);
+            let ys = positions_colonne(&colonne, ecart, None);
+            for (tl, y) in colonne.iter().zip(ys) {
+                grp.poser(e, inst, col, tl, Some(&css!("margin-bottom" => ecart)), 1.0)?;
+                places.push((x, haut + y, "haut"));
                 n += 1;
             }
         }
+        menus_bandes.push((grp, places));
     }
+    n += rangee_choix_1080(e, inst, reg, nom, largeur, visu_droite)?;
     for (fin, haut, bas) in [("-seul", haut_terrain_coupe(), BAS_FM24), ("-seul-moyen", haut_rangee_moyen(), 0.0)] {
         let seul = e.boite(reg, &css!("position" => "absolute", "left" => DECALE_FM24, "top" => haut, "width" => largeur - 2.0 * DECALE_FM24,
             "bottom" => bas, "flex-direction" => if visu_droite { "row-reverse" } else { "row" }, "overflow" => "hidden"), Some(&format!("{nom}{fin}")), None)?;
@@ -1987,25 +2500,41 @@ pub(crate) fn poser_bande24(e: &mut Ecran, parent: i64, nom: &str, largeur: f64,
         ct.set(if visu_droite { "margin-right" } else { "margin-left" }, ECART_TUILES);
         let tls = e.boite(seul, &ct, Some(&format!("{nom}{fin}-tuiles")), None)?;
         regle_selecteurs(e.fab.f, vec![p_(pid("justify-content"), mot7("space-between"))], 93.0, &[vec![sel(TYPE_NOM, &format!("{nom}{fin}-tuiles"), 0)]])?;
+        let mut grp = Emplacements::new(if fin == "-seul" { "fs" } else { "fn" }, nom);
+        let gauche_t = DECALE_FM24 + if visu_droite { 0.0 } else { largeur_terrain24() + ECART_TUILES };
+        let larg_t = lb - largeur_terrain24() - ECART_TUILES;
+        let k = bande24_2560().len() as f64;
+        let mut places = Vec::new();
         for (i_, colonne) in bande24_2560().into_iter().enumerate() {
             let col = e.boite(tls, &css!("width" => COLONNE, "height" => pc(100.0), "flex-shrink" => 0, "flex-direction" => "column",
                 "flex-wrap" => "wrap", "align-content" => "flex-start", "overflow" => "hidden"), Some(&format!("{nom}{fin}-tuiles-{}", i_ + 1)), None)?;
             e.boite(col, &css!("width" => pc(100.0), "height" => 0, "flex-shrink" => 0), None, None)?;
+            let x = if fin == "-seul" {
+                gauche_t + (larg_t - k * (COLONNE + 16.0)) / 2.0 + 8.0 + i_ as f64 * (COLONNE + 16.0)
+            } else {
+                gauche_t + i_ as f64 * (larg_t - COLONNE) / (k - 1.0)
+            };
             for tl in colonne {
-                tuile_fm(e, inst, col, &tl, Some(&css!("margin-bottom" => 0)))?;
+                grp.poser(e, inst, col, &tl, Some(&css!("margin-bottom" => 0)), 1.0)?;
+                places.push((x, haut, "haut"));
                 n += 1;
             }
         }
+        menus_bandes.push((grp, places));
+    }
+    for (mut grp, places) in menus_bandes {
+        grp.poser_menus(e, reg, &places, None, None)?;
     }
     selon_moyen(e.fab.f, &format!("{nom}-petit"), &format!("{nom}-moyen"), 75.3)?;
-    let sels: Vec<Vec<_>> = ["-grand", "-seul", "-seul-moyen"].iter().map(|x| vec![sel(TYPE_NOM, &format!("{nom}{x}"), 0)]).collect();
+    let sels: Vec<Vec<_>> = ["-grand", "-seul", "-seul-moyen", "-1080"].iter().map(|x| vec![sel(TYPE_NOM, &format!("{nom}{x}"), 0)]).collect();
     regle_selecteurs(e.fab.f, vec![p_(pid("display"), mot7("none"))], 87.0, &sels)?;
     attacher_feuille(&mut e.fab, reg)?;
     Ok(n)
 }
 
 #[allow(clippy::too_many_arguments)]
-fn colonnes_tuiles(e: &mut Ecran, inst: i64, parent: i64, colonnes: &[Vec<Tuile>], css: &Css, nom: &str, tete: bool, ecart_bas: f64) -> Result<usize> {
+fn colonnes_tuiles(e: &mut Ecran, inst: i64, parent: i64, colonnes: &[Vec<Tuile>], css: &Css, nom: &str, tete: bool, ecart_bas: f64,
+                   mut groupe: Option<&mut Emplacements>) -> Result<usize> {
     let zone = e.boite(parent, &css!("overflow" => "hidden", "flex-direction" => "row", "flex-wrap" => "wrap", "align-content" => "flex-start").et(css), Some(nom), None)?;
     e.boite(zone, &css!("width" => 0, "height" => pc(100.0), "flex-shrink" => 0), None, None)?;
     let mut n = 0;
@@ -2016,7 +2545,14 @@ fn colonnes_tuiles(e: &mut Ecran, inst: i64, parent: i64, colonnes: &[Vec<Tuile>
             e.boite(col, &css!("width" => pc(100.0), "height" => 0, "flex-shrink" => 0), None, None)?;
         }
         for tl in colonne {
-            tuile_fm(e, inst, col, tl, Some(&css!("margin-bottom" => ecart_bas)))?;
+            match groupe.as_deref_mut() {
+                Some(g) => {
+                    g.poser(e, inst, col, tl, Some(&css!("margin-bottom" => ecart_bas)), 1.0)?;
+                }
+                None => {
+                    tuile_fm(e, inst, col, tl, Some(&css!("margin-bottom" => ecart_bas)))?;
+                }
+            }
             n += 1;
         }
     }
@@ -2030,17 +2566,27 @@ fn poser_vde24(e: &mut Ecran, inst: i64, parent: i64, nom: &str) -> Result<usize
         "min-height" => 0, "flex-direction" => "column"), None, Some(CLASSE_MOYEN), AFFICHAGE_MOYEN, Some(CHEMIN_AFFICHAGE))?;
     let vde = e.boite(haut, &css!("flex-grow" => 1, "flex-shrink" => 1, "min-height" => 0, "flex-direction" => "column"), Some(&format!("{nom}-fm")), None)?;
     inclure_modele(&mut e.fab, inst, vde, VUE_ENSEMBLE, &css!("flex-grow" => 1, "flex-shrink" => 1, "min-height" => 0), None)?;
+    let mut gh = Emplacements::new("fh", nom);
     let n_hautes = colonnes_tuiles(e, inst, haut, &tuiles_hautes_moyen(), &css!("flex-grow" => 1, "flex-shrink" => 1, "flex-basis" => 0, "min-height" => 0,
-        "margin-left" => -8, "margin-right" => -8), &format!("{nom}-hautes"), true, ECART_TUILES)?;
+        "margin-left" => -8, "margin-right" => -8), &format!("{nom}-hautes"), true, ECART_TUILES, Some(&mut gh))?;
+    let ph: Vec<(f64, f64, &str)> = positions_colonne(&a_plat(tuiles_hautes_moyen()), ECART_TUILES, None).into_iter().map(|y| (X_COLONNE, y, "bas")).collect();
+    gh.poser_menus(e, haut, &ph, None, Some((0.0, haut_vde())))?;
     selon_moyen(e.fab.f, &format!("{nom}-fm"), &format!("{nom}-hautes"), 85.0)?;
     attacher_feuille(&mut e.fab, haut)?;
     let reg = super::miroir::reglage_miroir(&mut e.fab, boite, &format!("{nom}-reglage"), &css!("flex-grow" => 1, "flex-basis" => 0, "min-height" => 0,
         "flex-direction" => "column"), None, Some(CLASSE_MOYEN), AFFICHAGE_MOYEN, Some(CHEMIN_AFFICHAGE))?;
+    let mut gv = Emplacements::new("fv", nom);
+    let mut gw = Emplacements::new("fw", nom);
     let mut n = colonnes_tuiles(e, inst, reg, &tuiles_sous_vde(), &css!("flex-grow" => 1, "flex-shrink" => 1, "flex-basis" => 0, "min-height" => 0,
-        "margin-left" => -8, "margin-right" => -8, "padding-top" => ECART), &format!("{nom}-tuiles"), true, ECART_TUILES)?;
+        "margin-left" => -8, "margin-right" => -8, "padding-top" => ECART), &format!("{nom}-tuiles"), true, ECART_TUILES, Some(&mut gv))?;
     n += colonnes_tuiles(e, inst, reg, &tuiles_sous_vde_moyen(), &css!("flex-grow" => 1, "flex-shrink" => 1, "flex-basis" => 0, "min-height" => 0,
         "margin-left" => -8, "margin-right" => -8, "margin-bottom" => -BAS_FM24, "padding-top" => haut_rangee_moyen() - haut_vde()),
-        &format!("{nom}-tuiles-moyen"), true, 0.0)?;
+        &format!("{nom}-tuiles-moyen"), true, 0.0, Some(&mut gw))?;
+    let pv: Vec<(f64, f64, &str)> = positions_colonne(&a_plat(tuiles_sous_vde()), ECART_TUILES, None).into_iter().map(|y| (X_COLONNE, ECART + y, "haut")).collect();
+    gv.poser_menus(e, reg, &pv, None, None)?;
+    let pw: Vec<(f64, f64, &str)> = positions_colonne(&a_plat(tuiles_sous_vde_moyen()), 0.0, None).into_iter()
+        .map(|y| (X_COLONNE, haut_rangee_moyen() - haut_vde() + y, "haut")).collect();
+    gw.poser_menus(e, reg, &pw, None, None)?;
     selon_moyen(e.fab.f, &format!("{nom}-tuiles"), &format!("{nom}-tuiles-moyen"), 75.2)?;
     attacher_feuille(&mut e.fab, reg)?;
     Ok(n + n_hautes)
@@ -2061,18 +2607,29 @@ pub(crate) fn poser_tuiles24(e: &mut Ecran, parent: i64, nom: &str) -> Result<us
         let col = e.boite(zone, &css!("width" => largeur_vde(), "height" => pc(100.0), "flex-shrink" => 0, "flex-grow" => 0, "margin-left" => ECART_TUILES,
             "flex-direction" => "column"), Some(&format!("{nom}-col{i_}")), None)?;
         let haut = e.boite(col, &css!("height" => haut_vde(), "flex-grow" => 0, "flex-shrink" => 1, "min-height" => 0, "flex-direction" => "column"), None, None)?;
+        let code: &'static str = if i_ == 2 { "c2" } else { "c3" };
+        let mut grp = Emplacements::new(code, nom);
+        let mut places: Vec<(f64, f64, &str)> = positions_colonne(&hautes, ECART_TUILES, None).into_iter().map(|y| (X_COLONNE, y, "bas")).collect();
         n += colonnes_tuiles(e, inst, haut, &[hautes], &css!("flex-grow" => 1, "flex-shrink" => 1, "flex-basis" => 0, "min-height" => 0,
-            "margin-left" => -8, "margin-right" => -8), &format!("{nom}-col{i_}-hautes"), true, ECART_TUILES)?;
+            "margin-left" => -8, "margin-right" => -8), &format!("{nom}-col{i_}-hautes"), true, ECART_TUILES, Some(&mut grp))?;
         if !rg.is_empty() {
+            places.extend(positions_colonne(&rg, 0.0, None).into_iter().map(|y| (X_COLONNE, haut_rangee_moyen() + y, "haut")));
             n += colonnes_tuiles(e, inst, col, &[rg], &css!("flex-grow" => 1, "flex-shrink" => 1, "flex-basis" => 0, "min-height" => 0,
                 "margin-left" => -8, "margin-right" => -8, "margin-bottom" => -BAS_FM24, "padding-top" => haut_rangee_moyen() - haut_vde()),
-                &format!("{nom}-col{i_}-rangee"), true, 0.0)?;
+                &format!("{nom}-col{i_}-rangee"), true, 0.0, Some(&mut grp))?;
         }
+        grp.poser_menus(e, col, &places, None, Some((0.0, haut_vde())))?;
     }
     let col4 = e.boite(zone, &css!("width" => largeur_vde(), "height" => pc(100.0), "flex-shrink" => 0, "flex-grow" => 0, "margin-left" => ECART_TUILES,
         "flex-direction" => "column"), Some(&format!("{nom}-col4")), None)?;
+    let mut g4 = Emplacements::new("c4", nom);
     n += colonnes_tuiles(e, inst, col4, &[col_3440_petit()], &css!("flex-grow" => 1, "flex-shrink" => 1, "flex-basis" => 0, "min-height" => 0,
-        "margin-left" => -8, "margin-right" => -8), &format!("{nom}-col4-tuiles"), true, ECART_TUILES)?;
+        "margin-left" => -8, "margin-right" => -8), &format!("{nom}-col4-tuiles"), true, ECART_TUILES, Some(&mut g4))?;
+    let c34 = col_3440_petit();
+    let ys4 = positions_colonne(&c34, ECART_TUILES, None);
+    let b4 = ys4[ys4.len() - 1] + rangee(c34[c34.len() - 1].rangees);
+    let p4: Vec<(f64, f64, &str)> = ys4.into_iter().map(|y| (X_COLONNE, y, "bas")).collect();
+    g4.poser_menus(e, col4, &p4, None, Some((0.0, b4)))?;
     let col5 = e.boite(zone, &css!("width" => largeur_vde(), "height" => pc(100.0), "flex-shrink" => 0, "flex-grow" => 0, "margin-left" => ECART_TUILES,
         "flex-direction" => "column"), Some(&format!("{nom}-col5")), None)?;
     let z5 = e.boite(col5, &css!("flex-grow" => 1, "flex-shrink" => 1, "flex-basis" => 0, "min-height" => 0, "margin-left" => -8, "margin-right" => -8,
@@ -2081,10 +2638,16 @@ pub(crate) fn poser_tuiles24(e: &mut Ecran, parent: i64, nom: &str) -> Result<us
     let c5 = e.boite(z5, &css!("width" => COLONNE, "height" => pc(100.0), "flex-shrink" => 0, "margin-left" => ECART_TUILES, "flex-direction" => "column",
         "flex-wrap" => "wrap", "align-content" => "flex-start", "overflow" => "hidden"), None, None)?;
     e.boite(c5, &css!("width" => pc(100.0), "height" => 0, "flex-shrink" => 0), None, None)?;
+    let mut g5 = Emplacements::new("c5", nom);
     for (i_, tl) in col_2560_petit().iter().enumerate() {
-        tuile_fm(e, inst, c5, tl, Some(&css!("margin-top" => if i_ > 0 { ECART_TUILES } else { 0.0 }, "margin-bottom" => 0)))?;
+        g5.poser(e, inst, c5, tl, Some(&css!("margin-top" => if i_ > 0 { ECART_TUILES } else { 0.0 }, "margin-bottom" => 0)), 1.0)?;
         n += 1;
     }
+    let c25 = col_2560_petit();
+    let ys5 = positions_colonne(&c25, ECART_TUILES, None);
+    let b5 = ys5[ys5.len() - 1] + rangee(c25[c25.len() - 1].rangees);
+    let p5: Vec<(f64, f64, &str)> = ys5.into_iter().map(|y| (X_COLONNE, y, "bas")).collect();
+    g5.poser_menus(e, col5, &p5, None, Some((0.0, b5)))?;
     let sels: Vec<Vec<_>> = (2..4 + cols_3440_moyen().len()).map(|i_| vec![sel(TYPE_NOM, &format!("{nom}-col{i_}"), 0)]).collect();
     regle_selecteurs(e.fab.f, vec![p_(pid("display"), mot7("none"))], 89.0, &sels)?;
     attacher_feuille(&mut e.fab, zone)?;
@@ -2099,18 +2662,26 @@ fn bande_tuiles(e: &mut Ecran, cadre: i64, version: &str) -> Result<usize> {
         "padding-bottom" => DEPASSE_BAS + 2.0), Some(&format!("{}-tuiles", nom_racine(version))), None)?;
     let rang = e.boite(bd, &css!("width" => pc(100.0), "height" => rangee(4), "flex-shrink" => 0, "flex-direction" => "row", "flex-wrap" => "wrap",
         "justify-content" => "center", "align-items" => "flex-start", "overflow" => "hidden"), None, None)?;
-    if e.fab.t.document().get("m_Usings").is_none() {
-        e.fab.t.document_mut().set("m_Usings", Value::List(vec![]));
-    }
+    let mut grp = Emplacements::new("tb", &nom_racine(version));
     let mut n = 0;
-    for (i_, colonne) in tuiles().into_iter().enumerate() {
+    let mut positions = Vec::new();
+    let tls = tuiles();
+    let nt = tls.len() as f64;
+    for (i_, colonne) in tls.into_iter().enumerate() {
         let col = e.boite(rang, &css!("width" => COLONNE, "height" => rangee(4), "flex-shrink" => 0, "margin-left" => if i_ > 0 { ECART_TUILES } else { 0.0 },
             "flex-direction" => "column", "justify-content" => "space-between"), None, None)?;
-        for tl in colonne {
-            tuile_fm(e, inst, col, &tl, None)?;
+        let ys = positions_colonne(&colonne, 0.0, Some(rangee(4)));
+        for (tl, y) in colonne.iter().zip(ys) {
+            grp.poser(e, inst, col, tl, None, 1.0)?;
+            positions.push((i_ as f64 * (COLONNE + ECART_TUILES), y, "haut"));
             n += 1;
         }
     }
+    // v103 : les listes sur la rangée (centrée dans la bande), au-dessus des tuiles
+    let large = nt * COLONNE + (nt - 1.0) * ECART_TUILES;
+    let couche = e.boite(bd, &css!("position" => "absolute", "left" => pc(50.0), "margin-left" => -large / 2.0, "top" => ECART,
+        "width" => large, "height" => rangee(4)), Some(&format!("{}-couche", grp.nom)), None)?;
+    grp.poser_menus(e, couche, &positions, None, None)?;
     Ok(n)
 }
 
@@ -2126,11 +2697,19 @@ fn ligne_tuiles(e: &mut Ecran, cadre: i64, version: &str, rapport: f64) -> Resul
         "justify-content" => "center", "align-content" => "flex-start", "overflow" => "hidden"), None, None)?;
     e.boite(rang, &css!("width" => 0, "height" => pc(100.0), "flex-shrink" => 0), None, None)?;
     let lt = ligne_terrain();
+    let mut grp = Emplacements::new("tl", &nom_racine(version));
+    let m_ = (ECART_TUILES * k).round_ties_even();
     for tl in &lt {
-        let place = e.boite(rang, &css!("width" => lw as i64, "height" => lh as i64, "flex-shrink" => 0, "margin-left" => (ECART_TUILES * k).round_ties_even() as i64), None, None)?;
-        let remap = tuile_fm(e, inst, place, tl, Some(&css!("position" => "absolute", "left" => (lw - COLONNE) / 2.0, "top" => (lh - rangee(4)) / 2.0)))?;
-        e.fab.style_brut(remap, &[(327681, vec![(2, Value::Float(k)), (2, Value::Float(k))])])?;
+        grp.poser(e, inst, rang, tl, Some(&css!("margin-left" => m_)), k)?;
     }
+    // v103 : les listes, sur une couche posée comme la ligne (son haut sous l'écran), la rangée centrée dedans
+    let large = lt.len() as f64 * (m_ + lw);
+    let couche = e.boite(cadre, &css!("position" => "absolute", "left" => 0, "right" => 0, "top" => 0, "height" => ECART + lh,
+        "margin-top" => pc(round_py(100.0 * rapport, 3))), Some(&format!("{}-couche", grp.nom)), None)?;
+    let centre = e.boite(couche, &css!("position" => "absolute", "left" => pc(50.0), "margin-left" => -large / 2.0, "top" => ECART,
+        "width" => large, "height" => lh), None, None)?;
+    let places: Vec<(f64, f64, &str)> = (0..lt.len()).map(|i_| (m_ + i_ as f64 * (m_ + lw), 0.0, "haut")).collect();
+    grp.poser_menus(e, centre, &places, None, None)?;
     Ok(lt.len())
 }
 
@@ -2141,7 +2720,11 @@ fn vue_large(e: &mut Ecran, inst: i64, large: i64, milieu: i64, fond: Rgba, vers
         "padding-bottom" => DEPASSE_BAS - DECALE_FM24, "flex-direction" => "column", "background-color" => fond), Some(&format!("{racine}-visu")), None)?;
     inclure_modele(&mut e.fab, inst, visu, VISUALISEUR, &css!("flex-grow" => 1, "flex-shrink" => 1), None)?;
     let mut n = 1;
-    tuile_fm(e, inst, visu, &tt(0, 0), Some(&css!("position" => "absolute", "top" => haut_terrain_coupe(), "left" => ECART + (largeur_terrain24() - COLONNE) / 2.0)))?;
+    // v103 : un emplacement au choix (groupe « tv »), sa liste au-dessus, sur la copie du visualiseur
+    let mut gv = Emplacements::new("tv", &racine);
+    let (xv, yv) = (ECART + (largeur_terrain24() - COLONNE) / 2.0, haut_terrain_coupe());
+    gv.poser(e, inst, visu, &tt(0, 0), Some(&css!("position" => "absolute", "top" => yv, "left" => xv)), 1.0)?;
+    gv.poser_menus(e, visu, &[(xv, yv, "haut")], None, None)?;
     n += 1;
     let dessous = e.boite(large, &css!("position" => "absolute", "left" => FILET, "right" => trou(), "bottom" => 0, "height" => bande4_haut(),
         "flex-direction" => "row", "flex-wrap" => "wrap", "justify-content" => "center", "align-content" => "flex-start", "overflow" => "hidden"),
@@ -2149,10 +2732,20 @@ fn vue_large(e: &mut Ecran, inst: i64, large: i64, milieu: i64, fond: Rgba, vers
     e.boite(dessous, &css!("width" => 0, "height" => pc(100.0), "flex-shrink" => 0), None, None)?;
     let rang = e.boite(dessous, &css!("width" => LARGE_ECRAN, "height" => pc(100.0), "flex-shrink" => 0, "flex-direction" => "row",
         "justify-content" => "center", "padding-top" => HAUT_BANDE4), None, None)?;
-    for (i_, tl) in bande4().iter().enumerate() {
-        tuile_fm(e, inst, rang, tl, Some(&css!("margin-left" => if i_ > 0 { ECART_TUILES } else { 0.0 })))?;
+    let mut gr = Emplacements::new("tr", &racine);
+    let b4 = bande4();
+    for (i_, tl) in b4.iter().enumerate() {
+        gr.poser(e, inst, rang, tl, Some(&css!("margin-left" => if i_ > 0 { ECART_TUILES } else { 0.0 })), 1.0)?;
         n += 1;
     }
+    // v103 : les listes, sur une couche posée comme « dessous » mais qui ne coupe pas, la rangée centrée dedans
+    let couche = e.boite(large, &css!("position" => "absolute", "left" => FILET, "right" => trou(), "bottom" => 0, "height" => bande4_haut(),
+        "flex-direction" => "row", "justify-content" => "center"), Some(&format!("{}-couche", gr.nom)), None)?;
+    let centre = e.boite(couche, &css!("width" => LARGE_ECRAN, "height" => pc(100.0), "flex-shrink" => 0), None, None)?;
+    let nb = b4.len() as f64;
+    let x0 = (LARGE_ECRAN - nb * COLONNE - (nb - 1.0) * ECART_TUILES) / 2.0;
+    let places: Vec<(f64, f64, &str)> = (0..b4.len()).map(|i_| (x0 + i_ as f64 * (COLONNE + ECART_TUILES), HAUT_BANDE4, "haut")).collect();
+    gr.poser_menus(e, centre, &places, None, None)?;
     Ok(n)
 }
 
@@ -2348,6 +2941,7 @@ fn poser_match(e: &mut Ecran, corps: i64, racine: i64, version: &str, iw: f64, i
     super::miroir::reglage_texte(fab, corps, &format!("{nv}-ecran-3440"), CHEMIN_RESOLUTION, TEXTE_3440, CLASSE_3440, &vide)?;
     super::miroir::reglage_parent(fab, corps, &format!("{nv}-petit"), CHEMIN_AFFICHAGE, AFFICHAGE_PETIT, CLASSE_PETIT, &vide)?;
     super::miroir::reglage_texte(fab, corps, &format!("{nv}-ecran-2560"), CHEMIN_RESOLUTION, TEXTE_2560, CLASSE_2560, &vide)?;
+    super::miroir::reglage_texte(fab, corps, &format!("{nv}-ecran-1080"), CHEMIN_RESOLUTION, TEXTE_1080, CLASSE_1080, &vide)?;   // v100
     super::miroir::reglage_parent(fab, corps, &format!("{nv}-moyen"), CHEMIN_AFFICHAGE, AFFICHAGE_MOYEN, CLASSE_ONGLET_MOYEN, &vide)?;
     super::miroir::reglage_parent(fab, corps, &format!("{nv}-grand"), CHEMIN_AFFICHAGE, AFFICHAGE_GRAND, CLASSE_ONGLET_GRAND, &vide)?;
     let nm = |n: &str, rel: i64| sel(TYPE_NOM, &format!("{nv}-{n}"), rel);
@@ -2405,6 +2999,8 @@ pub(crate) fn nettoyer_modeles(t: &mut Modele) {
     nos.extend([DOUBLE24.0, VISUALISEUR.0, VUE_ENSEMBLE.0, REMPLACANTS.0].iter().map(|x| x.to_string()));
     nos.extend(tuiles_sous_deux24().iter().map(|x| x.alias.to_string()));
     nos.extend(ligne_terrain().iter().map(|x| x.alias.to_string()));
+    nos.extend(tuiles_choix_1080().iter().map(|x| x.tuile.alias.to_string()));   // v101
+    nos.extend(choix_grandes().iter().map(|x| x.tuile.alias.to_string()));   // v103
     let cites: std::collections::HashSet<String> = t.parcours(None).into_iter().map(|r| t.template_alias(r).to_string()).collect();
     if let Some(us) = t.document_mut().get_mut("m_Usings").and_then(Value::as_list_mut) {
         if !us.is_empty() {

@@ -1363,8 +1363,9 @@ def body_de(t):
     return first(t, lambda r: t.name(r) == "Body" and typ(t, r) == "VisualElement")
 
 
-def bande_tuiles(e, se, cadre, version):
-    """v64 : sous la zone de l'écran, la bande des tuiles de FM (TUILES) ; rend le nombre de tuiles posées"""
+def bande_tuiles(e, se, cadre, version, tb):
+    """v64 : sous la zone de l'écran, la bande des tuiles de FM (TUILES) ; rend le nombre de tuiles posées. v103 :
+    des emplacements au choix (groupe « tb »), leurs listes au-dessus"""
     t = e.t
     inst = first(t, lambda r: t.elem(r).get("m_TemplateAlias") == INSTANCE_ONGLET)
     if inst is None:
@@ -1377,15 +1378,22 @@ def bande_tuiles(e, se, cadre, version):
     rang = e.boite(bande, {"width": base.pc(100), "height": RANGEE(4), "flex-shrink": 0, "flex-direction": "row",
                            "flex-wrap": "wrap", "justify-content": "center", "align-items": "flex-start",
                            "overflow": "hidden"})
-    usings = t.tt.setdefault("m_Usings", [])
+    grp = Emplacements(e, tb, inst, "tb", nom_racine(version))
     n = 0
+    positions = []
     for i, colonne in enumerate(TUILES):   # 6 x 304 + 5 x 12 = 1 884
         col = e.boite(rang, {"width": COLONNE, "height": RANGEE(4), "flex-shrink": 0,
                              "margin-left": ECART_TUILES if i else 0, "flex-direction": "column",
                              "justify-content": "space-between"})
-        for tuile in colonne:
-            tuile_fm(e, se, inst, col, tuile)
+        for tuile, y in zip(colonne, positions_colonne(colonne, 0, RANGEE(4))):
+            grp.poser(col, tuile)
+            positions.append((i * (COLONNE + ECART_TUILES), y, "haut"))
             n += 1
+    # v103 : les listes sur la rangée (centrée dans la bande : ses six colonnes entières), au-dessus des tuiles
+    large = len(TUILES) * COLONNE + (len(TUILES) - 1) * ECART_TUILES
+    couche = e.boite(bande, {"position": "absolute", "left": base.pc(50), "margin-left": -large / 2, "top": ECART,
+                             "width": large, "height": RANGEE(4)}, nom=f"{grp.nom}-couche")
+    grp.poser_menus(couche, positions)
     return n
 
 
@@ -1423,10 +1431,11 @@ def bascule(e, tb, parent, nom, variable):
     return cas
 
 
-def ligne_tuiles(e, se, cadre, version, rapport):
+def ligne_tuiles(e, se, cadre, version, rapport, tb):
     """v75 : sous la zone de l'écran, en Moyen, UNE rangée de tuiles 4 x 2 (LIGNE_TERRAIN), derrière un repère vide (une
     tuile qui ne tient pas en largeur passe à la ligne, cachée) ; elle ne reste dans le cadre (qui passe à la ligne en
-    colonne) que s'il a sa hauteur sous la zone ; rend le nombre de tuiles"""
+    colonne) que s'il a sa hauteur sous la zone ; rend le nombre de tuiles. v103 : des emplacements au choix (groupe
+    « tl »), leurs listes au-dessus"""
     t = e.t
     inst = first(t, lambda r: t.elem(r).get("m_TemplateAlias") == INSTANCE_ONGLET)
     if inst is None:
@@ -1446,17 +1455,24 @@ def ligne_tuiles(e, se, cadre, version, rapport):
                            "flex-wrap": "wrap", "justify-content": "center", "align-content": "flex-start",
                            "overflow": "hidden"})
     e.boite(rang, {"width": 0, "height": base.pc(100), "flex-shrink": 0})
-    for tuile in LIGNE_TERRAIN:
-        place = e.boite(rang, {"width": lw, "height": lh, "flex-shrink": 0, "margin-left": round(ECART_TUILES * k)})
-        remap = tuile_fm(e, se, inst, place, tuile, {"position": "absolute", "left": (lw - COLONNE) / 2,
-                                                       "top": (lh - RANGEE(4)) / 2})
-        e.fab.style_brut(remap, [(327681, [(2, k), (2, k)])])   # scale (comme l'écran), autour du centre
+    grp = Emplacements(e, tb, inst, "tl", nom_racine(version))
+    m = round(ECART_TUILES * k)
+    for tuile in LIGNE_TERRAIN:   # v103 : chaque place, un emplacement au choix (ses tuiles réduites comme avant)
+        grp.poser(rang, tuile, {"margin-left": m}, echelle=k)
+    # v103 : les listes, sur une couche posée comme la ligne (son haut sous l'écran), la rangée centrée dedans (le
+    # repère vide, puis six fois l'écart et la place)
+    large = len(LIGNE_TERRAIN) * (m + lw)
+    couche = e.boite(cadre, {"position": "absolute", "left": 0, "right": 0, "top": 0, "height": ECART + lh,
+                             "margin-top": base.pc(round(100 * rapport, 3))}, nom=f"{grp.nom}-couche")
+    centre = e.boite(couche, {"position": "absolute", "left": base.pc(50), "margin-left": -large / 2, "top": ECART,
+                              "width": large, "height": lh})
+    grp.poser_menus(centre, [(m + i * (m + lw), 0, "haut") for i in range(len(LIGNE_TERRAIN))])
     return len(LIGNE_TERRAIN)
 
 
-def interrupteur(e, tb, parent, nom, variable):
+def interrupteur(e, tb, parent, nom, variable, css=None):
     """v75 : l'interrupteur de FM (celui de notre bloc, comme celui de la vue) qui montre l'enfant n° <variable>, en
-    absolu sur toute la place de son parent, sans clic"""
+    absolu sur toute la place de son parent, sans clic. v101 : css, une autre place (style intégré à la place du plein)"""
     t, se = e.t, e.se
     sw = t.clone(se.inter, parent, src=tb)
     for k in list(t.children(sw)):
@@ -1467,9 +1483,167 @@ def interrupteur(e, tb, parent, nom, variable):
     ss = t.sd(sw)
     ss["name"], ss["name_UxmlAttributeFlags"] = nom, 1
     ss["Binding"]["m_direct"]["Path"]["m_path"] = variable
-    t.styles.style(t, sw, {"position": "absolute", "left": 0, "top": 0, "right": 0, "bottom": 0})
+    t.styles.style(t, sw, css or {"position": "absolute", "left": 0, "top": 0, "right": 0, "bottom": 0})
     e.sans_clic(sw)
     return sw
+
+
+# ---------- v101 : les tuiles au choix du 1080p Moyen (voir TUILES_CHOIX_1080) ----------
+PLEIN = {"position": "absolute", "left": 0, "top": 0, "right": 0, "bottom": 0}
+
+
+def bouton_ecrit(e, parent, nom, ecritures, css):
+    """v101 : un bouton de FM recopié SEUL et transparent (comme bouton_vue, les boutons de l'en-tête de la vue Terrain,
+    vus en jeu) qui écrit au clic chaque (constante, variable) d'ecritures, dans l'ordre ; css : sa place et son
+    allure"""
+    t, src, se = e.t, e.src, e.se
+    r = e.seul(src.th, se.bouton, parent, nom)
+    sd = t.sd(r)
+    sd["Events"] = {"m_bytes": base.liste([base.copier(c, v, 0 if c == "const.Zero" else 1) for c, v in ecritures])}
+    sd["Events_UxmlAttributeFlags"] = 1
+    t.styles.style(t, r, {"background-color": (0.0, 0.0, 0.0, 0.0), "border-top-width": 0, "border-bottom-width": 0,
+                          "border-left-width": 0, "border-right-width": 0, "margin-top": 0, "margin-bottom": 0,
+                          "margin-left": 0, "margin-right": 0, "padding-top": 0, "padding-bottom": 0,
+                          "padding-left": 0, "padding-right": 0, **css})
+    e.avec_clic(r)
+    return r
+
+
+def texte_traduit(e, parent, ident, anglais, classes, css):
+    """v101 : un SIText de FM (celui de texte_un) qui affiche le texte de FM n° ident (TranslationID) dans la langue du
+    jeu, anglais en secours (la liaison de lier_traduction), sans clic"""
+    t, src, se = e.t, e.src, e.se
+    r = t.clone(src.titre, parent, src=src.tp)
+    t.styles.copy_from(src.tp.styles, t, r)
+    base.recaler_parent(t, r)
+    for k in list(t.children(r)):
+        t.remove(k)
+    sd = t.sd(r)
+    sd["name"], sd["name_UxmlAttributeFlags"] = "", 0
+    sd.update(text=anglais, text_UxmlAttributeFlags=1, DebugDisplay=anglais)
+    tb = copy.deepcopy(se.liaison_traduite)
+    fn = tb["m_visualFunction"]
+    args = decode_args(fn["m_inputs"]["m_variable"]["m_argumentBytes"])
+    args[0][1] = struct.pack("<i", ident) + texte_arg(anglais)
+    fn["m_inputs"]["m_variable"]["m_argumentBytes"] = encode_args(args)
+    sd["TextBinding"], sd["TextBinding_UxmlAttributeFlags"] = tb, 1
+    if "TextCase" in sd:
+        sd["TextCase"], sd["TextCase_UxmlAttributeFlags"] = 0, 1
+    t.elem(r)["m_Classes"], t.elem(r)["m_RuleIndex"] = list(classes), -1
+    t.styles.style(t, r, css)
+    e.sans_clic(r)
+    e.n += 1
+    e.n_traduits += 1
+    return r
+
+
+def icone_fm(e, parent, nom, icone, taille, css=None):
+    """v101 : une icône de FM (une boîte qui porte sa classe d'icône, comme FM : VisualElement .ui-concepts-…), sans clic"""
+    t = e.t
+    r = e.boite(parent, {"width": taille, "height": taille, "min-width": taille, "min-height": taille,
+                         "flex-shrink": 0, "flex-grow": 0, **(css or {})}, nom=nom)
+    t.elem(r)["m_Classes"] = [icone]
+    return r
+
+
+def nb_places_1080(visu_droite):
+    """v105 (voir LARGEUR_1080_R) : le nombre d'emplacements de la rangée du 1080p Moyen : quatre dans l'ordre FM 27
+    (les remplaçants prennent la place sous le terrain), cinq dans la disposition miroir (la rangée de la v102)"""
+    return len(V_TUILES_1080) if visu_droite else len(V_TUILES_1080) - 1
+
+
+def rangee_choix_1080(e, src, tb, inst, reg, nom, largeur, visu_droite=False):
+    """v101 (voir TUILES_CHOIX_1080) : la rangée du 1080p Moyen, cachée par défaut (règle 87.0), montrée par
+    kinito_consignes_essai_b.poser_3440. Cinq emplacements (v101 : répartis de la grille au bout de la colonne de
+    droite, comme la v100 ; v102 : ECART_RANGEE_1080 entre eux, la rangée centrée sur #Body, donc sur l'écran),
+    chacun : ses onze tuiles sous un interrupteur sur V_TUILES_1080[i] (chaque tuile dans une boîte
+    pleine, à sa vraie taille, centrée et agrandie de ECHELLE_1080 autour de son centre, comme ligne_tuiles, v78) et
+    son ˅ (écrit i + 1 dans V_MENU_1080). Par-dessus, un interrupteur sur V_MENU_1080 : 0 rien (aucun clic pris) ;
+    i + 1 un bouton sur toute la place (un clic à côté écrit 0 : la liste se ferme) et la liste de l'emplacement i,
+    au-dessus de lui (une ligne par tuile : la coche de FM, visible seulement sur la tuile en place, et son nom de FM ;
+    un clic écrit son n° dans V_TUILES_1080[i] puis 0 dans V_MENU_1080). Rend le nombre de tuiles.
+    v105 (voir LARGEUR_1080_R) : dans l'ordre FM 27, d'abord les remplaçants sous le terrain, puis quatre emplacements"""
+    t = e.t
+    nb = nb_places_1080(visu_droite)
+    if visu_droite:   # la rangée de la v102, centrée
+        k = ECHELLE_1080
+        lw, lh = round(COLONNE * k), round(RANGEE(2) * k)   # 348 x 170
+        large = nb * lw + (nb - 1) * ECART_RANGEE_1080   # v102 : 1 804 (v101 : 1 942, jusqu'au bout de la colonne)
+        gauche = None
+        debut = 0
+    else:   # v105 : du bord du terrain au bout de la colonne de droite, les remplaçants sous le terrain
+        large = LARGEUR_1080_R
+        lw = round((large - LARGEUR_TERRAIN24 - nb * ECART_RANGEE_1080) / nb, 2)   # 350,5
+        k = lw / COLONNE   # 1,153 (v102 : 1,146)
+        lh = round(RANGEE(2) * k)   # 171
+        gauche = DECALE_FM24
+        debut = LARGEUR_TERRAIN24 + ECART_RANGEE_1080
+    plein = LARGEUR_BODY_1080_MOYEN / ECHELLE_1080_MOYEN   # #Body dans l'enveloppe agrandie : 1 956,2
+    if gauche is None:
+        gauche = round((plein - large) / 2, 2)   # 76,11 (l'intérieur commence au bord de #Body : FMSonde, 2 560 Moyen)
+    r1080 = e.boite(reg, {"position": "absolute", "left": gauche, "top": HAUT_TERRAIN_COUPE, "width": large,
+                          "height": lh, "flex-direction": "row", "justify-content": "space-between"}, nom=f"{nom}-1080")
+    if not visu_droite:   # v105 : les remplaçants (une boîte qui déclare mode, comme ceux de la rangée « -seul »)
+        boite_r, _ = boite_variables(t, r1080, f"{nom}-1080-remplacants", {"mode": 0},
+                                     {"width": LARGEUR_TERRAIN24, "height": lh, "flex-shrink": 0,
+                                      "flex-direction": "column"})
+        poser_remplacants(t, src, tb, inst, boite_r, f"{nom}-1080-remplacants-zone",
+                          {"flex-grow": 1, "flex-shrink": 1, "flex-basis": 0, "min-height": 0})
+    n = 0
+    for i, var in enumerate(V_TUILES_1080[:nb]):
+        place = e.boite(r1080, {"width": lw, "height": lh, "flex-shrink": 0}, nom=f"{nom}-1080-{i}")
+        sw = interrupteur(e, tb, place, f"{nom}-1080-{i}-tuiles", var)
+        for j, (tuile, _ident, _anglais) in enumerate(TUILES_CHOIX_1080):
+            z = e.boite(sw, dict(PLEIN), nom=f"{nom}-1080-{i}-{j}")
+            remap = tuile_fm(e, e.se, inst, z, tuile, {"position": "absolute", "left": (lw - COLONNE) / 2,
+                                                         "top": (lh - RANGEE(2)) / 2})
+            e.fab.style_brut(remap, [(ID_ECHELLE, [(2, k), (2, k)])])
+            n += 1
+        # v103 : il ferme aussi les listes des autres groupes de la vue FM24 (GROUPES_CHOIX)
+        ch = bouton_ecrit(e, place, f"{nom}-1080-{i}-chevron",
+                          [(CONSTANTES[i + 1], V_MENU_1080)]
+                          + [("const.Zero", m) for m in menus_vue("fm24") if m != V_MENU_1080],
+                          {"position": "absolute", **CHEVRON_1080, "justify-content": "center",
+                           "align-items": "center"})
+        icone_fm(e, ch, f"{nom}-1080-chevron-icone", ICONE_CHEVRON, 20)
+    haut_liste = len(TUILES_CHOIX_1080) * LIGNE_MENU_1080 + 2 * BORD_MENU_1080
+    # v102 : les listes sur toute la largeur de #Body (un clic à côté ferme, partout), de l'intérieur au bas de la rangée
+    menus = interrupteur(e, tb, r1080, f"{nom}-1080-menus", V_MENU_1080,
+                         {"position": "absolute", "left": -gauche, "top": -HAUT_TERRAIN_COUPE,
+                          "width": round(plein, 2), "height": HAUT_TERRAIN_COUPE + lh})
+    e.boite(menus, dict(PLEIN), nom=f"{nom}-1080-menu-0")   # 0 : rien, aucun clic pris
+    for i, var in enumerate(V_TUILES_1080[:nb]):
+        zm = e.boite(menus, dict(PLEIN), nom=f"{nom}-1080-menu-{i + 1}")
+        bouton_ecrit(e, zm, f"{nom}-1080-menu-{i + 1}-fermer", [("const.Zero", m) for m in menus_vue("fm24")],
+                     dict(PLEIN))   # v103 : toutes les listes de la vue FM24, la sienne comprise
+        liste = e.boite(zm, {"position": "absolute", "left": round(gauche + debut + i * (lw + ECART_RANGEE_1080), 2),
+                             "width": lw,
+                             "top": HAUT_TERRAIN_COUPE - BORD_MENU_1080 - haut_liste, "height": haut_liste,
+                             "flex-direction": "column", "padding-top": BORD_MENU_1080,
+                             "padding-bottom": BORD_MENU_1080, "padding-left": BORD_MENU_1080,
+                             "padding-right": BORD_MENU_1080, "background-color": FOND_MENU_1080,
+                             "border-top-width": 1, "border-bottom-width": 1, "border-left-width": 1,
+                             "border-right-width": 1, "border-top-color": BORD_COUL_MENU_1080,
+                             "border-bottom-color": BORD_COUL_MENU_1080, "border-left-color": BORD_COUL_MENU_1080,
+                             "border-right-color": BORD_COUL_MENU_1080, "border-top-left-radius": 4,
+                             "border-top-right-radius": 4, "border-bottom-left-radius": 4,
+                             "border-bottom-right-radius": 4}, nom=f"{nom}-1080-menu-{i + 1}-liste")
+        for j, (_tuile, ident, anglais) in enumerate(TUILES_CHOIX_1080):
+            ligne = bouton_ecrit(e, liste, f"{nom}-1080-menu-{i + 1}-{j}",
+                                 [(CONSTANTES[j], var), ("const.Zero", V_MENU_1080)],
+                                 {"height": LIGNE_MENU_1080, "flex-shrink": 0, "flex-direction": "row",
+                                  "align-items": "center", "padding-left": 8, "padding-right": 8})
+            REGLAGE_PARENT(t, src, ligne, f"{nom}-1080-menu-{i + 1}-{j}-choisie", var, j, CLASSE_CHOISIE_1080,
+                           {"position": "absolute", "left": 0, "top": 0, "width": 0, "height": 0})
+            icone_fm(e, ligne, f"{nom}-1080-coche", ICONE_COCHE, 16, {"margin-right": 8})
+            texte_traduit(e, ligne, ident, anglais, ["body-md"],
+                          {"flex-grow": 1, "flex-shrink": 1, "white-space": "nowrap", "overflow": "hidden",
+                           "text-overflow": "ellipsis", "-unity-text-align": "middle-left"})
+    # la coche : seulement sur la ligne de la tuile en place (visibility : la ligne garde sa place)
+    regle_selecteurs(t, [(VISIBILITE, "", [(7, "hidden")])], 101.2, [[(TYPE_NOM, f"{nom}-1080-coche", 0)]])
+    regle_selecteurs(t, [(VISIBILITE, "", [(7, "visible")])], 101.3,
+                     [[(TYPE_CLASSE, CLASSE_CHOISIE_1080, 0), (TYPE_NOM, f"{nom}-1080-coche", DESCENDANT)]])
+    return n
 
 
 def tuile_fm(e, se, inst, parent, tuile, css=None):
@@ -1664,6 +1838,86 @@ BANDE24_2560 = [[TUILES[1][0]], [TUILES[2][0]], [TUILES[1][1]]]
 BANDE24_MOYEN = [[TUILES[1][0]], [TUILES[4][0]], [TUILES[1][1]], [TUILES[2][0]], [TUILES[2][1]]]   # rapport,
 #                                                    consignes particulières, capitaines, CPA, penalties
 TUILES_SOUS_VDE_MOYEN = [[TUILES[4][1]]]   # entraînement
+# v100 (Kinito, 23/11 : FM 27 propose maintenant lui-même Moyen et Petit en 1080p ; sa capture en 1080p Moyen, vue
+# FM24 : « les tuiles paraissent trop petites et trop d'espace en bas », « mettre des tuiles plus grandes en Moyen ») :
+# le 1080p Moyen a exactement la place du 2 560 Moyen (FMSonde, 11/11 : 2 090 x 1 176 unités pour tout l'écran ; sa
+# capture : 0,9187 px par unité) ; la rangée du Moyen (BANDE24_MOYEN, 148 de haut à 732) y laissait ~60 unités vides
+# dessous. Son choix entre deux maquettes (A plutôt que « tout x1,23 » du 2 560 Moyen) : cinq tuiles 4 x 2 dessinées
+# x ECHELLE_1080 (380 x 185), du bord de la grille au bout de la colonne de droite (la grille, son écart et la tuile de
+# la colonne : 1 942), à 16 sous les panneaux (740, fin à 925) ; « Consignes particulières » retirée (son choix),
+# l'Entraînement de la colonne descend dans la rangée. Seulement hors match, écran « 1920 x 1080 » (CLASSE_1080,
+# comme CLASSE_2560), affichage Moyen, vue FM24 (kinito_consignes_essai_b.poser_3440) : ailleurs rien ne change
+CLASSE_1080, TEXTE_1080 = "kinito-consignes-ecran-1080", "1920 x 1080"
+BANDE24_1080 = [TUILES[1][0], TUILES[1][1], TUILES[2][0], TUILES[2][1], TUILES[4][1]]   # rapport, capitaines, CPA,
+#                                                                                         penalties, entraînement
+ECHELLE_1080 = 1.146   # v101 (v100 : 1,25) : dessinée DANS l'enveloppe agrandie de ECHELLE_1080_MOYEN, la tuile fait
+#                        x1,19 à l'écran ; la rangée (740, 170 de haut) finit à 910, soit 946 à l'écran : ~6 au-dessus
+#                        du bas de #Body hors match (~952, déduit des mesures FMSonde du 11/11 en 2 560 Moyen en match,
+#                        888,25, et de l'écart hors match / match des trois autres tailles, 63 à 65)
+# v101 (Kinito, 24/11, v100 vue en jeu : « mieux » ; « impossible d'augmenter la taille des blocs ? ça comblerait
+# l'espace en bas et à droite » ; maquette « tout garder » faite depuis sa capture : +4,5 % au plus, la place libre
+# n'étant que ~80 unités à droite et ~20 en bas ; son choix : « oui, +4,5 % ») : hors match, 1080p, Moyen, vue FM24,
+# l'enveloppe agrandie de ECHELLE_1080_MOYEN depuis son coin haut gauche, comme en 2 560 Moyen (v88 : l'ajusteur à
+# 100 / k %, l'enveloppe x k ; kinito_consignes_essai_b.poser_3440). La largeur décide : #Body fait 2 034,48 de large
+# (FMSonde du 11/11, 2 560 Moyen, la même place) et nos blocs finissent au bout de la colonne de droite (1 944,6, mesuré
+# sur sa capture : 1 812 px) ; à 1,045 la mise en page n'aurait plus que ~2 unités de marge avant que la colonne passe à
+# la ligne : 1,04 (mise en page sur 1 956, ~11 de marge)
+ECHELLE_1080_MOYEN = 1.04
+LARGEUR_BODY_1080_MOYEN = 2034.48   # #Body en 2 560 Moyen (FMSonde du 11/11), la place du 1080p Moyen
+# v102 (Kinito, 25/11, v101 vue en jeu : « en bas, on peut rapprocher les tuiles et les centrer sur la largeur de
+# l'écran ? la même marge entre les tuiles que la marge entre tuile et bloc terrain ») : entre deux tuiles, l'écart des
+# blocs à la rangée (16 : 724 -> 740 ; 15 px sur sa capture) ; la rangée (1 804) centrée sur #Body, lui-même centré sur
+# l'écran (27,76 de marge de chaque côté, FMSonde) : ~98 px de chaque côté à l'écran (maquette depuis sa capture)
+ECART_RANGEE_1080 = ECART
+# v105 (Kinito, 27/11, sa capture en 1080p Moyen, vue FM24, v103 posée : « virer une tuile du bas, mettre les
+# remplaçants sous le terrain et décaler les autres tuiles à droite ») : dans l'ordre FM 27, la rangée va du bord du
+# terrain (DECALE_FM24) au bout de la colonne de droite (1 944 : sur sa capture, terrain de ~2,6 à ~481 et colonne
+# jusqu'à ~1 944, en unités de l'enveloppe) : les remplaçants sous le terrain (LARGEUR_TERRAIN24), puis QUATRE
+# emplacements (les quatre premiers : leurs choix restent ; le 5e, l'Entraînement au départ, part), 16 entre chaque
+# (ECART_RANGEE_1080, comme la v102) : chaque tuile 350,5 de large (x1,153 au lieu de x1,146), 171 de haut (1 de plus).
+# La disposition miroir garde la rangée de la v102 (le terrain y est au milieu, à droite de la grille retournée)
+LARGEUR_1080_R = 1942
+# v101 (Kinito, 24/11 : « impossible de mettre des tuiles custom plutôt que fixes ? comme celles sur la droite » de
+# l'écran Effectif). Lu dans le jeu (lecture seule) : sur l'Effectif, deux emplacements de la composition de FM sont
+# « dynamiques » (SquadComposition-* : Training et Atmosphere, m_isDynamic 1) et prennent l'une des 25 tuiles de
+# SquadTileSet par le menu de FM (GridElementDropdownWidget, rempli par le code du jeu pour SES grilles) ; l'onglet
+# Consignes n'en a aucun (ui-tactics : TacticalPlannerTeamInstructionsTabComposition-*, ses tuiles ne sont qu'« en
+# option », affichées s'il reste de la place) et nos tuiles sont des copies à nous. Donc refait à notre façon (son
+# choix : les cinq de la rangée d'un coup, la liste = les onze tuiles 4 x 2 qui marchent dans l'onglet) : chaque
+# emplacement a son ˅ ; le ˅ ouvre la liste (au-dessus de l'emplacement) ; un clic sur une tuile la met à la place et
+# ferme ; un clic à côté ferme. Le choix est gardé d'une ouverture à l'autre (variables « Persistent » de FM, comme la
+# vue FM24 / Tuiles / Terrain). Chaque emplacement porte ses onze tuiles sous un interrupteur de FM (une seule
+# montrée). Les noms de la liste : ceux que FM donne à ces tuiles dans SON menu (descriptions de tuiles de
+# ui-tileslayouts, <DisplayName>.GameID), dans la langue du jeu par la liaison de traduction (comme les noms des
+# consignes, v95) ; 18239, 25505 et 1068 relus dans des modèles de FM (« Set Pieces », « Penalties », « Current
+# Injuries ») : même espace de numéros. Les deux nouvelles (Efficacité tactique, Centre des données) en 4 x 2 attendent
+# ce qu'attendent leurs versions 4 x 4, déjà dans l'onglet (team, isonmainscreen ; player facultatif)
+TUILES_CHOIX_1080 = [   # (tuile, n° de traduction de son nom, nom anglais de secours)
+    (TUILES[1][0], 28107, "Team Report"),                                                        # rapport adversaire
+    (TUILES[1][1], 28089, "Captains"),                                                           # capitaines
+    (TUILES[2][0], 18239, "Set Pieces"),                                                         # coups de pied arrêtés
+    (TUILES[2][1], 25505, "Penalties"),                                                          # penalties
+    (TUILES[4][0], 42933, "Opposition Instructions"),                                            # consignes particulières
+    (TUILES[4][1], 28110, "Training"),                                                           # entraînement
+    (("TacticalEffectivenessTile_4x2", "414d4dc7ae21fca47a2684eb783dd244", 2), 46051, "Tactical Effectiveness"),
+    (("DataHubTile_4x2", "26771f738deefc04896cea7b03915443", 2), 28090, "Data Hub"),            # centre des données
+    (("SquadDynamicsTile_4x2", "d8dd200c9b102754ca4dfd0974b8f900", 2), 28092, "Dynamics"),      # dynamique de groupe
+    (("SquadCurrentInjuriesTile_4x2", "76c1231ee9eceed468d4e8a11c69e0ec", 2), 1068, "Current Injuries"),   # blessés
+    (("TacticsFeedbackTile_4x2", "d0f28a30066cc2f4593dd72fd9806160", 2), 37998, "Tactics Feedback")]       # retours
+DEPART_1080 = [0, 1, 2, 3, 5]   # la toute première fois : la rangée de la v100 (rapport, capitaines, CPA, penalties,
+#                                 entraînement)
+V_TUILES_1080 = tuple(f"kinitotuile{i}" for i in range(len(DEPART_1080)))   # n° de la tuile de chaque emplacement
+V_MENU_1080 = "kinitomenutuile"   # 0 : aucune liste ouverte ; i + 1 : celle de l'emplacement i (pas gardée)
+CONSTANTES = ["const.Zero", "const.One", "const.Two", "const.Three", "const.Four", "const.Five", "const.Six",
+              "const.Seven", "const.Eight", "const.Nine", "const.Ten", "const.Eleven", "const.Twelve"]   # écrites
+#               comme FM (outils-analyse\consts.py : const.Seven 39 fois … const.Twelve 21 fois)
+ICONE_CHEVRON = "ui-concepts-chevron-down_small"   # le ˅ du menu des tuiles de FM (GridElementDropdownWidget)
+ICONE_COCHE = "ui-concepts-tick_small"             # la coche des lignes de menu de FM (GenericDisplayValuePairDropdownRow)
+CLASSE_CHOISIE_1080 = "kinito-consignes-tuile-choisie"   # posée sur la ligne de la tuile en place (règles 101.2, 101.3)
+CHEVRON_1080 = {"right": 8, "top": 8, "width": 32, "height": 28}   # sur l'emplacement (unités de l'enveloppe)
+LIGNE_MENU_1080, BORD_MENU_1080, LARGE_MENU_1080 = 30, 6, 300
+FOND_MENU_1080 = (0x1c / 255, 0x1f / 255, 0x28 / 255, 0.98)   # comme le fond des tuiles de sa capture (28-41, 31-44)
+BORD_COUL_MENU_1080 = (1.0, 1.0, 1.0, 0.22)
 # v85 (Kinito, 11/11 : « en Moyen, virer la colonne Vue d'ensemble et ajouter 3 tuiles, 2 hautes et une comme celle du
 # bas » ; ses choix : Efficacité tactique et Centre des données, Entraînement gardé en bas) : en Moyen, vue FM24, la
 # copie de la Vue d'ensemble cachée et, à sa place (HAUT_VDE, 724), ces deux tuiles 4 x 4 l'une sous l'autre (312 + 12 +
@@ -1763,6 +2017,246 @@ ECHELLE_LIGNE = 0.76
 # moins haut que cette marge : la rangée part sous le bas du cadre, cachée (un repère vide la cache aussi si elle ne
 # tient pas entière). En Petit, rien (la bande de quatre rangées, ou la vue large) : notre classe CLASSE_PETIT
 CLASSE_PETIT, AFFICHAGE_PETIT = "kinito-consignes-affichage-petit", 2
+
+
+# ---------- v103 : toutes nos tuiles au choix (voir GROUPES_CHOIX) ----------
+# v103 (Kinito, 26/11, v102 vue en jeu, le ˅ et la liste marchent : « Parfait. Faut faire en sorte que dès qu'on a des
+# tuiles dans les vues consignes Terrain ou FM24, on puisse avoir le choix. Que ce soit en Grand, en Petit ou Moyen. Et
+# efficacité tactique et centre de données, on peut pas aussi avoir le choix ? » ; ses réponses : l'onglet ne s'ouvre
+# pas plus lentement depuis la v101 ; tout d'un coup, toutes résolutions et tailles ; les grands emplacements proposent
+# les mêmes onze tuiles en grand, plus l'entraînement individuel) : chaque tuile que nous posons dans l'onglet devient
+# un EMPLACEMENT au choix, fait comme ceux de la rangée du 1080p Moyen (v101) : ses tuiles sous un interrupteur de FM
+# sur une variable gardée (« Persistent »), un ˅ en haut à droite, la liste au-dessus de l'emplacement (sous le ˅
+# quand il est en haut d'une colonne), un clic à côté la ferme.
+# - Les emplacements d'une même pose forment un GROUPE : une variable par emplacement (VAR_TUILE, clé gardée
+#   « tuile-<code>-<n°> »), une pour la liste ouverte (VAR_MENU, pas gardée) ; au départ, la tuile qu'il y avait
+#   jusqu'en v102.
+# - La liste d'un groupe est posée APRÈS ses emplacements (dessinée par-dessus eux et par-dessus ce qui les précède),
+#   dans un parent qui ne la coupe pas, à la place CALCULÉE de chaque emplacement (même mise en page que les tuiles :
+#   colonnes de 304, écarts, centrage, répartition). Les colonnes de nos tuiles, elles, coupent ce qui en sort (c'est
+#   ce qui cache une tuile qui ne tient pas) : une liste posée dans l'emplacement y serait coupée, et les emplacements
+#   suivants passeraient dessus.
+# - Ouvrir une liste ferme celles des autres groupes de la même vue (Terrain, ou FM24 avec la rangée du 1080p Moyen).
+# - Les grandes versions des onze tuiles existent toutes dans FM (descriptions de tuiles de ui-tileslayouts, lues le
+#   26/11 : 4 x 4 pour chacune). Pénalties, Entraînement, Dynamique, Blessures et Commentaires en 4 x 4 n'ont jamais été
+#   vues dans l'onglet : elles attendent sans doute ce qu'attendent leurs 4 x 2 (team, isonmainscreen, human)
+CHOIX_PETITES = TUILES_CHOIX_1080
+CHOIX_GRANDES = [   # (tuile 4 x 4, n° de traduction de son nom, nom anglais de secours) ; même ordre que les petites
+    (LIGNE_TERRAIN[0], 28107, "Team Report"),                                                    # rapport adversaire
+    (LIGNE_TERRAIN[2], 28089, "Captains"),                                                       # capitaines
+    (LIGNE_TERRAIN[3], 18239, "Set Pieces"),                                                     # coups de pied arrêtés
+    (("PenaltiesTile_4x4", "4d3ca93b1aebaed4998692832652b9f2", 4), 25505, "Penalties"),         # penalties
+    (LIGNE_TERRAIN[1], 42933, "Opposition Instructions"),                                        # consignes particulières
+    (("TrainingTile_4x4", "f2f247589d223b54a978f8d687337c12", 4), 28110, "Training"),           # entraînement
+    (TUILES[3][0], 46051, "Tactical Effectiveness"),                                             # efficacité tactique
+    (TUILES[0][0], 28090, "Data Hub"),                                                           # centre des données
+    (("SquadDynamicsTile_4x4", "866fe8b3e5d15de499db570cbc77ffbd", 4), 28092, "Dynamics"),      # dynamique de groupe
+    (("SquadCurrentInjuriesTile_4x4", "45a9c5bdac3b3094ebcf9ff253e63508", 4), 1068, "Current Injuries"),   # blessés
+    (("TacticsFeedbackTile_4x4", "569c7dd6b7d31434992b5fec48a05277", 4), 37998, "Tactics Feedback"),       # retours
+    (TUILES[5][0], 43226, "Individual Training")]                                                # entr. individuel
+
+
+def _a_plat(colonnes):
+    return [tuile for colonne in colonnes for tuile in colonne]
+
+
+# les groupes : code -> (vue, tuiles dans l'ordre où elles sont posées). Les codes entrent dans le nom des variables
+# gardées (VAR_TUILE) : NE PAS LES CHANGER, le choix du joueur serait perdu
+GROUPES_CHOIX = {
+    # vue Terrain
+    "tb": ("terrain", _a_plat(TUILES)),            # la bande sous l'écran (bande_tuiles : 2 560 Petit)
+    "tl": ("terrain", list(LIGNE_TERRAIN)),        # la rangée sous l'écran, réduite (ligne_tuiles : Moyen)
+    "tv": ("terrain", [TUILES[0][0]]),             # vue large : sous la copie du visualiseur (3 440 Petit)
+    "tr": ("terrain", list(BANDE4)),               # vue large : la rangée sous l'écran (3 440 Petit)
+    # vue FM24
+    "fp": ("fm24", _a_plat(BANDE24)),              # la bande « -petit » (poser_bande24)
+    "fm": ("fm24", _a_plat(BANDE24_MOYEN)),        # la rangée « -moyen »
+    "fg": ("fm24", _a_plat(BANDE24_3440)),         # la rangée « -grand » (3 440 Petit, miroir)
+    "fs": ("fm24", _a_plat(BANDE24_2560)),         # la rangée « -seul » (2 560 Petit)
+    "fn": ("fm24", _a_plat(BANDE24_2560)),         # la rangée « -seul-moyen » (3 440 Moyen, miroir)
+    "fd": ("fm24", list(TUILES_SOUS_DEUX24)),      # sous les deux terrains (3 440 Petit, miroir)
+    "fh": ("fm24", _a_plat(TUILES_HAUTES_MOYEN)),  # la colonne de droite en Moyen : efficacité, centre des données
+    "fv": ("fm24", _a_plat(TUILES_SOUS_VDE)),      # sous la Vue d'ensemble, Petit
+    "fw": ("fm24", _a_plat(TUILES_SOUS_VDE_MOYEN)),   # sous la colonne de droite, Moyen
+    "c2": ("fm24", COLS_3440_MOYEN[0][0] + COLS_3440_MOYEN[0][1]),   # 3 440 Moyen (miroir), 2e colonne
+    "c3": ("fm24", COLS_3440_MOYEN[1][0] + COLS_3440_MOYEN[1][1]),   # 3e colonne
+    "c4": ("fm24", list(COL_3440_PETIT)),          # cinq petites (3 440, ordre FM 27)
+    "c5": ("fm24", list(COL_2560_PETIT)),          # trois grandes (2 560 Petit)
+}
+LARGE_LISTE = COLONNE        # une liste n'est jamais plus étroite qu'une tuile (304), même sur un emplacement réduit
+DESSOUS_CHEVRON = CHEVRON_1080["top"] + CHEVRON_1080["height"] + 4   # « bas » : la liste commence sous le ˅
+ATTRAPE = {"position": "absolute", "left": -4000, "top": -4000, "width": 8000, "height": 8000}   # le clic à côté :
+#   coupé par le premier parent qui coupe (la vue Terrain, l'enveloppe FM24), il couvre toute la vue
+NOM_COCHE = "kinito-consignes-choix-coche"   # règles 103.0 et 103.1 (comme 101.2 et 101.3)
+X_COLONNE = -8 + ECART_TUILES   # 4 : le bord d'une colonne de colonnes_tuiles dans son parent (zone débordant de 8,
+#                                 l'écart de 12 devant la colonne)
+
+
+def var_tuile(code, i):
+    return f"kinitotuile{code}{i}"
+
+
+def var_menu(code):
+    return f"kinitomenu{code}"
+
+
+def menus_vue(vue):
+    """les variables de liste ouverte d'une vue (celles de ses groupes ; en FM24, celle de la rangée du 1080p aussi)"""
+    return [var_menu(c) for c, (v, _) in GROUPES_CHOIX.items() if v == vue] + ([V_MENU_1080] if vue == "fm24" else [])
+
+
+def nom_groupe(nom, code):
+    """le nom de base des éléments d'un groupe posé sous nom (emplacements « -<n°> », listes « -menus »)"""
+    return f"{nom}-choix-{code}"
+
+
+def choix_de(tuile):
+    """(liste, n°) : la liste d'un emplacement (grandes pour une tuile de 4 rangées) et la place de la tuile dedans"""
+    liste = CHOIX_GRANDES if tuile[2] == 4 else CHOIX_PETITES
+    for j, (autre, _ident, _anglais) in enumerate(liste):
+        if autre[0] == tuile[0]:
+            return liste, j
+    raise ValueError(f"tuiles au choix : {tuile[0]} n'est dans aucune liste (introuvable)")
+
+
+def emplacements_choix():
+    """(code, n°, départ) de chaque emplacement de chaque groupe : les variables que l'onglet déclare
+    (kinito_consignes_essai_b.VARIABLES_ECRAN)"""
+    for code, (_vue, tuiles) in GROUPES_CHOIX.items():
+        for i, tuile in enumerate(tuiles):
+            yield code, i, choix_de(tuile)[1]
+
+
+def positions_colonne(tuiles, ecart, hauteur=None):
+    """le haut de chaque tuile d'une colonne : les unes sous les autres avec ecart dessous, ou réparties sur hauteur
+    (justify-content: space-between, la 1re en haut)"""
+    hs = [RANGEE(tuile[2]) for tuile in tuiles]
+    if hauteur is not None and len(hs) > 1:
+        ecart = (hauteur - sum(hs)) / (len(hs) - 1)
+    ys, y = [], 0
+    for h in hs:
+        ys.append(y)
+        y += h + ecart
+    return ys
+
+
+class Emplacements:
+    """v103 : les emplacements au choix d'un groupe (GROUPES_CHOIX) : poser() pose chacun à la place d'une tuile (même
+    taille, même style dans le flux), puis poser_menus() les listes, une fois, par-dessus"""
+
+    def __init__(self, e, tb, inst, code, nom):
+        self.e, self.tb, self.inst, self.code = e, tb, inst, code
+        self.nom = nom_groupe(nom, code)
+        self.vue, self.tuiles = GROUPES_CHOIX[code]
+        self.places = []     # (largeur, hauteur, liste) de chaque emplacement posé
+        self.n_tuiles = 0    # tuiles de FM recopiées (toutes celles des listes)
+
+    def poser(self, parent, tuile, css=None, echelle=1.0):
+        """l'emplacement n° len(places) : une boîte de la taille de la tuile (x echelle), dans le flux comme elle (css),
+        ses tuiles au choix sous un interrupteur sur sa variable, chacune centrée (x echelle autour de son centre), et
+        son ˅ ; rend la boîte"""
+        e, i = self.e, len(self.places)
+        if i >= len(self.tuiles) or self.tuiles[i][0] != tuile[0]:
+            raise ValueError(f"tuiles au choix, groupe {self.code} : n° {i}, {tuile[0]} (inattendue : introuvable)")
+        liste, _ = choix_de(tuile)
+        w, h = COLONNE, RANGEE(tuile[2])
+        lw, lh = round(w * echelle), round(h * echelle)
+        place = e.boite(parent, {"width": lw, "height": lh, "flex-shrink": 0, **(css or {})}, nom=f"{self.nom}-{i}")
+        sw = interrupteur(e, self.tb, place, f"{self.nom}-{i}-tuiles", var_tuile(self.code, i))
+        for autre, _ident, _anglais in liste:
+            z = e.boite(sw, dict(PLEIN))
+            remap = tuile_fm(e, e.se, self.inst, z, autre, {"position": "absolute", "left": (lw - w) / 2,
+                                                             "top": (lh - h) / 2})
+            if echelle != 1.0:
+                e.fab.style_brut(remap, [(ID_ECHELLE, [(2, echelle), (2, echelle)])])
+            self.n_tuiles += 1
+        vm = var_menu(self.code)
+        ch = bouton_ecrit(e, place, f"{self.nom}-{i}-chevron",
+                          [(CONSTANTES[i + 1], vm)] + [("const.Zero", m) for m in menus_vue(self.vue) if m != vm],
+                          {"position": "absolute", **CHEVRON_1080, "justify-content": "center", "align-items": "center"})
+        icone_fm(e, ch, f"{self.nom}-chevron-icone", ICONE_CHEVRON, 20)
+        self.places.append((lw, lh, liste))
+        return place
+
+    def poser_menus(self, parent, positions, css=None, bornes=None):
+        """les listes, dans parent (APRÈS les emplacements : par-dessus), sous un interrupteur sur la variable de
+        liste ouverte (css : sa place, tout le parent par défaut) : 0 rien ; n° + 1 le clic à côté (ATTRAPE : ferme
+        toutes les listes de la vue) et la liste de l'emplacement. positions : (x, y, sens) de chaque emplacement dans
+        parent, sens « haut » (la liste au-dessus) ou « bas » (sous son ˅) ; bornes (haut, bas) : la liste y est
+        ramenée. Rend l'interrupteur"""
+        e, t = self.e, self.e.t
+        if len(self.places) != len(self.tuiles) or len(positions) != len(self.places):
+            raise ValueError(f"tuiles au choix, groupe {self.code} : {len(self.places)} emplacements posés, "
+                             f"{len(positions)} places, {len(self.tuiles)} attendus (introuvables)")
+        vm = var_menu(self.code)
+        menus = interrupteur(e, self.tb, parent, f"{self.nom}-menus", vm, css)
+        attacher_feuille(t, menus)
+        e.boite(menus, dict(PLEIN), nom=f"{self.nom}-menu-0")   # 0 : rien, aucun clic pris
+        fermer = [("const.Zero", m) for m in menus_vue(self.vue)]
+        for i, ((x, y, sens), (lw, lh, liste)) in enumerate(zip(positions, self.places)):
+            zm = e.boite(menus, dict(PLEIN), nom=f"{self.nom}-menu-{i + 1}")
+            bouton_ecrit(e, zm, f"{self.nom}-menu-{i + 1}-fermer", fermer, dict(ATTRAPE))
+            larg = max(lw, LARGE_LISTE)
+            haut = len(liste) * LIGNE_MENU_1080 + 2 * BORD_MENU_1080 + 2
+            ly = y - BORD_MENU_1080 - haut if sens == "haut" else y + DESSOUS_CHEVRON
+            if bornes is not None:
+                ly = max(bornes[0], min(ly, bornes[1] - haut))
+            lx = x + (lw - larg) / 2
+            boite = e.boite(zm, {"position": "absolute", "left": round(lx, 2), "top": round(ly, 2), "width": larg,
+                                 "height": haut, "flex-direction": "column", "padding-top": BORD_MENU_1080,
+                                 "padding-bottom": BORD_MENU_1080, "padding-left": BORD_MENU_1080,
+                                 "padding-right": BORD_MENU_1080, "background-color": FOND_MENU_1080,
+                                 "border-top-width": 1, "border-bottom-width": 1, "border-left-width": 1,
+                                 "border-right-width": 1, "border-top-color": BORD_COUL_MENU_1080,
+                                 "border-bottom-color": BORD_COUL_MENU_1080, "border-left-color": BORD_COUL_MENU_1080,
+                                 "border-right-color": BORD_COUL_MENU_1080, "border-top-left-radius": 4,
+                                 "border-top-right-radius": 4, "border-bottom-left-radius": 4,
+                                 "border-bottom-right-radius": 4}, nom=f"{self.nom}-menu-{i + 1}-liste")
+            var = var_tuile(self.code, i)
+            for j, (_tuile, ident, anglais) in enumerate(liste):
+                ligne = bouton_ecrit(e, boite, f"{self.nom}-menu-{i + 1}-{j}",
+                                     [(CONSTANTES[j], var), ("const.Zero", vm)],
+                                     {"height": LIGNE_MENU_1080, "flex-shrink": 0, "flex-direction": "row",
+                                      "align-items": "center", "padding-left": 8, "padding-right": 8})
+                REGLAGE_PARENT(t, e.src, ligne, f"{self.nom}-menu-{i + 1}-{j}-choisie", var, j, CLASSE_CHOISIE_1080,
+                               {"position": "absolute", "left": 0, "top": 0, "width": 0, "height": 0})
+                icone_fm(e, ligne, NOM_COCHE, ICONE_COCHE, 16, {"margin-right": 8})
+                texte_traduit(e, ligne, ident, anglais, ["body-md"],
+                              {"flex-grow": 1, "flex-shrink": 1, "white-space": "nowrap", "overflow": "hidden",
+                               "text-overflow": "ellipsis", "-unity-text-align": "middle-left"})
+        regles_coche(t)
+        groupes = getattr(t, "kinito_groupes_choix", None)
+        if groupes is None:
+            groupes = t.kinito_groupes_choix = {}
+        groupes[self.code] = (len(self.places), self.n_tuiles)
+        return menus
+
+
+def regles_coche(t):
+    """v103 : la coche des listes seulement sur la ligne de la tuile en place (comme 101.2 / 101.3), une fois par modèle"""
+    if getattr(t, "kinito_regles_coche", False):
+        return
+    regle_selecteurs(t, [(VISIBILITE, "", [(7, "hidden")])], 103.0, [[(TYPE_NOM, NOM_COCHE, 0)]])
+    regle_selecteurs(t, [(VISIBILITE, "", [(7, "visible")])], 103.1,
+                     [[(TYPE_CLASSE, CLASSE_CHOISIE_1080, 0), (TYPE_NOM, NOM_COCHE, DESCENDANT)]])
+    t.kinito_regles_coche = True
+
+
+def verifier_groupes(t):
+    """v103 : les messages d'erreur si un groupe n'a pas été posé entier (après l'écran plein et la vue FM24)"""
+    poses = getattr(t, "kinito_groupes_choix", {})
+    msgs = []
+    for code, (_vue, tuiles) in GROUPES_CHOIX.items():
+        n = poses.get(code, (0, 0))[0]
+        if n != len(tuiles):
+            msgs.append(f"tuiles au choix : groupe {code}, {n} emplacements sur {len(tuiles)} (introuvables)")
+    return msgs
+
+
+def bilan_groupes(t):
+    """v103 : (emplacements, tuiles recopiées) de tous les groupes posés"""
+    poses = getattr(t, "kinito_groupes_choix", {}).values()
+    return sum(n for n, _ in poses), sum(k for _, k in poses)
 
 
 def _composant(t, ts, ce_src, comp, ce):
@@ -1948,8 +2442,16 @@ def poser_terrain24(t, src, tb, parent, nom, mode=0, css=None, descend=DESCEND_T
             rang = e.boite(boite, {"height": RANGEE(2), "flex-shrink": 0, "flex-direction": "row",
                                    "justify-content": "center", "margin-top": ECART_TUILES - bas},
                            nom=f"{nom}-tuiles")
+            # v103 : des emplacements au choix (groupe « fd ») ; leurs listes au-dessus, dans la boîte : la rangée vient
+            # après le terrain (hauteur - descend), les remplaçants (h_reg) et sa marge, centrée sur la largeur
+            grp = Emplacements(e, tb, inst, "fd", nom)
+            larg = (css or {}).get("width", LARGEUR_TERRAIN24)
+            total = len(tuiles_dessous) * COLONNE + (len(tuiles_dessous) - 1) * ECART_TUILES
+            y = (hauteur - descend) + h_reg + (ECART_TUILES - bas)
             for i, tuile in enumerate(tuiles_dessous):
-                tuile_fm(e, e.se, inst, rang, tuile, {"margin-left": ECART_TUILES if i else 0})
+                grp.poser(rang, tuile, {"margin-left": ECART_TUILES if i else 0})
+            grp.poser_menus(boite, [((larg - total) / 2 + i * (COLONNE + ECART_TUILES), y, "haut")
+                                    for i in range(len(tuiles_dessous))])
     return boite
 
 
@@ -1966,21 +2468,31 @@ def poser_bande24(t, src, tb, parent, nom, largeur, visu_droite=False):
                   classe=CLASSE_MOYEN, vue=AFFICHAGE_MOYEN, chemin=CHEMIN_AFFICHAGE)
     e.sans_clic(reg)
     n = 0
-    for fin, colonnes, haut, bas in (("-petit", BANDE24, HAUT_TERRAIN_COUPE, BAS_FM24),
-                                     ("-moyen", BANDE24_MOYEN, HAUT_RANGEE_MOYEN, 0),
-                                     ("-grand", BANDE24_3440, HAUT_TERRAIN_COUPE, BAS_FM24)):   # v87
+    menus_bandes = []   # v103 : (groupe, places) des bandes, leurs listes posées après tout le reste du réglage
+    lb = largeur - 2 * DECALE_FM24
+    for fin, colonnes, haut, bas, code in (("-petit", BANDE24, HAUT_TERRAIN_COUPE, BAS_FM24, "fp"),
+                                           ("-moyen", BANDE24_MOYEN, HAUT_RANGEE_MOYEN, 0, "fm"),
+                                           ("-grand", BANDE24_3440, HAUT_TERRAIN_COUPE, BAS_FM24, "fg")):   # v87
         bande = e.boite(reg, {"position": "absolute", "left": DECALE_FM24, "top": haut,
-                              "width": largeur - 2 * DECALE_FM24, "bottom": bas, "flex-direction": "row",
+                              "width": lb, "bottom": bas, "flex-direction": "row",
                               "justify-content": "space-between", "overflow": "hidden"}, nom=f"{nom}{fin}")
-        for colonne in colonnes:
+        grp = Emplacements(e, tb, inst, code, nom)   # v103 : des emplacements au choix
+        places = []
+        ecart = ECART_TUILES if fin == "-petit" else 0
+        for c, colonne in enumerate(colonnes):
             col = e.boite(bande, {"width": COLONNE, "height": base.pc(100), "flex-shrink": 0,
                                   "flex-direction": "column", "flex-wrap": "wrap", "align-content": "flex-start",
                                   "overflow": "hidden"})
             e.boite(col, {"width": base.pc(100), "height": 0, "flex-shrink": 0})
-            for tuile in colonne:   # v76 : en Moyen, une rangée sans écart dessous (v75 : 12 ; en 3 440 Moyen la
-                #                      tuile demandait alors 160 pour ~151 : elle ne paraissait pas)
-                tuile_fm(e, e.se, inst, col, tuile, {"margin-bottom": ECART_TUILES if fin == "-petit" else 0})
+            x = DECALE_FM24 + c * (lb - COLONNE) / (len(colonnes) - 1)   # réparties (space-between)
+            for tuile, y in zip(colonne, positions_colonne(colonne, ecart)):   # v76 : en Moyen, une rangée sans
+                #                      écart dessous (v75 : 12 ; en 3 440 Moyen la tuile demandait alors 160 pour ~151)
+                grp.poser(col, tuile, {"margin-bottom": ecart})
+                places.append((x, haut + y, "haut"))
                 n += 1
+        menus_bandes.append((grp, places))
+    # v100 (voir BANDE24_1080) : la rangée du 1080p Moyen. v101 : ses tuiles au choix (voir TUILES_CHOIX_1080)
+    n += rangee_choix_1080(e, src, tb, inst, reg, nom, largeur, visu_droite)   # v105 : visu_droite
     # v88 (voir BANDE24_2560) : sous le panneau unique, les remplaçants (une rangée, dans une boîte qui déclare mode,
     # comme ceux de la vue Terrain), puis les tuiles réparties sous les consignes et les phases ; le panneau est à droite
     # de la grille dans la disposition miroir (visu_droite), à gauche dans l'ordre FM 27
@@ -2003,19 +2515,36 @@ def poser_bande24(t, src, tb, parent, nom, largeur, visu_droite=False):
                          nom=f"{nom}{fin}-tuiles")   # v90 : nommée (le 3 440 Petit fusionné la cache)
         regle_selecteurs(t, [(base.sm.PROPRIETES["justify-content"][0], "", [(7, "space-between")])], 93.0,
                          [[(TYPE_NOM, f"{nom}{fin}-tuiles", 0)]])
+        # v103 : des emplacements au choix. Leurs tuiles ne paraissent qu'à une taille chacune (« -seul » en 2 560 Petit,
+        # centrées et 8 de chaque côté : règles 92.0 et 92.1 ; « -seul-moyen » en 3 440 Moyen miroir, réparties : 93.0 ;
+        # ailleurs leur zone est cachée) : les listes à leurs places de cette taille-là
+        grp = Emplacements(e, tb, inst, "fs" if fin == "-seul" else "fn", nom)
+        gauche_t = DECALE_FM24 + (0 if visu_droite else LARGEUR_TERRAIN24 + ECART_TUILES)
+        larg_t = lb - LARGEUR_TERRAIN24 - ECART_TUILES
+        k = len(BANDE24_2560)
+        places = []
         for i, colonne in enumerate(BANDE24_2560, start=1):
             col = e.boite(tuiles, {"width": COLONNE, "height": base.pc(100), "flex-shrink": 0,
                                    "flex-direction": "column", "flex-wrap": "wrap", "align-content": "flex-start",
                                    "overflow": "hidden"}, nom=f"{nom}{fin}-tuiles-{i}")
             e.boite(col, {"width": base.pc(100), "height": 0, "flex-shrink": 0})
+            if fin == "-seul":
+                x = gauche_t + (larg_t - k * (COLONNE + 16)) / 2 + 8 + (i - 1) * (COLONNE + 16)
+            else:
+                x = gauche_t + (i - 1) * (larg_t - COLONNE) / (k - 1)
             for tuile in colonne:
-                tuile_fm(e, e.se, inst, col, tuile, {"margin-bottom": 0})
+                grp.poser(col, tuile, {"margin-bottom": 0})
+                places.append((x, haut, "haut"))
                 n += 1
+        menus_bandes.append((grp, places))
+    # v103 : les listes de toutes les bandes, après tout le reste du réglage (par-dessus), sur tout le réglage
+    for grp, places in menus_bandes:
+        grp.poser_menus(reg, places)
     selon_moyen(t, f"{nom}-petit", f"{nom}-moyen", 75.3)
     # v87 : la rangée du 3 440 Petit cachée ; kinito_consignes_essai_b.poser_3440 la montre (et cache « -petit »).
-    # v88 : la rangée du 2 560 Petit aussi. v89 : celle du 3 440 Moyen
+    # v88 : la rangée du 2 560 Petit aussi. v89 : celle du 3 440 Moyen. v100 : celle du 1080p Moyen
     regle_selecteurs(t, [(base.sm.PROPRIETES["display"][0], "", [(7, "none")])], 87.0,
-                     [[(TYPE_NOM, f"{nom}{x}", 0)] for x in ("-grand", "-seul", "-seul-moyen")])
+                     [[(TYPE_NOM, f"{nom}{x}", 0)] for x in ("-grand", "-seul", "-seul-moyen", "-1080")])
     attacher_feuille(t, reg)
     return n
 
@@ -2038,9 +2567,14 @@ def poser_vde24(e, se, inst, src, tb, parent, nom):
     vde = e.boite(haut, {"flex-grow": 1, "flex-shrink": 1, "min-height": 0, "flex-direction": "column"},
                   nom=f"{nom}-fm")
     inclure_modele(t, inst, vde, VUE_ENSEMBLE, {"flex-grow": 1, "flex-shrink": 1, "min-height": 0})
+    # v103 : des emplacements au choix (groupe « fh ») ; leurs listes sous le ˅, dans le haut de la colonne (la colonne
+    # de 304 commence à 4 : la zone déborde de 8, la colonne a son écart de 12 devant)
+    gh = Emplacements(e, tb, inst, "fh", nom)
     n_hautes = colonnes_tuiles(e, se, inst, haut, TUILES_HAUTES_MOYEN,
                                {"flex-grow": 1, "flex-shrink": 1, "flex-basis": 0, "min-height": 0,
-                                "margin-left": -8, "margin-right": -8}, f"{nom}-hautes", tete=True)
+                                "margin-left": -8, "margin-right": -8}, f"{nom}-hautes", tete=True, groupe=gh)
+    gh.poser_menus(haut, [(X_COLONNE, y, "bas") for y in positions_colonne(_a_plat(TUILES_HAUTES_MOYEN), ECART_TUILES)],
+                   bornes=(0, HAUT_VDE))
     selon_moyen(t, f"{nom}-fm", f"{nom}-hautes", 85.0)
     attacher_feuille(t, haut)
     # la colonne (304, et son écart de 12 devant) dans la boîte de 312 : la zone déborde de 8 de chaque côté, la tuile
@@ -2050,14 +2584,23 @@ def poser_vde24(e, se, inst, src, tb, parent, nom):
     reg = REGLAGE(t, src, boite, f"{nom}-reglage", {"flex-grow": 1, "flex-basis": 0, "min-height": 0,
                                                      "flex-direction": "column"},
                   classe=CLASSE_MOYEN, vue=AFFICHAGE_MOYEN, chemin=CHEMIN_AFFICHAGE)
+    gv = Emplacements(e, tb, inst, "fv", nom)   # v103 : au choix, comme les hautes ; listes au-dessus
+    gw = Emplacements(e, tb, inst, "fw", nom)
     n = colonnes_tuiles(e, se, inst, reg, TUILES_SOUS_VDE,
                         {"flex-grow": 1, "flex-shrink": 1, "flex-basis": 0, "min-height": 0,
-                         "margin-left": -8, "margin-right": -8, "padding-top": ECART}, f"{nom}-tuiles", tete=True)
+                         "margin-left": -8, "margin-right": -8, "padding-top": ECART}, f"{nom}-tuiles", tete=True,
+                        groupe=gv)
     n += colonnes_tuiles(e, se, inst, reg, TUILES_SOUS_VDE_MOYEN,
                          {"flex-grow": 1, "flex-shrink": 1, "flex-basis": 0, "min-height": 0,
                           "margin-left": -8, "margin-right": -8, "margin-bottom": -BAS_FM24,
                           "padding-top": HAUT_RANGEE_MOYEN - HAUT_VDE}, f"{nom}-tuiles-moyen", tete=True,
-                         ecart_bas=0)   # v76 : une seule rangée, sans écart dessous (v75 : 12, la tuile ne tenait pas)
+                         ecart_bas=0, groupe=gw)   # v76 : une seule rangée, sans écart dessous (v75 : 12)
+    # v103 : les deux listes dans le réglage (l'une ou l'autre zone y est la première, selon l'affichage). Celles de
+    # l'Entraînement suivent sa zone quand elle remonte (règles 93.1 et 93.2 de kinito_consignes_essai_b : elles
+    # citent aussi « <nom>-choix-fw-menus »)
+    gv.poser_menus(reg, [(X_COLONNE, ECART + y, "haut") for y in positions_colonne(_a_plat(TUILES_SOUS_VDE), ECART_TUILES)])
+    gw.poser_menus(reg, [(X_COLONNE, HAUT_RANGEE_MOYEN - HAUT_VDE + y, "haut")
+                         for y in positions_colonne(_a_plat(TUILES_SOUS_VDE_MOYEN), 0)])
     selon_moyen(t, f"{nom}-tuiles", f"{nom}-tuiles-moyen", 75.2)
     attacher_feuille(t, reg)
     return n + n_hautes
@@ -2136,21 +2679,29 @@ def poser_tuiles24(t, src, tb, parent, nom):
                              "margin-left": ECART_TUILES, "flex-direction": "column"}, nom=f"{nom}-col{i}")
         haut = e.boite(col, {"height": HAUT_VDE, "flex-grow": 0, "flex-shrink": 1, "min-height": 0,
                              "flex-direction": "column"})
+        grp = Emplacements(e, tb, inst, f"c{i}", nom)   # v103 : au choix ; listes dans la colonne (après ses tuiles)
         n += colonnes_tuiles(e, se, inst, haut, [hautes],
                              {"flex-grow": 1, "flex-shrink": 1, "flex-basis": 0, "min-height": 0,
-                              "margin-left": -8, "margin-right": -8}, f"{nom}-col{i}-hautes", tete=True)
+                              "margin-left": -8, "margin-right": -8}, f"{nom}-col{i}-hautes", tete=True, groupe=grp)
+        places = [(X_COLONNE, y, "bas") for y in positions_colonne(hautes, ECART_TUILES)]
         if rangee:
             n += colonnes_tuiles(e, se, inst, col, [rangee],
                                  {"flex-grow": 1, "flex-shrink": 1, "flex-basis": 0, "min-height": 0,
                                   "margin-left": -8, "margin-right": -8, "margin-bottom": -BAS_FM24,
                                   "padding-top": HAUT_RANGEE_MOYEN - HAUT_VDE}, f"{nom}-col{i}-rangee", tete=True,
-                                 ecart_bas=0)
+                                 ecart_bas=0, groupe=grp)
+            places += [(X_COLONNE, HAUT_RANGEE_MOYEN + y, "haut") for y in positions_colonne(rangee, 0)]
+        grp.poser_menus(col, places, bornes=(0, HAUT_VDE))
     # v90 (voir COL_3440_PETIT) : une 4e colonne, cinq petites tuiles l'une sous l'autre, cachée par défaut
     col4 = e.boite(zone, {"width": LARGEUR_VDE, "height": base.pc(100), "flex-shrink": 0, "flex-grow": 0,
                           "margin-left": ECART_TUILES, "flex-direction": "column"}, nom=f"{nom}-col4")
+    g4 = Emplacements(e, tb, inst, "c4", nom)   # v103 : au choix ; listes sous le ˅, dans la hauteur de ses tuiles
     n += colonnes_tuiles(e, se, inst, col4, [COL_3440_PETIT],
                          {"flex-grow": 1, "flex-shrink": 1, "flex-basis": 0, "min-height": 0,
-                          "margin-left": -8, "margin-right": -8}, f"{nom}-col4-tuiles", tete=True)
+                          "margin-left": -8, "margin-right": -8}, f"{nom}-col4-tuiles", tete=True, groupe=g4)
+    ys4 = positions_colonne(COL_3440_PETIT, ECART_TUILES)
+    g4.poser_menus(col4, [(X_COLONNE, y, "bas") for y in ys4],
+                   bornes=(0, ys4[-1] + RANGEE(COL_3440_PETIT[-1][2])))
     # v92 (voir COL_2560_PETIT) : une 5e colonne, trois grandes tuiles, un écart de 12 entre elles et aucun sous la
     # dernière (960 pile : la colonne en a ~967)
     col5 = e.boite(zone, {"width": LARGEUR_VDE, "height": base.pc(100), "flex-shrink": 0, "flex-grow": 0,
@@ -2163,16 +2714,20 @@ def poser_tuiles24(t, src, tb, parent, nom):
                       "flex-direction": "column", "flex-wrap": "wrap", "align-content": "flex-start",
                       "overflow": "hidden"})
     e.boite(c5, {"width": base.pc(100), "height": 0, "flex-shrink": 0})
+    g5 = Emplacements(e, tb, inst, "c5", nom)   # v103 : au choix ; listes sous le ˅, dans la hauteur des trois
     for i, tuile in enumerate(COL_2560_PETIT):
-        tuile_fm(e, se, inst, c5, tuile, {"margin-top": ECART_TUILES if i else 0, "margin-bottom": 0})
+        g5.poser(c5, tuile, {"margin-top": ECART_TUILES if i else 0, "margin-bottom": 0})
         n += 1
+    ys5 = positions_colonne(COL_2560_PETIT, ECART_TUILES)
+    g5.poser_menus(col5, [(X_COLONNE, y, "bas") for y in ys5],
+                   bornes=(0, ys5[-1] + RANGEE(COL_2560_PETIT[-1][2])))
     regle_selecteurs(t, [(base.sm.PROPRIETES["display"][0], "", [(7, "none")])], 89.0,
                      [[(TYPE_NOM, f"{nom}-col{i}", 0)] for i in range(2, 4 + len(COLS_3440_MOYEN))])
     attacher_feuille(t, zone)
     return n
 
 
-def colonnes_tuiles(e, se, inst, parent, colonnes, css, nom, tete=False, ecart_bas=ECART_TUILES):
+def colonnes_tuiles(e, se, inst, parent, colonnes, css, nom, tete=False, ecart_bas=ECART_TUILES, groupe=None):
     """v67 (v70 : commun à la vue FM24 et aux tuiles de droite de la vue Terrain) : une rangée de colonnes qui passe à la
     ligne (une colonne qui ne tient pas en largeur part sous la rangée, coupée) ; chaque colonne, à sa largeur, passe
     elle-même à la ligne (une tuile qui ne tient pas en hauteur part à droite de la colonne, coupée). Tailles fixées,
@@ -2181,7 +2736,8 @@ def colonnes_tuiles(e, se, inst, parent, colonnes, css, nom, tete=False, ecart_b
     place (une ligne prend toujours son premier élément) : un repère vide, de toute la hauteur, ouvre maintenant la
     rangée — une colonne qui ne tient pas, la première comprise, passe dessous. Rend le nombre de tuiles posées.
     v73 : tete, un repère vide en tête de chaque colonne aussi (sous un terrain coupé, la place peut manquer même pour la
-    première tuile : elle passe alors à droite, cachée, au lieu de paraître coupée)"""
+    première tuile : elle passe alors à droite, cachée, au lieu de paraître coupée). v103 : groupe (Emplacements), des
+    emplacements au choix à la place des tuiles (leurs listes : posées ensuite par l'appelant)"""
     zone = e.boite(parent, {"overflow": "hidden", "flex-direction": "row", "flex-wrap": "wrap",
                             "align-content": "flex-start", **css}, nom=nom)
     e.boite(zone, {"width": 0, "height": base.pc(100), "flex-shrink": 0})
@@ -2193,7 +2749,10 @@ def colonnes_tuiles(e, se, inst, parent, colonnes, css, nom, tete=False, ecart_b
         if tete:
             e.boite(col, {"width": base.pc(100), "height": 0, "flex-shrink": 0})
         for tuile in colonne:
-            tuile_fm(e, se, inst, col, tuile, {"margin-bottom": ecart_bas})
+            if groupe is not None:
+                groupe.poser(col, tuile, {"margin-bottom": ecart_bas})
+            else:
+                tuile_fm(e, se, inst, col, tuile, {"margin-bottom": ecart_bas})
             n += 1
     return n
 
@@ -2224,6 +2783,31 @@ def attacher_feuille(t, r):
         feuilles.append(ref)
 
 
+# v104 (Kinito, 27/11, sa capture en 1080p Petit, vue FM24 : « c'est quoi ce truc sur le terrain ? », puis « le cacher
+# dans nos consignes, et aussi dans la vue Terrain ») : depuis sa v2.16, l'appli d'Alex (tactiques_efficacite_small)
+# pose dans le modèle du terrain de Positionnement (DOUBLE24), en Petit, le tableau « Efficacité tactique » en bas de la
+# colonne du terrain, pour le vide que Positionnement de l'équipe y laisse. Nos copies de ce terrain dans l'onglet sont
+# plus larges, donc plus hautes : il tombe sur le terrain. Caché sur nos copies seulement (Positionnement de l'équipe le
+# garde), par une règle de la feuille de l'onglet rattachée au parent de chaque copie. Sa racine (un SIVisible d'Alex,
+# classe uipicker-efficacite-small-v<version>, position et marges dans son style intégré, qu'aucune règle ne passe) :
+# masquée (visibility) ET réduite à presque rien (scale, que son SIVisible ne touche pas) : même si FM réécrivait sa
+# visibilité, il ne resterait qu'un point, sans clic. Toutes ses versions jusqu'à 30 (la classe porte le numéro)
+CLASSES_EFFICACITE_ALEX = [f"uipicker-efficacite-small-v{k}" for k in range(1, 31)]
+ECHELLE_CACHE = 0.001
+
+
+def cacher_efficacite_alex(t):
+    """v104 (voir CLASSES_EFFICACITE_ALEX) : rend les messages"""
+    copies = [r for r in t.walk() if t.elem(r).get("m_TemplateAlias") == DOUBLE24[0]]
+    if not copies:
+        return ["terrain de Positionnement dans l'onglet (introuvable)"]
+    for r in copies:
+        attacher_feuille(t, t.parent[r])
+    regle_selecteurs(t, [(VISIBILITE, "", [(7, "hidden")]), (ID_ECHELLE, "", [(2, ECHELLE_CACHE), (2, ECHELLE_CACHE)])],
+                     104.0, [[(TYPE_CLASSE, c, 0)] for c in CLASSES_EFFICACITE_ALEX])
+    return [f"cadre « Efficacité tactique » de l'appli d'Alex caché sur nos {len(copies)} terrains de Positionnement"]
+
+
 def vue_large(e, se, inst, src, tb, large, milieu, filet, rangee, fond, version):
     """v71 : la vue large (voir LARGE_ECRAN) : la copie du visualiseur à droite du cadre, le terrain de Positionnement et
     le centre des données à partir du filet (sur la place du visualiseur de FM), les quatre tuiles sous l'écran ; rend
@@ -2239,8 +2823,11 @@ def vue_large(e, se, inst, src, tb, large, milieu, filet, rangee, fond, version)
     n += 1
     # v74 (Kinito : « passer la tuile data hub à droite ») : le centre des données sous la copie du visualiseur (coupée
     # à HAUT_PANNEAU en vue Terrain, comme le visualiseur de FM)
-    tuile_fm(e, se, inst, visu, TUILES[0][0], {"position": "absolute", "top": HAUT_TERRAIN_COUPE,
-                                                 "left": ECART + (LARGEUR_TERRAIN24 - COLONNE) / 2})
+    # v103 : un emplacement au choix (groupe « tv »), sa liste au-dessus, sur la copie du visualiseur
+    gv = Emplacements(e, tb, inst, "tv", racine)
+    xv, yv = ECART + (LARGEUR_TERRAIN24 - COLONNE) / 2, HAUT_TERRAIN_COUPE
+    gv.poser(visu, TUILES[0][0], {"position": "absolute", "top": yv, "left": xv})
+    gv.poser_menus(visu, [(xv, yv, "haut")])
     n += 1
     # v75 : à gauche, plus rien de posé à partir du filet (v71 à v74 : le dispositif, sur le visualiseur de FM) : le trou
     # le porte maintenant, avec son bouton « Visualiseur », à toutes les tailles (voir poser)
@@ -2252,9 +2839,17 @@ def vue_large(e, se, inst, src, tb, large, milieu, filet, rangee, fond, version)
     e.boite(dessous, {"width": 0, "height": base.pc(100), "flex-shrink": 0})
     rang = e.boite(dessous, {"width": LARGE_ECRAN, "height": base.pc(100), "flex-shrink": 0, "flex-direction": "row",
                              "justify-content": "center", "padding-top": HAUT_BANDE4})
+    gr = Emplacements(e, tb, inst, "tr", racine)   # v103 : des emplacements au choix (groupe « tr »)
     for i, tuile in enumerate(BANDE4):
-        tuile_fm(e, se, inst, rang, tuile, {"margin-left": ECART_TUILES if i else 0})
+        gr.poser(rang, tuile, {"margin-left": ECART_TUILES if i else 0})
         n += 1
+    # v103 : les listes, sur une couche posée comme « dessous » mais qui ne coupe pas (après lui : par-dessus), la
+    # rangée de LARGE_ECRAN centrée dedans, les tuiles centrées dans la rangée
+    couche = e.boite(large, {"position": "absolute", "left": FILET, "right": TROU, "bottom": 0, "height": BANDE4_HAUT,
+                             "flex-direction": "row", "justify-content": "center"}, nom=f"{gr.nom}-couche")
+    centre = e.boite(couche, {"width": LARGE_ECRAN, "height": base.pc(100), "flex-shrink": 0})
+    x0 = (LARGE_ECRAN - len(BANDE4) * COLONNE - (len(BANDE4) - 1) * ECART_TUILES) / 2
+    gr.poser_menus(centre, [(x0 + i * (COLONNE + ECART_TUILES), HAUT_BANDE4, "haut") for i in range(len(BANDE4))])
     return n
 
 
@@ -2373,8 +2968,8 @@ def poser(o, src, tb, version):
                            "padding-bottom": marge_bas, "flex-direction": "row", "justify-content": "center",
                            "align-items": "flex-start"},
                     nom=f"{nom_racine(version)}-place")
-    n_tuiles = bande_tuiles(e, se, cadre, version)
-    n_ligne = ligne_tuiles(e, se, cadre, version, ih / iw)   # v75 ; v77 : sous l'écran
+    n_tuiles = bande_tuiles(e, se, cadre, version, tb)
+    n_ligne = ligne_tuiles(e, se, cadre, version, ih / iw, tb)   # v75 ; v77 : sous l'écran
     inst = first(t, lambda r: t.elem(r).get("m_TemplateAlias") == INSTANCE_ONGLET)
     n_large = vue_large(e, se, inst, src, tb, large, milieu, filet, rangee, fond, version) if inst is not None else 0
     # v74 (Kinito, 11/11, v73 vue en 2 560 Petit, vue Terrain : « tu proposes quoi sous le visualiseur ? ») : les
@@ -2495,6 +3090,7 @@ def poser_match(t, src, corps, racine, version, iw, ih, marge_bas):
     REGLAGE_PARENT(t, src, corps, f"{nv}-petit", CHEMIN_AFFICHAGE, AFFICHAGE_PETIT, CLASSE_PETIT, vide)
     # v88 : l'écran 2 560 x 1440, l'affichage Moyen
     REGLAGE_TEXTE(t, corps, f"{nv}-ecran-2560", CHEMIN_RESOLUTION, TEXTE_2560, CLASSE_2560, vide)
+    REGLAGE_TEXTE(t, corps, f"{nv}-ecran-1080", CHEMIN_RESOLUTION, TEXTE_1080, CLASSE_1080, vide)   # v100
     REGLAGE_PARENT(t, src, corps, f"{nv}-moyen", CHEMIN_AFFICHAGE, AFFICHAGE_MOYEN, CLASSE_ONGLET_MOYEN, vide)
     REGLAGE_PARENT(t, src, corps, f"{nv}-grand", CHEMIN_AFFICHAGE, AFFICHAGE_GRAND, CLASSE_ONGLET_GRAND, vide)   # v89
     P = base.sm.PROPRIETES
@@ -2560,7 +3156,10 @@ def nettoyer_modeles(t):
     qui retire les tuiles de la vue FM24 après l'écran plein ; v69 : et le terrain de Positionnement)"""
     nos = {tuile[0] for colonne in TUILES for tuile in colonne} | {DOUBLE24[0], VISUALISEUR[0], VUE_ENSEMBLE[0],
                                                                     REMPLACANTS[0]} \
-        | {tuile[0] for tuile in TUILES_SOUS_DEUX24} | {tuile[0] for tuile in LIGNE_TERRAIN}   # v76, v78
+        | {tuile[0] for tuile in TUILES_SOUS_DEUX24} | {tuile[0] for tuile in LIGNE_TERRAIN} \
+        | {tuile[0][0] for tuile in TUILES_CHOIX_1080} \
+        | {tuile[0][0] for tuile in CHOIX_GRANDES}   # v76, v78 ; v101 : efficacité et centre des données en 4 x 2 ;
+    #                                                 v103 : les grandes au choix (pénalties, entraînement… en 4 x 4)
     cites = {t.elem(r).get("m_TemplateAlias") for r in t.walk()}
     if t.tt.get("m_Usings"):
         t.tt["m_Usings"] = [u for u in t.tt["m_Usings"] if u.get("alias") not in nos or u.get("alias") in cites]

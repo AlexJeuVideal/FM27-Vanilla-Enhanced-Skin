@@ -689,6 +689,8 @@ def bloque_guru(nom):
                 "celui de FM. Désactivée tant qu'il est choisi.",
                 "FM Guru mode (chosen in Additional features): only the player profile, the rest of the game stays "
                 "FM's. Disabled while it is chosen."]
+    if nom in cat.BLOQUES_MONEYBALL and lancer.actif("moneyball"):   # mode Moneyball : tempéraments coupés
+        return list(cat.BLOQUES_MONEYBALL[nom])
     return None
 
 

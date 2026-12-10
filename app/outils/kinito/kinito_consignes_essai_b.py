@@ -419,7 +419,7 @@ def _option(nom):
 
 ONGLET24, ARRIVEE24, ARRIVEE_INDIV24 = (_option(OPTION_DISPOSITION), _option(OPTION_ARRIVEE),
                                              _option(OPTION_ARRIVEE_INDIV))
-VERSION = f"99-{ONGLET24}-{ARRIVEE24}-{ARRIVEE_INDIV24}{langue.SUFFIXE}"   # v48 : dépend des options (règle
+VERSION = f"105-{ONGLET24}-{ARRIVEE24}-{ARRIVEE_INDIV24}{langue.SUFFIXE}"   # v48 : dépend des options (règle
 #               d'Alex : sinon « déjà appliqué »)
 #               v54 (Kinito, 09/11 : « construis EXACTEMENT comme la maquette » 37, un essai d'abord) : en vue Terrain,
 #               l'écran de la maquette 37 sur tout l'onglet (kinito_consignes_ecran : trois terrains en perspective
@@ -567,6 +567,39 @@ VERSION = f"99-{ONGLET24}-{ARRIVEE24}-{ARRIVEE_INDIV24}{langue.SUFFIXE}"   # v48
 #               v99 (Kinito, 14/11, v98 vue en espagnol : tout traduit, mais « Más en… / Más dir… » coupés sans
 #               moyen de lire la suite) : en vue FM24, un texte coupé par « … » reçoit le survol (la phrase entière,
 #               comme la vue Terrain en v96) quand il ne couvre aucune case (survol_libre24)
+#               v100 (Kinito, 23/11 : FM 27 propose maintenant Moyen en 1080p ; sa capture en 1080p Moyen, vue FM24 :
+#               tuiles trop petites, trop de vide en bas, « le terrain plus haut que les autres blocs, on voit les
+#               tuiles qui touchent ») : hors match, en 1920 x 1080 Moyen, vue FM24, une rangée de cinq tuiles x1,25
+#               sur toute la largeur (son choix : maquette A, sans « Consignes particulières » ;
+#               kinito_consignes_ecran.BANDE24_1080) ; le panneau de nos dispositifs plafonné à la hauteur des autres
+#               blocs (poser_tuiles24, règle 100.2)
+#               v101 (Kinito, 24/11, v100 vue en jeu : « mieux » ; « impossible d'augmenter la taille des blocs ? »,
+#               « des tuiles custom plutôt que fixes, comme celles de droite de l'écran Effectif ? ») : au même endroit
+#               (hors match, 1920 x 1080, Moyen, vue FM24), tout agrandi de 4 % (son choix, « +4,5 % » sur la
+#               maquette ; 1,04 pour garder ~11 de marge avant que la colonne de droite passe à la ligne ; règles 101.0,
+#               101.1, comme le 2 560 Moyen), la rangée x1,146 dedans (x1,19 à l'écran) ; et ses cinq tuiles AU CHOIX
+#               (son choix : les cinq, et la liste des onze tuiles 4 x 2 qui marchent dans l'onglet) : un ˅ par
+#               emplacement ouvre la liste, le choix gardé (« Persistent », VARIABLES_ECRAN ;
+#               kinito_consignes_ecran.TUILES_CHOIX_1080, rangee_choix_1080)
+#               v102 (Kinito, 25/11, v101 vue en jeu : « rapprocher les tuiles et les centrer sur la largeur de
+#               l'écran, la même marge entre les tuiles qu'entre tuile et bloc terrain ») : 16 entre deux tuiles, la
+#               rangée centrée sur #Body (kinito_consignes_ecran.ECART_RANGEE_1080, LARGEUR_BODY_1080_MOYEN)
+#               v103 (Kinito, 26/11, v102 vue en jeu : « Parfait » ; « dès qu'on a des tuiles dans les vues Terrain ou
+#               FM24, on puisse avoir le choix, en Grand, en Petit ou Moyen ; et Efficacité tactique et Centre des
+#               données ? » ; ses choix : tout d'un coup, les grands emplacements avec les mêmes onze en grand plus
+#               l'Entraînement individuel) : TOUTES nos tuiles au choix, 67 emplacements en 17 groupes
+#               (kinito_consignes_ecran.GROUPES_CHOIX, Emplacements ; une variable gardée par emplacement et une liste
+#               ouverte par groupe, VARIABLES_ECRAN) ; règles 93.1 / 93.2 : la liste de l'Entraînement suit sa tuile
+#               v104 (Kinito, 27/11, v103 vue en jeu : en Moyen « ça paraît bien » ; en 1080p Petit, vue FM24,
+#               « virer la colonne de droite et agrandir la première ligne des blocs », et « c'est quoi ce truc sur le
+#               terrain ? ») : le 1080p Petit prend la mise en page du 2 560 Petit (son choix ; même place : voir
+#               ECHELLE_2560_PETIT, règles 88.3 à 88.6, 92.0, 92.1) ; le cadre « Efficacité tactique » que l'appli
+#               d'Alex (v2.16, tactiques_efficacite_small) pose sous le terrain de Positionnement, en Petit, caché dans
+#               nos vues de l'onglet (son choix, vue FM24 et vue Terrain ; kinito_consignes_ecran.cacher_efficacite_alex)
+#               v105 (Kinito, 27/11, 1080p Moyen, vue FM24 : « virer une tuile du bas, mettre les remplaçants sous le
+#               terrain et décaler les autres tuiles à droite ») : dans l'ordre FM 27, la rangée du 1080p Moyen va du
+#               terrain au bout de la colonne de droite, remplaçants puis quatre emplacements (kinito_consignes_ecran.
+#               LARGEUR_1080_R, nb_places_1080) ; la disposition miroir garde la rangée de la v102
 #               v98 (Kinito, 13/11, v97 vue en italien : vue Terrain et vue FM24 d'équipe traduites, mais les mots
 #               des cases et les en-têtes des consignes individuelles restés en anglais) : un texte posé directement
 #               dans un interrupteur de FM passe d'abord dans une boîte (envelopper24)
@@ -2951,7 +2984,16 @@ ATTENDU_MODELE = "selectedphase"   # le paramètre attendu de FM recopié pour l
 # la première arrivée = l'option OPTION_ARRIVEE (0 tuiles de FM, 1 terrain, VUE_FM24), sa valeur dans le nom de la clé
 VUE_DEPART24 = {"tuiles": 0, "terrain": 1, "fm24": VUE_FM24}[ARRIVEE24]
 VARIABLES_ECRAN = [(base.VARIABLE, f"Int|{VUE_DEPART24}|{persistant(f'vue-{ARRIVEE24}')}"),
-                   (V_PHASE24, f"Int|0|{persistant('phase-fm24')}")]
+                   (V_PHASE24, f"Int|0|{persistant('phase-fm24')}")] + \
+    [(v, f"Int|{d}|{persistant(f'tuile-1080-{i}')}")
+     for i, (v, d) in enumerate(zip(ecran37.V_TUILES_1080, ecran37.DEPART_1080))] + \
+    [(ecran37.V_MENU_1080, "Int|0|")] + \
+    [(ecran37.var_tuile(c, i), f"Int|{d}|{persistant(f'tuile-{c}-{i}')}")
+     for c, i, d in ecran37.emplacements_choix()] + \
+    [(ecran37.var_menu(c), "Int|0|") for c in ecran37.GROUPES_CHOIX]
+#                                         v101 : la tuile de chaque emplacement du 1080p Moyen (gardée), la liste
+#                                         ouverte (pas gardée : fermée à chaque ouverture de l'onglet) ; v103 : de même
+#                                         pour chaque emplacement de chaque groupe (kinito_consignes_ecran.GROUPES_CHOIX)
 
 
 class _Palette:
@@ -5807,6 +5849,15 @@ def poser_tuiles24(t, src, tb):
     regle([(base.sm.PROPRIETES["max-height"][0], "", [(3, {"unit": 1, "value": float(ecran37.HAUT_PANNEAU)})])], 74.0,
           [[(TYPE_CLASSE, CLASSE_GRILLE, 0), (TYPE_NOM, "TeamInstructionsTabGrid", DESCENDANT),
             (TYPE_NOM, "GridLayoutElementContent", DESCENDANT), (TYPE_NOM, case, ENFANT)] for case in CASES_COUPEES24])
+    # v100 (Kinito, 23/11, 1080p Moyen : « problème de taille du terrain qui est plus haut que les autres blocs ? on voit
+    # les tuiles qui touchent ») : mesuré sur sa capture, le panneau de notre dispositif (copie du terrain de
+    # Positionnement, posée sur le visualiseur) finit ~7 unités sous nos blocs (~731 au lieu de 724) et touche la rangée du
+    # Moyen (732). Le modèle est coupé à 740 et son panneau finit d'habitude 16 au-dessus (margin-bottom-16 de FM) ; en
+    # Moyen, moins (cause supposée : une marge de FM qui suit l'affichage, non lue). Comme le visualiseur de FM (règle
+    # 73.0) : le panneau de nos trois copies plafonné à HAUT_PANNEAU, à toutes les tailles (en Petit et en Grand il fait
+    # déjà 724 : rien ne bouge)
+    regle([(base.sm.PROPRIETES["max-height"][0], "", [(3, {"unit": 1, "value": float(ecran37.HAUT_PANNEAU)})])], 100.2,
+          [[(TYPE_NOM, nom, 0), (TYPE_CLASSE, PANNEAU_FM, DESCENDANT)] for nom in (terrain, deux, seul_d)])
     # v72 : entre les deux terrains, l'écart des blocs (voir ecran37.ECART_DEUX)
     regle([(base.sm.PROPRIETES["margin-left"][0], "", [(3, {"unit": 1, "value": float(ecran37.ECART_DEUX)})])], 72.0,
           [[(TYPE_NOM, deux, 0), (TYPE_CLASSE, "margin-left-8", DESCENDANT)]])
@@ -5942,6 +5993,12 @@ BASE_INTERIEUR_3440_MOYEN = 2200
 # demandent 960 de haut pour ~905 : deux. La colonne demande 324 de large : sur sa capture, l'onglet fait ~2 444 de
 # large (pas 2 463) ; à 1,27 il ne restait que ~301 à côté de la grille : 1,24 (mise en page sur ~1 970, il reste ~346)
 ECHELLE_2560_PETIT = 1.24
+# v104 (Kinito, 27/11, sa capture en 1080p Petit, vue FM24 : « virer la colonne de droite et agrandir la première
+# ligne des blocs » ; son choix : « comme mon 2 560 Petit ») : FM donne au 1080p Petit la place du 2 560 Petit (mesuré
+# sur sa capture : une tuile 4 x 2, 304 unités, y fait ~231 px, soit ~1,31 unité par pixel et ~2 450 de large pour
+# #Body, 2 443 en 2 560 Petit ; le terrain de Positionnement y paraît, comme en 2 560 Petit). Les règles du 2 560 Petit
+# (88.3 à 88.6, 92.0, 92.1) valent donc aussi pour le 1080p Petit. Non prouvé : la hauteur exacte hors match (la colonne
+# des trois grandes tuiles demande ~1 190 pour 1 199 en 2 560 Petit)
 
 
 def poser_3440(t, terrain, deux, bande, ajuste):
@@ -6031,7 +6088,8 @@ def poser_3440(t, terrain, deux, bande, ajuste):
         sans_coupe(91.6, H)   # v91
         # v93 (Kinito, v92 vue : « rapproche la tuile Entraînement de celle du dessus et aligne avec Consignes
         # particulières ») : sa zone (style intégré : padding-top, inaccessible aux règles) remontée par un décalage
-        regle_c([(ID_TRANSLATE, "", [px(0), px(MONTE_ENTRAINEMENT_3440)])], 93.1, [[H, nom(f"{vz}-tuiles-moyen")]])
+        regle_c([(ID_TRANSLATE, "", [px(0), px(MONTE_ENTRAINEMENT_3440)])], 93.1,
+                [[H, nom(x)] for x in (f"{vz}-tuiles-moyen", f"{ecran37.nom_groupe(vz, 'fw')}-menus")])   # v103 : sa liste
     # v88 (voir ECHELLE_2560_MOYEN) : 2 560 Moyen hors match, vue FM24
     H2 = ([(C, ecran37.CLASSE_HORS_MATCH), (C, ecran37.CLASSE_2560), (C, ecran37.CLASSE_ONGLET_MOYEN),
            (C, ecran37.CLASSE_ONGLET_FM24)], 0)
@@ -6044,21 +6102,43 @@ def poser_3440(t, terrain, deux, bande, ajuste):
             [[H2, nom(x)] for x in (f"{NOM_MIROIR}{FIN_TUILES24}", bande)])
     # v88 (voir ECHELLE_2560_PETIT) : 2 560 Petit hors match, vue FM24
     vde = f"{NOM_MIROIR}{FIN_TUILES24}-vde"   # v89 : la boîte de la colonne (kinito_consignes_ecran.poser_vde24)
-    H3 = ([(C, ecran37.CLASSE_HORS_MATCH), (C, ecran37.CLASSE_2560), (C, ecran37.CLASSE_PETIT),
-           (C, ecran37.CLASSE_ONGLET_FM24)], 0)
+    # v104 (voir ECHELLE_2560_PETIT) : le 1080p Petit a la même place ; chaque règle du 2 560 Petit vaut aussi pour lui
+    # (une chaîne de plus, CLASSE_1080 à la place de CLASSE_2560)
+    H3s = [([(C, ecran37.CLASSE_HORS_MATCH), (C, ecran), (C, ecran37.CLASSE_PETIT), (C, ecran37.CLASSE_ONGLET_FM24)], 0)
+           for ecran in (ecran37.CLASSE_2560, ecran37.CLASSE_1080)]
     regle_c([(P["right"][0], "", [auto]), (P["bottom"][0], "", [auto]),
              (P["width"][0], "", [pct(100 / ECHELLE_2560_PETIT)]),
-             (P["height"][0], "", [pct(100 / ECHELLE_2560_PETIT)])], 88.3, [[H3, nom(ajuste)]])
+             (P["height"][0], "", [pct(100 / ECHELLE_2560_PETIT)])], 88.3, [[H3, nom(ajuste)] for H3 in H3s])
     regle_c([(ID_SCALE, "", [(2, ECHELLE_2560_PETIT), (2, ECHELLE_2560_PETIT)]),
-             (ecran37.ID_ORIGINE, "", [(7, "left"), (7, "top")])], 88.4, [[H3, ([(C, CLASSE_FM24)], DESCENDANT)]])
+             (ecran37.ID_ORIGINE, "", [(7, "left"), (7, "top")])], 88.4,
+            [[H3, ([(C, CLASSE_FM24)], DESCENDANT)] for H3 in H3s])
     # v92 : la colonne de la Vue d'ensemble cachée, la 5e (trois grandes tuiles, COL_2560_PETIT) à sa place ; les trois
     # petites de la rangée rapprochées (8 de chaque côté) et centrées entre les remplaçants et la colonne (Kinito)
-    regle_c([(P["display"][0], "", [(7, "none")])], 88.5, [[H3, nom(x)] for x in (vde, f"{bande}-petit")])
+    regle_c([(P["display"][0], "", [(7, "none")])], 88.5,
+            [[H3, nom(x)] for H3 in H3s for x in (vde, f"{bande}-petit")])
     regle_c([(P["display"][0], "", [(7, "flex")])], 88.6,
-            [[H3, nom(x)] for x in (f"{bande}-seul", f"{NOM_MIROIR}{FIN_TUILES24}-col5")])
-    regle_c([(P["justify-content"][0], "", [(7, "center")])], 92.0, [[H3, nom(f"{bande}-seul-tuiles")]])
+            [[H3, nom(x)] for H3 in H3s for x in (f"{bande}-seul", f"{NOM_MIROIR}{FIN_TUILES24}-col5")])
+    regle_c([(P["justify-content"][0], "", [(7, "center")])], 92.0,
+            [[H3, nom(f"{bande}-seul-tuiles")] for H3 in H3s])
     regle_c([(P["margin-left"][0], "", [px(8)]), (P["margin-right"][0], "", [px(8)])], 92.1,
-            [[H3, nom(f"{bande}-seul-tuiles-{i}")] for i in range(1, 1 + len(ecran37.BANDE24_2560))])   # v93 : nommées
+            [[H3, nom(f"{bande}-seul-tuiles-{i}")] for H3 in H3s
+             for i in range(1, 1 + len(ecran37.BANDE24_2560))])   # v93 : nommées
+    # v100 (voir kinito_consignes_ecran.BANDE24_1080) : 1080p Moyen hors match, vue FM24 : la rangée du Moyen et
+    # l'Entraînement sous la colonne cachés, la rangée des cinq tuiles x1,25 montrée (dans les deux dispositions : la
+    # colonne des tuiles est à droite de la grille dans les deux)
+    H6 = ([(C, ecran37.CLASSE_HORS_MATCH), (C, ecran37.CLASSE_1080), (C, ecran37.CLASSE_ONGLET_MOYEN),
+           (C, ecran37.CLASSE_ONGLET_FM24)], 0)
+    regle_c([(P["display"][0], "", [(7, "none")])], 100.0,
+            [[H6, nom(x)] for x in (f"{bande}-moyen", f"{vde}-tuiles-moyen")])
+    regle_c([(P["display"][0], "", [(7, "flex")])], 100.1, [[H6, nom(f"{bande}-1080")]])
+    # v101 (voir kinito_consignes_ecran.ECHELLE_1080_MOYEN) : tout agrandi, comme le 2 560 Moyen (88.0, 88.1) : l'ajusteur
+    # à 100 / k % (la mise en page sur 1 956 de large), l'enveloppe x k depuis son coin haut gauche
+    k1080 = ecran37.ECHELLE_1080_MOYEN
+    regle_c([(P["right"][0], "", [auto]), (P["bottom"][0], "", [auto]),
+             (P["width"][0], "", [pct(100 / k1080)]), (P["height"][0], "", [pct(100 / k1080)])], 101.0,
+            [[H6, nom(ajuste)]])
+    regle_c([(ID_SCALE, "", [(2, k1080), (2, k1080)]),
+             (ecran37.ID_ORIGINE, "", [(7, "left"), (7, "top")])], 101.1, [[H6, ([(C, CLASSE_FM24)], DESCENDANT)]])
     # v89 (voir BASE_INTERIEUR_3440_GRAND) : 3 440 Grand et 3 440 Moyen hors match, vue FM24, fusionnés
     inter = f"{NOM_MIROIR}{FIN_INTERIEUR24}"
     tuiles = f"{NOM_MIROIR}{FIN_TUILES24}"
@@ -6089,7 +6169,8 @@ def poser_3440(t, terrain, deux, bande, ajuste):
                 [[H5, nom(tuiles)]])
         sans_coupe(91.5, H5)
         regle_c([(ID_TRANSLATE, "", [px(0), px(MONTE_ENTRAINEMENT_3440)])], 93.2,
-                [[H5, nom(f"{vde}-tuiles-moyen")]])   # v93 : comme en Petit
+                [[H5, nom(x)] for x in (f"{vde}-tuiles-moyen", f"{ecran37.nom_groupe(vde, 'fw')}-menus")])   # v93 :
+        #                                                                     comme en Petit ; v103 : sa liste aussi
 
 
 def poser_fm24_match(t, terrain, bande, ajuste):
@@ -6403,9 +6484,17 @@ def cmd_appliquer_b():
                                       + ecran37.BANDE24_2560 + ecran37.BANDE24_2560) \
                             + len(ecran37.COL_3440_PETIT) + len(ecran37.COL_2560_PETIT) \
                             + len(ecran37.TUILES_SOUS_DEUX24) \
+                            + ecran37.nb_places_1080(MIROIR24) * len(ecran37.TUILES_CHOIX_1080) \
                             + sum(len(h) + len(r) for h, r in ecran37.COLS_3440_MOYEN)   # v76, v89
                         if n24 != attendu:   # v73
                             msgs.append(f"vue FM24 : {n24} tuiles sur {attendu} (introuvables)")
+                        # v103 : chaque groupe d'emplacements au choix posé entier (vue Terrain et vue FM24)
+                        msgs += ecran37.verifier_groupes(oe[3])
+                        ne, nt = ecran37.bilan_groupes(oe[3])
+                        msgs.append(f"tuiles au choix (v103) : {ne} emplacements en "
+                                    f"{len(getattr(oe[3], 'kinito_groupes_choix', {}))} groupes, {nt} tuiles de FM "
+                                    "recopiées dans leurs listes (plus la rangée du 1080p Moyen)")
+                        msgs += ecran37.cacher_efficacite_alex(oe[3])   # v104
                     except (ValueError, KeyError, IndexError, StopIteration) as e:
                         msgs.append(f"miroir : {e} (introuvable)")
         for m in msgs:

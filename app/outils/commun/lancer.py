@@ -328,6 +328,8 @@ def _skin_fonctions():
             continue
         if hors_guru(nom):   # mode FM Guru : jamais rien d'autre que la fiche joueur
             continue
+        if nom in cat.BLOQUES_MONEYBALL and actif("moneyball"):   # coupées par le mode Moneyball
+            continue
         if SEULEMENT and nom not in SEULEMENT:   # test par moitiés (124) : les autres restent d'origine
             continue
         f = cat.FONCTIONS[nom]

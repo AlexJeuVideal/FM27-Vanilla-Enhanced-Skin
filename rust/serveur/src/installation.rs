@@ -25,6 +25,11 @@ const RAISON_GURU: [&str; 2] = [
     "Pas compatible avec l'affichage fiche joueur de FM Guru (choisi dans Features additionnelles) : désactivée tant qu'il est choisi.",
     "Not compatible with the FM Guru player profile display (chosen in Additional features): disabled while it is chosen.",
 ];
+/// Raison de `catalogue.BLOQUES_MONEYBALL`.
+const RAISON_MONEYBALL: [&str; 2] = [
+    "Coupée par le mode Moneyball (stats /90 au lieu des attributs) : désactivée tant qu'il est activé.",
+    "Turned off by the Moneyball mode (per-90 stats instead of attributes): disabled while it is on.",
+];
 const RAISON_HORS_GURU: [&str; 2] = [
     "Mode FM Guru (choisi dans Features additionnelles) : seulement la fiche joueur, le reste du jeu reste celui de FM. Désactivée tant qu'il est choisi.",
     "FM Guru mode (chosen in Additional features): only the player profile, the rest of the game stays FM's. Disabled while it is chosen.",
@@ -111,6 +116,11 @@ impl Serveur {
         self.guru() && !catalogue::AVEC_GURU.contains(&nom)
     }
 
+    /// `catalogue.BLOQUES_MONEYBALL` : coupée tant que le mode Moneyball est activé.
+    pub(crate) fn coupee_moneyball(&self, nom: &str) -> bool {
+        fm27_core::moneyball::COUPEES.contains(&nom) && self.actif("moneyball")
+    }
+
     /// Mode FM Guru : autres fonctions activées quand même (`lancer.restes_guru`).
     pub(crate) fn restes_guru(&self) -> Vec<&'static str> {
         catalogue::ORDRE_FONCTIONS.iter().copied().filter(|n| self.hors_guru(n) && self.actif(n)).collect()
@@ -123,6 +133,9 @@ impl Serveur {
         }
         if self.hors_guru(nom) {
             return Some(RAISON_HORS_GURU);
+        }
+        if self.coupee_moneyball(nom) {
+            return Some(RAISON_MONEYBALL);
         }
         None
     }
@@ -605,7 +618,7 @@ impl Serveur {
             if depart_origine && !self.actif(nom) {
                 continue;
             }
-            if self.hors_guru(nom) {
+            if self.hors_guru(nom) || self.coupee_moneyball(nom) {
                 continue;
             }
             let Some(f) = fonction(nom) else { continue };

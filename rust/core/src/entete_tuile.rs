@@ -35,9 +35,9 @@ const CL_LIGNE: &str = "uipicker-gomez-ligne-v1";
 const CELLULES_FM: [&str; 2] = ["cell-medium", "cell-button"];
 const COURBE_FOND: [f64; 4] = [0.0, 0.0, 0.0, 0.22];
 const MODELE_PROGRESSION: &str = "TrainingProgressReportTile_2x2";
-const MODELE_EFFICACITE: &str = "TacticalEffectivenessTile_2x2";
+pub(crate) const MODELE_EFFICACITE: &str = "TacticalEffectivenessTile_2x2";
 const EFFICACITE_LARGEUR: f64 = 480.0;
-const MODELE_EFFICACITE_TABLEAU: &str = "TacticalEffectivenessTileTable";
+pub(crate) const MODELE_EFFICACITE_TABLEAU: &str = "TacticalEffectivenessTileTable";
 const CHEMIN_CLUB: &str = "person.Team.IsHuman";
 const MODELE_AGENT: &str = "PlayerAgentReportTile_2x2";
 const BOUTON_AGENT_SOURCE: &str = "TransferRoomInMainBlock";
@@ -46,11 +46,11 @@ const ACTION_AGENT: i64 = 1999843434;
 const MODELE_INFO_TRANSFERT: &str = "TransferInfo";
 const TYPE_RAPPORT: i64 = 1315196500;
 const MODELE_DEMANDES: &str = "PlayerInfoInterestExpectations";
-const TYPE_EFFICACITE: i64 = 842556533;
-const TYPE_TACTIQUE: i64 = 2003981122;
-const TYPE_NOTE_EFFICACITE: i64 = 910307928; // tacticaleffectivenessscore
+pub(crate) const TYPE_EFFICACITE: i64 = 842556533;
+pub(crate) const TYPE_TACTIQUE: i64 = 2003981122;
+pub(crate) const TYPE_NOTE_EFFICACITE: i64 = 910307928; // tacticaleffectivenessscore
 const EFFICACITE_PART_TABLEAU: f64 = 1.3;
-const EFFICACITE_LIGNES: [&str; 4] = ["tactical-understanding", "player-ability", "player-buyin", "match-info"];
+pub(crate) const EFFICACITE_LIGNES: [&str; 4] = ["tactical-understanding", "player-ability", "player-buyin", "match-info"];
 const EFFICACITE_HAUT_LIGNE: f64 = 30.0;
 const EFFICACITE_ECART: f64 = 20.0;
 const INTERIEUR: f64 = 2.0;
@@ -99,8 +99,8 @@ const NOM_CACHE: &str = "UIPickerEnteteTuileCache";
 const NOM_PLACE: &str = "UIPickerEnteteTuilePlace";
 const SOURCE: &str = "report-player-banner-max";
 const MODE: &str = "settings.AdaptiveScalingLevelIndex";
-const JOUEUR: i64 = 1145176065;
-const EQUIPE: i64 = 1145176088;
+pub(crate) const JOUEUR: i64 = 1145176065;
+pub(crate) const EQUIPE: i64 = 1145176088;
 const CARTE_FOND: [f64; 4] = [1.0, 1.0, 1.0, 0.03];
 const CARTE_BORD: [f64; 4] = [1.0, 1.0, 1.0, 0.07];
 const CARTE_RAYON: f64 = 8.0;
@@ -566,7 +566,7 @@ fn boite_ex(
     Ok(b)
 }
 
-fn boite(t: &mut Modele, f: &mut Feuille, parent: i64, css: &[(&str, Value)], classes: &[&str], nom: &str) -> Result<i64> {
+pub(crate) fn boite(t: &mut Modele, f: &mut Feuille, parent: i64, css: &[(&str, Value)], classes: &[&str], nom: &str) -> Result<i64> {
     boite_ex(t, f, parent, css, classes, nom, false, None)
 }
 
@@ -864,7 +864,7 @@ fn titre(t: &mut Modele, txt_src: &Ouvert, txt_rid: i64, parent: i64, texte: &st
     Ok(c)
 }
 
-fn remapper(t: &mut Modele, modele_rm: i64, parent: i64, liens: &[(&str, (&str, i64))], classes: &[&str]) -> Result<i64> {
+pub(crate) fn remapper(t: &mut Modele, modele_rm: i64, parent: i64, liens: &[(&str, (&str, i64))], classes: &[&str]) -> Result<i64> {
     let rm = t.cloner_simple(modele_rm, parent, None)?;
     sd_set(t, rm, "name", Value::from(""));
     let maps: Vec<Value> = liens
@@ -886,7 +886,7 @@ fn remapper(t: &mut Modele, modele_rm: i64, parent: i64, liens: &[(&str, (&str, 
     Ok(rm)
 }
 
-fn tuile_fm(
+pub(crate) fn tuile_fm(
     l: &Lecture,
     t: &mut Modele,
     f: &mut Feuille,

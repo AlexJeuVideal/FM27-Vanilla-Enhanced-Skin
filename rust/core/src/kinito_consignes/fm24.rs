@@ -1638,10 +1638,24 @@ pub(crate) fn ote_vue_du_bloc(fab: &mut Fab, racine: i64) -> Result<()> {
 }
 
 pub(crate) fn variables_ecran(b: &super::B) -> Vec<(String, String)> {
-    vec![
+    use super::ecran as e37;
+    let mut v = vec![
         (VARIABLE.to_string(), format!("Int|{}|{}", b.vue_depart24(), persistant(&format!("vue-{}", b.arrivee24())))),
         (V_PHASE24.to_string(), format!("Int|0|{}", persistant("phase-fm24"))),
-    ]
+    ];
+    // v101 : la tuile de chaque emplacement du 1080p Moyen (gardée), la liste ouverte (pas gardée) ; v103 : de même pour
+    // chaque emplacement de chaque groupe (GROUPES_CHOIX)
+    for (i, (var, d)) in e37::v_tuiles_1080().into_iter().zip(e37::DEPART_1080).enumerate() {
+        v.push((var, format!("Int|{d}|{}", persistant(&format!("tuile-1080-{i}")))));
+    }
+    v.push((e37::V_MENU_1080.to_string(), "Int|0|".to_string()));
+    for (c, i, d) in e37::emplacements_choix() {
+        v.push((e37::var_tuile(c, i), format!("Int|{d}|{}", persistant(&format!("tuile-{c}-{i}")))));
+    }
+    for (c, _, _) in e37::groupes_choix() {
+        v.push((e37::var_menu(c), "Int|0|".to_string()));
+    }
+    v
 }
 
 /// `attentes(t, retirer)`
