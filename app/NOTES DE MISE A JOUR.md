@@ -6,14 +6,19 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 
 ## Français
 
-### v2.28 (12 décembre 2026)
+### v2.28 (13 décembre 2026)
 
 **Couleurs**
 - **Fond lueur** (page Couleurs, à côté du fond lisse) : fond sombre avec une lueur douce qui part du coin en haut à gauche. C'est FM qui la met aux couleurs du club : celles de ton club sur les pages générales (fiche joueur, outils…), celles du club affiché sur les pages d'un club. Sur le portail et les fonds des compétitions, la lueur prend la couleur du thème.
 - **Nouveau thème « Bleu nuit fondu »** : très sombre avec une légère touche de bleu, tuiles, panneaux et menus transparents pour que tout se fonde dans le fond lueur, bouton Continuer aux couleurs de ton club.
 
 **Fiche joueur**
+- **Nouveau : choix Attributs / Pizza / Stats /90** (facultatif, Fiche joueur dans l'app) : trois boutons à icône à droite d'« Infos » remplacent les attributs par la pizza du mode Moneyball (avec son sélecteur de poste) ou par la liste des stats de la saison par 90 minutes, sans activer le mode Moneyball. Le bloc garde la même taille quel que soit le choix. Pas disponible avec le mode Moneyball.
 - **Efficacité tactique sous le polygone** (affichage Large) : à la place des Projets, la tuile Efficacité tactique de FM (jauge à côté du nom de la tactique) et les 4 notes du joueur (compréhension tactique, capacité, adhésion, infos sur l'adversaire). C'est le nouveau réglage de base ; les Projets restent au choix dans l'app (Fiche joueur, « Affichage Large seulement : sous le polygone »).
+- **Efficacité tactique aussi en affichage Moyen**, sous le polygone, à la place des Projets (même réglage que le Large). La jauge de la tactique est alignée sur celles des 4 notes (aussi en mode Moneyball).
+- **Affichage Moyen** : le bloc Entraînement du Large (note et roue sous les pieds) n'y apparaît plus, les menus d'entraînement en long suffisent.
+- **Affichages Moyen et Petit réparés** : en Moyen, les menus d'entraînement (Rôle, Priorité, Intensité) reprennent toute la largeur sous les attributs au lieu de passer sur les coups de pied arrêtés ; en Petit, les Pour / Contre sont de retour sous les attributs.
+- **Caractéristiques** (affichage Large) : elles ne passent plus sur les Suspensions.
 
 ### v2.27 (10 décembre 2026)
 
@@ -1408,14 +1413,19 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 
 ## English
 
-### v2.28 (12 December 2026)
+### v2.28 (13 December 2026)
 
 **Colours**
 - **Glow background** (Colours page, next to the plain background): a dark background with a soft glow from the top left corner. FM paints it in the club's colours: your club's on general pages (player profile, tools…), the shown club's on a club's pages. On the portal and the competition backgrounds, the glow takes the theme's colour.
 - **New "Blended midnight" theme**: very dark with a light touch of blue, see-through tiles, panels and menus so everything blends into the glow background, Continue button in your club's colours.
 
 **Player profile**
+- **New: Attributes / Pizza / Stats /90 choice** (optional, Player profile in the app): three icon buttons right of "Infos" switch the attributes for the Moneyball mode's pizza (with its position picker) or the season per-90 stats list, without turning on Moneyball mode. The block keeps the same size whichever you pick. Not available with Moneyball mode.
 - **Tactical effectiveness under the polygon** (Large display): instead of Plans, FM's Tactical effectiveness tile (gauge next to the tactic's name) and the player's 4 ratings (tactical understanding, ability, buy-in, opposition info). This is the new default; Plans stay available in the app (Player profile, "Large display only: under the polygon").
+- **Tactical effectiveness in Medium display too**, under the polygon, instead of Plans (same setting as Large). The tactic's gauge lines up with the 4 ratings' gauges (Moneyball mode too).
+- **Medium display**: the Large Training block (rating and cog under the feet) no longer shows there; the full-width training menus are enough.
+- **Medium and Small displays fixed**: in Medium, the training menus (Role, Focus, Intensity) span the full width under the attributes again instead of covering the set pieces; in Small, Pros / Cons are back under the attributes.
+- **Traits** (Large display): they no longer overlap Suspensions.
 
 ### v2.27 (10 December 2026)
 

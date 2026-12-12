@@ -37,8 +37,9 @@ pub(crate) const LANGUES_NOMS: [(&str, &str); 12] = [
 ];
 
 /// Fonctions dont le script est porté en Rust (servies par ce serveur).
-const PORTES: [&str; 86] = [
+const PORTES: [&str; 87] = [
     "moneyball",
+    "fiche_stats90", // 2026-12-13 (fiche_stats90.py v8)
     "etoiles_staff", // Rust seulement (2026-11-26)
     "kinito_cartes_jeunes",
     "colonne_personnalite",
@@ -1067,6 +1068,9 @@ impl Serveur {
         }
         if nom == "moneyball" {
             return self.action_moneyball(&jeu, type_action == "appliquer");
+        }
+        if nom == "fiche_stats90" {
+            return self.action_stats90(&jeu, type_action == "appliquer");
         }
         if nom == "colonne_temperament" {
             return self.action_temperament(&jeu, type_action == "appliquer");
@@ -4128,8 +4132,11 @@ impl Serveur {
         if appliquer {
             for n in mb::COUPEES {
                 if self.actif(n) {
-                    let (code, v) =
-                        if n == "colonne_temperament" { self.action_temperament(jeu, false) } else { self.action_temperament_infos(jeu, false) };
+                    let (code, v) = match n {
+                        "colonne_temperament" => self.action_temperament(jeu, false),
+                        "fiche_stats90" => self.action_stats90(jeu, false),
+                        _ => self.action_temperament_infos(jeu, false),
+                    };
                     if code != 200 {
                         return (code, v);
                     }
@@ -4165,6 +4172,41 @@ impl Serveur {
             msgs.extend(mg);
             if chg {
                 a_t.sauver_dans(&tuiles, g)?;
+            }
+            if appliquer {
+                outil.marquer()?;
+            }
+            Ok(msgs)
+        };
+        match faire() {
+            Ok(msgs) => (200, json!({"message": "ok", "details": msgs})),
+            Err(e) => (400, json!({"message": e.to_string()})),
+        }
+    }
+
+    /// `fiche_stats90` (outils/joueur_fiche/fiche_stats90.py v8) : choix Attributs / Pizza / Stats /90 de la fiche ;
+    /// pas avec le mode Moneyball (coupée par lui).
+    fn action_stats90(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
+        use fm27_core::{moneyball::stats90 as s90, separateur, Atelier};
+        if appliquer && self.actif("moneyball") {
+            return (200, json!({"message": "ok", "details": ["fiche_stats90 : coupée par le mode Moneyball, rien à faire"]}));
+        }
+        let outil = fm27_core::Outil::nouveau(&self.skin, jeu, s90::NOM_FONCTION, s90::MARQUEUR, &[]);
+        let g = &outil.gardien;
+        let faire = || -> fm27_core::typetree::Result<Vec<String>> {
+            let chemins: Vec<std::path::PathBuf> = separateur::VTA.iter().map(|b| jeu.join(b)).collect();
+            let mut ateliers =
+                chemins.iter().map(|c| Atelier::ouvrir(c)).collect::<fm27_core::typetree::Result<Vec<_>>>()?;
+            let originaux: Vec<Option<Atelier>> = chemins
+                .iter()
+                .map(|c| Some(g.backup_path(c)).filter(|p| p.is_file()).and_then(|p| Atelier::ouvrir(&p).ok()))
+                .collect();
+            if !appliquer {
+                outil.desmarquer()?;
+            }
+            let msgs = if appliquer { s90::appliquer(&mut ateliers, &originaux)? } else { s90::retirer_tout(&mut ateliers, &originaux)? };
+            for (a, c) in ateliers.iter_mut().zip(&chemins) {
+                a.sauver_dans(c, g)?;
             }
             if appliquer {
                 outil.marquer()?;

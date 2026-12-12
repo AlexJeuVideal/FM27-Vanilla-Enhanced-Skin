@@ -72,7 +72,7 @@ from elements import typ, src_tree, plain, copy_usings, add_using  # noqa: E402
 from notes_installations import decode_args, encode_args, _enc_varint  # noqa: E402
 
 MODELE = "PlayerAttributesLargeBlock"
-VERSION = 40   # v40 : curseur de FM sur nos boutons (sitext-hover-cursor) ; v39 : bouton Pizza / Stats /90 en icônes ; v38 : libellés coupés « … » -> texte entier au survol
+VERSION = 41   # v41 : jauge de la tactique alignée ; v40 : curseur de FM sur nos boutons (sitext-hover-cursor) ; v39 : bouton Pizza / Stats /90 en icônes ; v38 : libellés coupés « … » -> texte entier au survol
 ALIGN_CONTENT = 131072   # StylePropertyId.AlignContent
 FLEX_WRAP = 131086   # StylePropertyId.FlexWrap (mot-clé « wrap », type 7)
 VISIBILITE = 65551   # StylePropertyId.Visibility (valeur mot-clé « hidden », type 7)
@@ -675,7 +675,8 @@ def efficacite_progression(t, st, src, parent):
             bloc = t.parent[jauge]
             move(t, bloc, rangee)
             t.styles.style(t, rangee, {"align-items": "center", "margin-bottom": 2})
-            t.styles.style(t, bloc, {"margin-left": 12, "flex-shrink": 0})
+            # v41 (2026-12-12, le joueur) : jauge de la tactique 10 px plus à gauche, alignée sur les 4 du dessous
+            t.styles.style(t, bloc, {"margin-left": 12, "margin-right": 10, "flex-shrink": 0})
         else:
             m1 = "efficacité : jauge ou rangée du titre introuvable"
         for r in t.walk(ge):

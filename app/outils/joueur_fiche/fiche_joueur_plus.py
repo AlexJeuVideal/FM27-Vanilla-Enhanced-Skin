@@ -113,7 +113,10 @@ MEDIUM_POLYGONE = (options.get("fiche_medium_colonne") == "polygone" and options
 # Pour / Contre sous le polygone (PC_DESSOUS)
 LARGE_TUILE = options.get("fiche_large_tuile") if options.get("entete_vue") == "tuile" else "entete"
 LARGE_POLYGONE = LARGE_TUILE in ("pastilles", "dessous")
-VERSION_COLONNE = f"uipicker-colonne-v23{SUFFIXE}" + ("-mpoly3proj" if MEDIUM_POLYGONE else "") # mpoly2 : cale anti-flash
+# 2026-12-13 (le joueur) : Moyen aussi, Efficacité tactique à la place des Projets (même option que le Large)
+EFFICACITE_MEDIUM = MEDIUM_POLYGONE and options.get("fiche_large_bas") == "efficacite"
+VERSION_COLONNE = f"uipicker-colonne-v23{SUFFIXE}" + (("-mpoly3proj-eff2" if EFFICACITE_MEDIUM else "-mpoly3proj")
+                                                    if MEDIUM_POLYGONE else "") # mpoly2 : cale anti-flash
                                              # (langue : titre « Projets ») changer le numéro refait la colonne à la prochaine application
                                              # (v8 : bouton polygone / Pour-Contre ; v9 : variable avec portée ;
                                              # v10 : aiguillage de FM ; v11 : élément BindingVariables ; v12 :
@@ -197,7 +200,7 @@ ICONE_TITRE = "game-concepts-training-general_small"   # le plot d'entraînement
 TRAITS_SOURCE = "PlayerTraitsFrameList"      # depuis la MAJ de FM du 2026-11-12 : titre « Caractéristiques » ici
 TABLEAU = "AttributesTableTemplate"          # tableau d'attributs (modèle inclus par la fiche ET l'infobulle du joueur)
 NOM_ENTRAINEMENT_LARGE = "UIPickerEntrainementLarge"
-VERSION_LARGE = f"uipicker-entrainement-large-v6{SUFFIXE}" # (langue : « Entraînement ») changer le numéro refait le bloc du mode Large (v2 : tes joueurs ;
+VERSION_LARGE = f"uipicker-entrainement-large-v7{SUFFIXE}" # (langue : « Entraînement ») changer le numéro refait le bloc du mode Large (v2 : tes joueurs ;
                                                    # v3 : titre pris dans PlayerTraitsFrameList, MAJ de FM du 2026-11-12 ;
                                                    # v4 : roue calée à droite, contre le séparateur ; v5 : aussi
                                                    # en Medium = hors Small)
@@ -251,6 +254,7 @@ PROJETS_LARGE = LARGE_TUILE == "pastilles" and not PC_DESSOUS   # 2026-11-19 : L
 # 2026-12-12 (le joueur, option fiche_large_bas, de base) : Efficacité tactique à la place de Projets (carte de
 # mb_fiche : tuile 2x2 de FM, jauge dans la rangée du titre, tableau des 4 notes du joueur dessous)
 EFFICACITE_LARGE = PROJETS_LARGE and options.get("fiche_large_bas") == "efficacite"
+DECALAGE_JAUGE_EFF = 10       # eff2 : jauge de la tactique alignée sur celles des 4 notes (mesuré sur capture)
 HAUTEUR_LIGNE_EFF_LARGE = 30  # px, lignes du tableau (en-tête Small : 30 ; Moneyball Moyen : 38)
 RAYON_PROJETS_PLUS = 4        # ... rayon du polygone (%) en plus avec Projets dessous (proj2)
 BOITE_POLY_FM = 306           # px : hauteur de la boîte du polygone de FM en Large (mesurée au mod ; largeur 388)
@@ -258,7 +262,7 @@ HAUTEUR_POLY_PROJETS = 260    # proj8 : boîte ramenée à 260 (haut 14 px sous 
 DECALAGE_POLY_PROJETS = 2     # proj9 (mesuré au mod : étiquettes 1413-1634, trait 1391, bord 1652 = 22 / 18 -> 20 / 20) ; proj7 : 4 (capture proj6 = 12 : 23 px à gauche des étiquettes, 2 px à droite -> 8 px à gauche) ; proj5 : 5 (capture : centre au milieu mais « Jeu aérien » collé au trait, ~20 px vides à droite) ; proj4 -3 ; (le joueur : « quelques pixels à droite », centré entre les traits) ; ... px vers la droite (proj2 : 12 ; proj3, 2026-11-29, le joueur : « trop à droite » -> 6 vers la gauche)
 VERSION_POLYGONE_LARGE = "uipicker-polygone-large-v8" + (f"-pcseul1-{VERSION_COLONNE}" if LARGE_PC_SEULS else
                                                          f"-lpcb1-{VERSION_COLONNE}" if PC_DESSOUS else
-                                                         f"-lpoly2proj10{'-eff1' if EFFICACITE_LARGE else ''}{SUFFIXE}" if PROJETS_LARGE else
+                                                         f"-lpoly2proj12{'-eff2' if EFFICACITE_LARGE else ''}{SUFFIXE}" if PROJETS_LARGE else
                                                          f"-pc2-{VERSION_COLONNE}" if LARGE_POUR_CONTRE else
                                                          f"-pcb1-{VERSION_COLONNE}" if POLYGONE_PC_DESSOUS else "")   # v7 : polygone par taille de texte ; v8 : zone fixe,
                                                          # rayon qui rapetisse   # v3 : tailles prévues des colonnes comme Guru ; v4 :
@@ -480,8 +484,11 @@ def bascule_polygone(t, col, box, vis):
         t.elem(haut)["m_RuleIndex"] = -1
         t.styles.style(t, haut, {**RESTE, "overflow": "hidden"})
         polygone_cale(t, src, pcol, haut, POLY_MEDIUM_RAYON_PROJETS)
-        err = blocs_small(t, avec)
-        if err:
+        if EFFICACITE_MEDIUM:
+            err = efficacite_bas(t, avec)
+            msgs_medium = [f"Medium : Efficacité tactique sous le polygone ignorée ({err})" if err
+                           else "Medium : polygone en haut, Efficacité tactique dessous"]
+        elif err := blocs_small(t, avec):
             msgs_medium = [f"Medium : Projets sous le polygone ignorés ({err})"]
         else:
             msgs_medium = ["Medium : polygone en haut, Projets dessous"]
@@ -579,7 +586,8 @@ def efficacite_bas(t, parent):
     bj = t.parent[jauge]
     move(t, bj, rangee)
     t.styles.style(t, rangee, {"align-items": "center", "margin-bottom": 2})
-    t.styles.style(t, bj, {"margin-left": 12, "flex-shrink": 0})
+    # eff2 (2026-12-12, le joueur) : jauge de la tactique 10 px plus à gauche, alignée sur les 4 du dessous
+    t.styles.style(t, bj, {"margin-left": 12, "margin-right": DECALAGE_JAUGE_EFF, "flex-shrink": 0})
     for r in t.walk(ge):
         if t.name(r) == "player-section":
             t.styles.style(t, r, {"flex-grow": 0})
@@ -1845,7 +1853,11 @@ def large_training(t):
         if FICHE_SMALL and SMALL_SEULEMENT:
             # v5 (le joueur, 2026-11-12) : aussi en Medium (Infos trop serré, le bloc y était coupé) = hors Small ;
             # le bloc d'Infos n'est plus qu'en Small
-            inner = si_small(t, wrap, None, False, ["column-direction-normal", "align-self-stretch"])
+            # v7 (le joueur, 2026-12-12) : Large seulement (mode < 1) ; en Moyen, la barre en long de hors_defaut
+            s, vis_m = ni.visible_model()
+            b = ni.make_binding(s.sd(vis_m)["Binding"], 0, [MODE_AFFICHAGE], 1)
+            inner = ni.new_visible(t, s, vis_m, wrap, None, "", b, ["column-direction-normal", "align-self-stretch"])
+            t.elem(inner)["m_RuleIndex"] = -1
             contenu_entrainement(t, inner, src, tt_titre, titre_fm, div_model, a_droite=True)
             continue
         inner = plain(t, wrap, None, ["column-direction-normal", "align-self-stretch"])
@@ -1861,7 +1873,7 @@ def large_training(t):
         t.refs.pop(old_sd, None)
         e["m_FullTypeName"], e["m_SerializedData"] = "SI.Bindable.SIVisible", {"rid": data["rid"]}
         contenu_entrainement(t, inner, src, tt_titre, titre_fm, div_model, a_droite=True)
-    mode = "Large / Medium" if FICHE_SMALL and SMALL_SEULEMENT else "Large"
+    mode = "Large"   # v7 (2026-12-12) : plus en Medium
     return [f"bloc d'entraînement en mode {mode} : sous les pieds (joueur de champ), sous Gardien (gardien)"
             + (" (refait)" if old else "")]
 
@@ -2149,7 +2161,8 @@ def infos_defilement_defaire(t):
 def traits_instance_hauteur(t):
     """FM 27.2 a aussi mis `flex-grow-class flex-basis-0` sur l'INSTANCE #PlayerTraitsFrameList de la fiche (colonne
     Infos) : le bloc recevait une part de la place au lieu de sa hauteur, ses caractéristiques passaient sur
-    Suspensions (Large, 2026-12-12). Classe d'avant (`flex-no-shrink-class`) remise à la place, ordre gardé"""
+    Suspensions (Large, 2026-12-12). Classe d'avant (`flex-no-shrink-class`) remise à la place, ordre gardé.
+    2026-12-12 : défait un moment par erreur (pas la cause du Moyen / Petit), remis (lpoly2proj12)"""
     n = 0
     for r in list(t.walk()):
         if (t.elem(r).get("m_TemplateAlias") or "") != LISTE_TRAITS:

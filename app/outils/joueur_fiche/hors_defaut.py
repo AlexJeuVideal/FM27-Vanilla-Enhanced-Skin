@@ -107,7 +107,13 @@ def training_under_attributes(t):
     existing = named(t, NOM_ENTRAINEMENT)
     if existing:
         if training_shape(t, existing[0]) == (alias, "polygone", ENTRAINEMENT_CADRE):
-            return []
+            # 2026-12-12 : le conteneur recopiait la règle du 1er élément simple (colonne des postes de
+            # fiche_joueur_plus : 380 px) -> barre étroite sur les Coups de pied en Moyen : retirée
+            fautifs = [r for r in t.walk(existing[0]) if t.elem(r).get("m_RuleIndex", -1) >= 0
+                       and any(c.startswith(CLASSE_RECOPIE) for c in t.elem(r).get("m_Classes") or [])]
+            for r in fautifs:
+                t.elem(r)["m_RuleIndex"] = -1
+            return ["options d'entraînement : règle de style recopiée retirée (pleine largeur)"] if fautifs else []
         remove_training(t)   # autre taille, autre cadre, ou ancienne version : on remplace
     table = next((r for r in t.walk() if t.elem(r).get("m_TemplateAlias") == "AttributesTableTemplate"), None)
     any_template = next((r for r in t.walk() if t.elem(r).get("m_TemplateAlias") and r != table), None)
@@ -129,6 +135,7 @@ def training_under_attributes(t):
     # conteneur affiché seulement quand FM affiche la colonne du polygone (donc pas en Défaut)
     holder = t.clone_shallow(plain, wrap)
     t.sd(holder)["name"] = ""
+    t.elem(holder)["m_RuleIndex"] = -1   # 2026-12-12 : sans la règle de l'élément recopié (voir plus haut)
     t.elem(holder)["m_Classes"] = ["align-self-stretch",
                                    "margin-top-global-gap-regular", "margin-bottom-global-gap-regular"] \
         + ([] if ENTRAINEMENT_CADRE else [CLASSE_RECOPIE + alias])

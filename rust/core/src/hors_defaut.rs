@@ -108,6 +108,10 @@ fn remove_training(t: &mut Modele) -> Vec<String> {
     if existing.is_empty() { vec![] } else { vec!["options d'entraînement retirées".into()] }
 }
 
+fn regle_de(t: &Modele, r: i64) -> i64 {
+    t.elem(r).and_then(|e| e.get("m_RuleIndex")).and_then(Value::as_i64).unwrap_or(-1)
+}
+
 /// `arbre.make_visible` : conteneur SIVisible visible si `chemin` est vrai
 pub(crate) fn make_visible(t: &mut Modele, modele: i64, parent: i64, index: usize, chemin: &str, nom: &str, classes: &[&str]) -> Result<i64> {
     let v = t.cloner_simple(modele, parent, Some(index))?;
@@ -196,6 +200,22 @@ fn training_under_attributes(o: &mut crate::staff::Ouvert, l: &Lecture, guid: Op
     let t = &mut o.t;
     if let Some(&ex) = named(t, NOM_ENTRAINEMENT).first() {
         if training_shape(t, ex) == Some((al.clone(), "polygone", "non")) {
+            // 2026-12-12 : le conteneur recopiait la règle de style du 1er élément simple de la fiche (colonne des
+            // postes de fiche_joueur_plus : 380 px, base 380, rétrécit x50) -> barre étroite sur les Coups de pied
+            // en Moyen. Règle retirée aussi sur les fiches déjà posées.
+            let fautifs: Vec<i64> = t
+                .parcours(Some(ex))
+                .into_iter()
+                .filter(|&r| t.classes(r).iter().any(|c| c.starts_with(CLASSE_RECOPIE)) && regle_de(t, r) >= 0)
+                .collect();
+            for r in &fautifs {
+                if let Some(e) = t.elem_mut(*r) {
+                    e.set("m_RuleIndex", Value::Int(-1));
+                }
+            }
+            if !fautifs.is_empty() {
+                return Ok(vec!["options d'entraînement : règle de style recopiée retirée (pleine largeur)".into()]);
+            }
             return Ok(vec![]);
         }
         remove_training(t);
@@ -222,6 +242,10 @@ fn training_under_attributes(o: &mut crate::staff::Ouvert, l: &Lecture, guid: Op
     };
     let holder = t.cloner_simple(plain, wrap, None)?;
     sd_set(t, holder, "name", Value::from(""));
+    // 2026-12-12 : sans la règle de style de l'élément recopié (voir plus haut)
+    if let Some(e) = t.elem_mut(holder) {
+        e.set("m_RuleIndex", Value::Int(-1));
+    }
     t.set_classes(
         holder,
         vec![

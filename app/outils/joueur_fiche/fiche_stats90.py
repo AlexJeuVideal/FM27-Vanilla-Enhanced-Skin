@@ -176,6 +176,32 @@ def gabarit(t, st, sw, vue):
     return g
 
 
+def empreinte(t, racine):
+    """forme d'un sous-arbre : (type, nom, classes) de chaque élément, dans l'ordre"""
+    return [(typ(t, r), t.name(r), tuple(t.elem(r).get("m_Classes") or [])) for r in t.walk(racine)]
+
+
+def gabarits_a_jour(t, st):
+    """2026-12-13 : gabarit de Pizza / Stats différent de la vue attributs actuelle (fiche_joueur_plus refaite après
+    nous) -> recopié ; nombre de vues refaites"""
+    sw = notre_aiguillage(t)
+    if sw is None:
+        return 0
+    kids = t.children(sw)
+    attributs = kids[0]
+    voulu = empreinte(t, attributs)
+    n = 0
+    for vue in [k for k in kids if t.name(k) in (NOM_VUE, NOM_PIZZA)]:
+        ancien = t.children(vue)[0] if t.children(vue) else None
+        if ancien is not None and empreinte(t, ancien) == voulu:
+            continue
+        if ancien is not None:
+            t.remove(ancien)
+        gabarit(t, st, sw, vue)
+        n += 1
+    return n
+
+
 # ---------- liste Stats /90 (pastilles à l'échelle du poste de base) ----------
 def maxima(cle):
     """maximum de la stat pour chaque bouton de mb.POSTES (0 = Tous) ; hors de la liste du poste : celui de la liste"""
@@ -515,6 +541,22 @@ def appliquer():
     bundle, obj, tt, t = o
     if any(CLASSE in (t.elem(r).get("m_Classes") or []) for r in t.walk() if t.name(r) == NOM):
         msgs = [f"{MODELE} : déjà appliqué"]
+        # 2026-12-13 (le joueur : « bouton Stats en Large encore dur à cliquer ») : fiche_joueur_plus refaite après
+        # nous (sa rangée Infos | polygone repart de zéro) = Infos de nouveau sous le polygone : remis devant
+        st = Styles(bundle, tt)
+        a_ecrire = False
+        if infos_devant(t, st) is not False:
+            a_ecrire = True
+            msgs.append(f"{MODELE} : Large : Infos remis par-dessus le polygone de droite (clics)")
+        # 2026-12-13 (le joueur : « en Large, le bloc attributs n'a pas la même taille que les 2 autres ») : gabarit
+        # recopié d'une vue attributs d'avant (fiche_joueur_plus refaite depuis) : refait
+        n = gabarits_a_jour(t, st)
+        if n:
+            a_ecrire = True
+            msgs.append(f"{MODELE} : gabarit (taille des attributs) refait dans {n} vue(s)")
+        if a_ecrire:
+            enregistrer(bundle, obj, tt, t, st)
+            nb.save_all()
     else:
         st = Styles(bundle, tt)
         m = construire(t, st)

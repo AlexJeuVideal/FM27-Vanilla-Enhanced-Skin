@@ -33,6 +33,8 @@ const NOM_POUR_CONTRE: &str = "UIPickerPourContre";
 const MODE_AFFICHAGE: &str = "settings.AdaptiveScalingLevelIndex";
 const NOM_PC_BAS: &str = "UIPickerPourContreBas";
 const VERSION_PC_BAS: &str = "uipicker-pc-bas-v3";
+/// eff2 : jauge de la tactique alignée sur celles des 4 notes (mesuré sur capture : 10 px trop à droite)
+pub(crate) const DECALAGE_JAUGE_EFF: f64 = 10.0;
 const CLASSE_OPTIONS_HORS_SMALL: &str = "uipicker-options-hors-small-v1";
 const DEFILEMENT_SOURCE: &str = "PlayerRecommendationsMainBlock";
 const OPTIONS_VERTICALES: &str = "PlayerIndividualTrainingOptionsBlock_4x4";
@@ -167,6 +169,10 @@ impl OptionsFiche {
     fn efficacite_large(&self) -> bool {
         self.projets_large() && self.fiche_large_bas == "efficacite"
     }
+    /// 2026-12-12 : Moyen (polygone + bas de colonne) suit la même option que le Large
+    fn efficacite_medium(&self) -> bool {
+        self.medium_polygone() && self.fiche_large_bas == "efficacite"
+    }
     pub fn mode_guru(&self) -> bool {
         self.fiche_fmguru == "guru"
     }
@@ -194,7 +200,13 @@ impl OptionsFiche {
     fn version_colonne(&self, suffixe: &str) -> String {
         format!(
             "uipicker-colonne-v23{suffixe}{}",
-            if self.medium_polygone() { "-mpoly3proj" } else { "" }
+            if !self.medium_polygone() {
+                ""
+            } else if self.efficacite_medium() {
+                "-mpoly3proj-eff2"
+            } else {
+                "-mpoly3proj"
+            }
         )
     }
     fn version_small_gauche(&self, suffixe: &str) -> String {
@@ -204,7 +216,7 @@ impl OptionsFiche {
         format!("uipicker-ligne-v15{suffixe}")
     }
     fn version_large(&self, suffixe: &str) -> String {
-        format!("uipicker-entrainement-large-v6{suffixe}")
+        format!("uipicker-entrainement-large-v7{suffixe}")
     }
     fn version_polygone_large(&self, suffixe: &str) -> String {
         let vc = self.version_colonne(suffixe);
@@ -213,7 +225,7 @@ impl OptionsFiche {
         } else if self.pc_dessous() {
             format!("-lpcb1-{vc}")
         } else if self.projets_large() {
-            format!("-lpoly2proj10{}{suffixe}", if self.efficacite_large() { "-eff1" } else { "" })
+            format!("-lpoly2proj12{}{suffixe}", if self.efficacite_large() { "-eff2" } else { "" })
         } else if self.large_pour_contre() {
             format!("-pc2-{vc}")
         } else {
@@ -469,6 +481,19 @@ fn si_small(l: &Lecture, t: &mut Modele, parent: i64, index: Option<usize>, smal
     let bv = vis.0.sd(vis.1).and_then(|d| d.get("Binding")).ok_or_else(|| Error("SIVisible sans Binding".into()))?;
     let b = make_comparison_binding(bv, if small { 4 } else { 0 }, &[MODE_AFFICHAGE], Some(if small { 1 } else { 2 }))?;
     let v = nouveau_visible(t, &vis, parent, index, "", b)?;
+    t.set_classes(v, classes.to_vec());
+    if let Some(e) = t.elem_mut(v) {
+        e.set("m_RuleIndex", Value::Int(-1));
+    }
+    Ok(v)
+}
+
+/// 2026-12-12 : SIVisible affiché en Large seulement (mode d'affichage < 1)
+fn si_large(l: &Lecture, t: &mut Modele, parent: i64, classes: &[String]) -> Result<i64> {
+    let vis = pastilles::visible_model(l)?.ok_or_else(|| Error("modèle SIVisible introuvable".into()))?;
+    let bv = vis.0.sd(vis.1).and_then(|d| d.get("Binding")).ok_or_else(|| Error("SIVisible sans Binding".into()))?;
+    let b = make_comparison_binding(bv, 0, &[MODE_AFFICHAGE], Some(1))?;
+    let v = nouveau_visible(t, &vis, parent, None, "", b)?;
     t.set_classes(v, classes.to_vec());
     if let Some(e) = t.elem_mut(v) {
         e.set("m_RuleIndex", Value::Int(-1));
@@ -869,7 +894,8 @@ fn efficacite_bas(l: &Lecture, t: &mut Modele, f: &mut Feuille, parent: i64, tx:
     let bj = t.parent_de(j).ok_or_else(|| Error("jauge sans parent".into()))?;
     t.deplacer(bj, rg, None)?;
     f.styler(t, rg, &[("align-items", mot("center")), ("margin-bottom", px(2.0))])?;
-    f.styler(t, bj, &[("margin-left", px(12.0)), ("flex-shrink", px(0.0))])?;
+    // eff2 (2026-12-12, le joueur) : jauge de la tactique 10 px plus à gauche, alignée sur les 4 du dessous
+    f.styler(t, bj, &[("margin-left", px(12.0)), ("margin-right", px(DECALAGE_JAUGE_EFF)), ("flex-shrink", px(0.0))])?;
     for r in t.parcours(Some(ge)) {
         if t.nom(r) == "player-section" {
             f.styler(t, r, &[("flex-grow", px(0.0))])?;
@@ -1147,7 +1173,14 @@ fn bascule_polygone(
         let css = fusion(reste(), vec![("overflow", mot("hidden"))]);
         f.styler(t, haut, &css)?;
         polygone_cale(l, t, f, &src, pcol, haut, POLY_MEDIUM_RAYON_PROJETS)?;
-        if let Some(err) = blocs_small(l, t, f, avec, tx)? {
+        // 2026-12-12 (le joueur) : en Moyen aussi, Efficacité tactique à la place des Projets (même option)
+        if opts.efficacite_medium() {
+            if let Some(err) = efficacite_bas(l, t, f, avec, tx)? {
+                msgs_medium.push(format!("Medium : Efficacité tactique sous le polygone ignorée ({err})"));
+            } else {
+                msgs_medium.push("Medium : polygone en haut, Efficacité tactique dessous".into());
+            }
+        } else if let Some(err) = blocs_small(l, t, f, avec, tx)? {
             msgs_medium.push(format!("Medium : Projets sous le polygone ignorés ({err})"));
         } else {
             msgs_medium.push("Medium : polygone en haut, Projets dessous".into());
@@ -2396,6 +2429,9 @@ fn classes_traits_avant(t: &mut Modele) {
 /// FM 27.2 a aussi mis `flex-grow-class flex-basis-0` sur l'INSTANCE #PlayerTraitsFrameList de la fiche (colonne
 /// Infos) : le bloc recevait une part de la place au lieu de sa hauteur, ses caractéristiques passaient sur
 /// Suspensions (Large, 2026-12-12). Classe d'avant (`flex-no-shrink-class`) remise à la place, ordre gardé.
+/// FM 27.2 : instance #PlayerTraitsFrameList en `flex-grow-class flex-basis-0` -> `flex-no-shrink-class` (sinon
+/// Caractéristiques sur Suspensions en Large). 2026-12-12 : défait un moment par erreur (pas la cause du Moyen /
+/// Petit, le bug Large est revenu) puis remis (lpoly2proj12).
 fn traits_instance_hauteur(t: &mut Modele) -> Vec<String> {
     let mut n = 0;
     for r in t.parcours(None) {
@@ -2839,11 +2875,12 @@ fn large_training(l: &Lecture, t: &mut Modele, f: &mut Feuille, opts: &OptionsFi
         let wrap0 = make_visible(t, vis, parent, fin, "person.PlayerTraining", NOM_ENTRAINEMENT_LARGE, &["align-self-stretch", &vl])?;
         let fin_w = t.enfants(wrap0).len();
         let wrap = make_visible(t, vis, wrap0, fin_w, CLUB_HUMAIN, "", &["align-self-stretch"])?;
-        let inner = si_small(l, t, wrap, None, false, &vs(&["column-direction-normal", "align-self-stretch"]))?;
+        // 2026-12-12 (le joueur) : Large seulement ; en Moyen, la barre en long de hors_defaut suffit
+        let inner = si_large(l, t, wrap, &vs(&["column-direction-normal", "align-self-stretch"]))?;
         contenu_entrainement(t, f, inner, &src, tt_titre.as_ref(), titre_fm, div_model, tx)?;
     }
     Ok(vec![format!(
-        "bloc d'entraînement en mode Large / Medium : sous les pieds (joueur de champ), sous Gardien (gardien){}",
+        "bloc d'entraînement en mode Large : sous les pieds (joueur de champ), sous Gardien (gardien){}",
         if avait_old { " (refait)" } else { "" }
     )])
 }

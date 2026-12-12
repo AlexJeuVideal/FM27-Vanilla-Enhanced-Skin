@@ -19,19 +19,22 @@ use crate::typetree::{Error, Result};
 use crate::uiargs::{build_args, parse_args, read_varint, write_varint};
 use crate::value::Value;
 
+/// fiche Stats /90 hors mode Moneyball (`fiche_stats90.py`) : briques de ce module
+pub mod stats90;
+
 pub const NOM_FONCTION: &str = "moneyball";
 pub const MARQUEUR: &str = "moneyball";
 /// fonctions coupées tant que le mode est actif (`catalogue.BLOQUES_MONEYBALL`)
-pub const COUPEES: [&str; 2] = ["temperament_infos", "colonne_temperament"];
+pub const COUPEES: [&str; 3] = ["temperament_infos", "colonne_temperament", "fiche_stats90"];
 
 // ---------------------------------------------------------------- mb_fiche
 const MODELE: &str = "PlayerAttributesLargeBlock";
-const VERSION: f64 = 35.0;
+const VERSION: f64 = 36.0; // 36 (2026-12-12) : jauge de la tactique alignée sur les 4 du dessous
 const ALIGN_CONTENT: i64 = 131072;
 const FLEX_WRAP: i64 = 131086;
 const VISIBILITE: i64 = 65551;
 const NOM: &str = "UIPickerMoneyball";
-const CLASSE: &str = "uipicker-essai-moneyball-fiche-v35";
+const CLASSE: &str = "uipicker-essai-moneyball-fiche-v36";
 const REPERE: &str = "--uipicker-moneyball";
 const VAR_POSTE: &str = "uipickermbposte";
 const VAR_ARC: &str = "uipickermbarc";
@@ -1013,7 +1016,15 @@ fn efficacite_progression(l: &Lecture, c: &Ctx, t: &mut Modele, f: &mut Feuille,
                 let bloc = t.parent_de(j).ok_or_else(|| Error("jauge sans parent".into()))?;
                 t.deplacer(bloc, rg, None)?;
                 f.styler(t, rg, &[("align-items", mot("center")), ("margin-bottom", fl(2.0))])?;
-                f.styler(t, bloc, &[("margin-left", fl(12.0)), ("flex-shrink", fl(0.0))])?;
+                f.styler(
+                    t,
+                    bloc,
+                    &[
+                        ("margin-left", fl(12.0)),
+                        ("margin-right", fl(crate::fiche_joueur_plus::DECALAGE_JAUGE_EFF)),
+                        ("flex-shrink", fl(0.0)),
+                    ],
+                )?;
             }
             _ => m1 = Some("efficacité : jauge ou rangée du titre introuvable".into()),
         }
