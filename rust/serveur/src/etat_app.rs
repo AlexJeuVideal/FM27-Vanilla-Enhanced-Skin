@@ -24,7 +24,7 @@ const CLES_COULEURS: &[&str] = &[
 const JOUEUR_CATS: &[&str] = &["joueur_entete", "joueur_fiche", "joueur_infobulle", "joueur_progression"];
 pub const JOUEUR_OPTIONS: &[&str] = &[
     "fiche_skin_base", "entete_vue", "entete_style", "pour_contre_lignes", "fiche_large_colonne",
-    "fiche_medium_colonne", "fiche_large_tuile",
+    "fiche_medium_colonne", "fiche_large_tuile", "fiche_large_bas",
 ];
 /// Options réglées dans la page Couleurs seulement (`serveur.COULEURS_OPTIONS`).
 const COULEURS_OPTIONS: &[&str] = &["entete_couleur_club"];
@@ -239,6 +239,7 @@ impl Serveur {
                 "nom": m["nom"],
                 "infobulle": m["infobulle"],
                 "lisse": m["lisse"].as_bool().unwrap_or(false) || m["lisse"].as_i64().is_some_and(|n| n != 0),
+                "lueur": m["lueur"].as_bool().unwrap_or(false),
             })
         });
         let couleurs = self.lire_json("couleurs_interface.actif").map(|m| {

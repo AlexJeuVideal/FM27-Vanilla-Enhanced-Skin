@@ -15,6 +15,7 @@ Usage (jeu fermé) :
 """
 import colorsys
 import json
+import math
 import os
 import sys
 
@@ -133,6 +134,72 @@ CHOIX2 = None  # couleur secondaire (infobulles) donnée en argument
 # diagonale ni les dégradés du dessin de FM (depuis le 2026-11-10 : la couleur exacte, plus la teinte moyenne).
 # --lisse / --motifs en argument ; sans : celui du marqueur (le choix 30 du menu, club_page_bas le gardent)
 LISSE = None
+# Fond lueur (2026-12-10, le joueur : « une image de fond que tu recolores, qui fait une lueur en permanence, comme le
+# jeu fait de base ») : fm27_skin_blended (image que FM recolore aux couleurs du club) = notre dessin : canal rouge =
+# masque de la couleur du club (lueur du coin haut gauche + bande le long du haut), vert / bleu = fond bleu nuit à
+# fines diagonales, déjà assombri sous la lueur (couleur du club mélangée, pas ajoutée : supposé que FM fait
+# dessin gris x couleur : VU 2026-12-10). Cadres : pages de club (FigmaBaseSite*, écrans à cadre propre) = FM ; les
+# autres = le cadre de ClubScreen (même fonction 36c3893f, couleur human.BackgroundColour : ton club) ; match / presse =
+# FM. 2026-12-10 VU, validé (option « fond lueur » de l'app, à côté du fond lisse) : --lueur / --sans-lueur, sans =
+# celle du marqueur « lueur » (relu par si-actif / fonds_jeu). Calcul pixel par pixel sans PIL (mêmes octets en Rust).
+LUEUR = None
+# 2026-12-10 VU (Nantes) : FM recolore en MULTIPLIANT chaque canal par la couleur du club (fond (0,19,6) = (22,40) x
+# jaune ; masque rouge resté rouge) : dessin en gris, la lueur ET le fond prennent la couleur du club
+LUEUR_FOND = 12                # gris du fond (x couleur du club ; bas : un jaune sombre vire à l'olive)
+LUEUR_LIGNES = 6               # + gris sur les diagonales
+LUEUR_PAS = 30                 # px entre diagonales (image 1920 x 1080)
+# 2026-12-12 (le joueur : « TROP visible », « une lueur, pas 1 tiers de l'écran ») : plus petite, plus faible, plus douce
+LUEUR_FORCE = 0.34             # masque max (coin haut gauche)
+LUEUR_RX, LUEUR_RY = 720, 400  # rayons de l'ellipse de la lueur (px)
+LUEUR_EXPO = 2.2               # chute de la lueur (plus haut = plus douce)
+LUEUR_BANDE, LUEUR_BANDE_H = 0.10, 60   # lueur le long du haut (liée aux barres)
+LUEUR_BANDE_L = 0.5            # longueur de la bande (part de la largeur)
+LUEUR_TAILLE = (1920, 1080)
+ECRANS_RECOLORES = ("FigmaBaseSiteTemplate", "FigmaBaseSiteMultiGridTemplate") + ("RecruitmentScreen", "ClubScreen",
+                                                                                  "NationalPoolScreen", "NationScreen")
+CADRE_CLUB = "ClubScreen"
+
+
+def lueur():
+    return bool(marker().get("lueur")) if LUEUR is None else LUEUR
+
+
+def image_lueur():
+    """dessin de la lueur pour fm27_skin_blended, en gris (FM le multiplie par la couleur du club), RGB. Pixel par
+    pixel, opérations dans cet ordre (theme_fond.rs `image_lueur` : mêmes octets) : masque = lueur du coin (ellipse)
+    ou bande du haut ; fond gris + diagonales (plus marquées en haut), assombri sous le masque (mélange)"""
+    W, H = LUEUR_TAILLE
+    out = bytearray(W * H)
+    wb = W * LUEUR_BANDE_L
+    for y in range(H):
+        ty = y / LUEUR_RY
+        fy = ty * ty
+        a = max(0.0, 1 - y / LUEUR_BANDE_H)
+        hy = a * a * LUEUR_BANDE
+        ligne = int(LUEUR_LIGNES * (1 - 0.65 * y / (H - 1)) + 0.5)
+        o = y * W
+        for x in range(W):
+            tx = x / LUEUR_RX
+            r = 1 - math.sqrt(tx * tx + fy)
+            m = r ** LUEUR_EXPO * LUEUR_FORCE if r > 0 else 0.0
+            ht = hy * max(0.0, 1 - x / wb)
+            mk = int(min(1.0, max(m, ht)) * 255 + 0.5)
+            base = LUEUR_FOND + (ligne if (x + y) % LUEUR_PAS == 0 else 0)
+            out[o + x] = min(255, base * (255 - mk) // 255 + mk)
+    g = Image.frombytes("L", (W, H), bytes(out))
+    return Image.merge("RGB", (g, g, g))
+
+
+def couleur_lueur(rgb):
+    """pages fixes : couleur du thème éclaircie (canal max = 255), sinon un thème sombre donnerait du noir"""
+    k = 255 / max(1, max(rgb))
+    return tuple(min(255, int(v * k + 0.5)) for v in rgb)
+
+
+def teinte_lueur(src, rgb):
+    """ce que FM affiche (dessin x couleur, v * c // 255 par canal), à la couleur_lueur du thème"""
+    c = couleur_lueur(rgb)
+    return Image.merge("RGB", [ch.point(lambda v, k=k: v * k // 255) for ch, k in zip(src.split(), c)])
 
 
 def _shade(hexa, k):
@@ -373,9 +440,12 @@ def cartes_match(mode):
 
 
 def cible(mode, d, model):
-    """les CHAMPS du cadre voulu : "portail" (image fixe) ou "origine" (FM)"""
+    """les CHAMPS du cadre voulu : "portail" (image fixe), "origine" (FM) ou "lueur" (cadre de ClubScreen : image du
+    club recolorée à la couleur de ton club)"""
     if mode == "origine":
         src = originaux().get(model)
+    elif mode == "lueur":
+        src = originaux().get(CADRE_CLUB)
     else:
         src = json.loads(json.dumps({k: d[k] for k in CHAMPS}))
         src["ImageKind"] = 0
@@ -520,13 +590,17 @@ def essai_vide(actif):
 
 
 def cadres(mode):
-    """mode "portail" : voir PAGES_CLUB ; tout autre réglage = "origine" (cadres de FM)"""
-    mode_pages = mode if mode == "portail" else "origine"
+    """mode "portail" : voir PAGES_CLUB ; "lueur" : fond lueur ; tout autre réglage = "origine" (cadres de FM)"""
+    mode_pages = mode if mode in ("portail", "lueur") else "origine"
     for model in SITES:
         mode = "origine" if model in HORS_THEME else mode_pages
-        if COMPETITIONS and mode == "origine" and model in ECRANS_PROPRES and model not in HORS_THEME:
+        if mode == "lueur" and model in ECRANS_RECOLORES:
+            mode = "origine"   # FM les recolore déjà (couleur du club de la page)
+        if COMPETITIONS and mode == "origine" and model in ECRANS_PROPRES and model not in HORS_THEME \
+                and mode_pages != "lueur":
             mode = "portail"   # option « ta couleur, compétitions avec leur fond » : pas les couleurs du club
-        texte = {"portail": "image fixe du portail", "origine": "fond d'origine de FM"}[mode]
+        texte = {"portail": "image fixe du portail", "origine": "fond d'origine de FM",
+                 "lueur": "image du club recolorée (ton club)"}[mode]
         bundle, obj, tt = nb.find_vta(model)
         d = card_frame(tt) if tt is not None else None
         if d is None:
@@ -542,8 +616,8 @@ def cadres(mode):
         print(f"{model} : {texte}")
         obj.save_typetree(tt)
         nb._dirty.add(bundle)
-    cartes_match(mode_pages)
-    fond_portail(mode_pages)
+    cartes_match("portail" if mode_pages == "lueur" else mode_pages)   # lueur : match = cadre de FM
+    fond_portail("portail" if mode_pages == "lueur" else mode_pages)
     essai_vide(False)   # retire l'essai vide s'il est posé
     nb.save_all()
 
@@ -633,9 +707,23 @@ def peindre(tex, rgb):
     t = tex[CIBLE]
     # 2026-11-15 (le joueur : « fonds officiels » = « couleur de FM », comme le jeu de base partout) : le fond par
     # défaut de FM (violet + logo) n'est plus repeint non plus ; seule l'image des chargements prend le thème
-    if PAGES_CLUB == "origine" and not COMPETITIONS:
+    if PAGES_CLUB == "origine" and not COMPETITIONS and not lueur():
         chargement(tex, rgb)
         print("fonds officiels : tous les fonds des pages de FM gardés (fond par défaut compris)")
+        return
+    if lueur():   # ESSAI : image du club = notre dessin (FM le recolore) ; fond fixe = ce dessin à la couleur choisie
+        src = image_lueur()
+        b = tex[SOURCE]
+        b.set_image(src.convert("RGBA"), target_format=TextureFormat.RGBA32, mipmap_count=1)   # DXT1 : marches
+        b.save()
+        im = teinte_lueur(src, rgb)
+        t.set_image(im, target_format=TextureFormat.DXT1, mipmap_count=1)
+        t.save()
+        chargement(tex, rgb)
+        _COMPET[:] = [im, TextureFormat.DXT1]
+        n = peindre_competitions(tex, exclus=(CIBLE, SOURCE, "caraboa-cup-skin-test-min"))
+        print(f"fond lueur : image du club = lueur grise (FM la met à la couleur du club), fond fixe et {n} fonds sous licence "
+              "= lueur à la couleur choisie")
         return
     if lisse():   # couleur unie : petite image non compressée (DXT1 décalait la couleur : #17181B -> 16,24,24)
         # RGBA32 : seul format non compressé du moteur Rust de l'app (RGB24 refusé)
@@ -673,18 +761,18 @@ def peindre(tex, rgb):
 
 def cmd_appliquer():
     import fonds_jeu
-    cadres(PAGES_CLUB)
+    cadres("lueur" if lueur() else PAGES_CLUB)
     infobulles(colour2())
-    print(f"fond : {label()}" + (" (lisse)" if lisse() else ""))
+    print(f"fond : {label()}" + (" (lisse)" if lisse() and not lueur() else "") + (" (lueur)" if lueur() else ""))
     # repart toujours de l'original : réappliquer avec une autre couleur ne cumule pas
     fonds_jeu.ecrire(theme=colour(), a_blanc=DRY_RUN)
     if DRY_RUN:
         return
-    plat = lisse()   # lu avant de réécrire le marqueur
+    plat, lu = lisse(), lueur()   # lus avant de réécrire le marqueur
     with open(MARKER, "w", encoding="utf-8") as f:   # la couleur choisie, pour la réappliquer après une MAJ
         json.dump({"actif": True, "couleur": "#%02X%02X%02X" % colour(), "nom": CHOIX or COULEUR,
                    "infobulle": CHOIX2,   # None = gris foncé par défaut (suit INFOBULLE_DEFAUT)
-                   "lisse": plat}, f)
+                   "lisse": plat, **({"lueur": True} if lu else {})}, f)
 
 
 def marker():
@@ -716,10 +804,12 @@ def cmd_etat():
 
 
 def main(argv):
-    global CHOIX, CHOIX2, LISSE
+    global CHOIX, CHOIX2, LISSE, LUEUR
     if "--lisse" in argv or "--motifs" in argv:
         LISSE = "--lisse" in argv
-    argv = [a for a in argv if a not in ("--dry-run", "--lisse", "--motifs")]
+    if "--lueur" in argv or "--sans-lueur" in argv:   # sans : celle du marqueur (comme --lisse)
+        LUEUR = "--lueur" in argv
+    argv = [a for a in argv if a not in ("--dry-run", "--lisse", "--motifs", "--lueur", "--sans-lueur")]
     op = argv[0] if argv else ""
     if len(argv) > 1 and argv[1].strip():
         CHOIX = argv[1].strip()

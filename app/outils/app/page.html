@@ -1056,6 +1056,9 @@ const TXT = {
   fondLisse: ["Fond lisse", "Plain background"],
   fondLisseCase: ["Fond lisse : une seule couleur, sans les formes en diagonale ni les dégradés de FM", "Plain background: one colour, without FM's diagonal shapes and gradients"],
   fondLisseBadge: ["lisse", "plain"],
+  fondLueur: ["Fond lueur", "Glow background"],
+  fondLueurCase: ["Fond lueur : sombre, avec une lueur en haut à gauche ; FM la met aux couleurs du club (le tien sur les pages générales, celui de la page ailleurs)", "Glow background: dark, with a glow at the top left; FM paints it in the club's colours (yours on general pages, the page's club elsewhere)"],
+  fondLueurBadge: ["lueur", "glow"],
   appliquerCouleur: ["Appliquer la couleur", "Apply the colour"],
   retirerCouleur: ["Remettre le fond de FM", "Back to FM background"],
   apercuTitre: ["Aperçu", "Preview"],
@@ -1902,6 +1905,12 @@ function fondCss(couleur) {
   const c = pourApp(hexOk(couleur) || BASE_DEFAUT);
   return `${COURBES} center bottom / cover no-repeat, linear-gradient(180deg, ${NUIT} 0%, ${NUIT} 20%, color-mix(in srgb, ${c} 55%, ${NUIT}) 48%, ${c} 82%)`;
 }
+// fond lueur (2026-12-10) : comme theme_fond.couleur_lueur (couleur éclaircie, canal max = 255) sur fond presque noir
+function fondLueurCss(couleur) {
+  const v = [1, 3, 5].map(i => parseInt(couleur.slice(i, i + 2), 16)), k = 255 / Math.max(1, ...v);
+  const c = `rgb(${v.map(x => Math.min(255, Math.round(x * k))).join(",")})`;
+  return `radial-gradient(ellipse 80% 75% at 0 0, color-mix(in srgb, ${c} 60%, #0C0C0C) 0%, color-mix(in srgb, ${c} 18%, #0C0C0C) 45%, #0C0C0C 100%)`;
+}
 function theme(couleur, infobulle) {
   const c = pourApp(hexOk(couleur) || BASE_DEFAUT);
   document.documentElement.style.setProperty("--base", c);
@@ -2504,6 +2513,7 @@ const REGLAGES_J = [
     ["o:fiche_large_colonne", "fiche", "colonne entete", ["À droite d'Infos", "Right of Info"], null],
     ["o:fiche_medium_colonne", "fiche", "colonne entete", ["Affichage Moyen seulement : polygone ou Pour / Contre", "Medium display only: polygon or Pros / Cons"], ["Seulement en affichage Moyen (Medium), rien ne change en Large / Petit. Les deux s'échangent ensemble (en-tête en cartes).", "Only in Medium display, nothing changes in Large / Small. Both swap together (card header)."]],
     ["o:fiche_large_tuile", "fiche", "colonne entete", ["Affichage Large seulement : polygone et Pour / Contre", "Large display only: polygon and Pros / Cons"], ["Seulement en affichage Large, rien ne change en Moyen / Petit (en-tête en cartes).", "Only in Large display, nothing changes in Medium / Small (card header)."]],
+    ["o:fiche_large_bas", "fiche", "colonne entete", ["Affichage Large seulement : sous le polygone", "Large display only: under the polygon"], ["Efficacité tactique (de base) ou Projets, sous le polygone à droite d'Infos.", "Tactical effectiveness (default) or Plans, under the polygon right of Info."]],
     ["o:pour_contre_lignes", "fiche", "entete",["Pastilles Pour / Contre de l'en-tête", "Pros / Cons dots in the header"], null],
   ]],
   [["Fiche", "Profile"], [
@@ -2754,7 +2764,7 @@ function carteJ([nom, onglet, zones, titre, aide]) {
       onclick: () => jMettre(nom, v),
     }, el("span", { class: "coche" }), tr(lib), v === x.defaut ? el("span", { class: "de-base" }, t("deBase")) : null)));
     // fiche_medium_colonne (2026-11-14) : l'inverse, seulement avec l'en-tête en cartes (pas la vue FM Guru)
-    const sansEffetFM = (n === "fiche_medium_colonne" || n === "fiche_large_tuile" || n === "entete_style" || n === "entete_couleur_club") && (jO("entete_vue") !== "tuile" || jGuru());
+    const sansEffetFM = (n === "fiche_medium_colonne" || n === "fiche_large_tuile" || n === "fiche_large_bas" || n === "entete_style" || n === "entete_couleur_club") && (jO("entete_vue") !== "tuile" || jGuru());
     if (sansEffet) sous.push(el("span", { class: "badge gris" }, tr(["Sans effet avec l'en-tête en cartes", "No effect with the card header"])));
     if (sansEffetFM) sous.push(el("span", { class: "badge gris" }, tr(["Seulement avec l'en-tête en cartes", "Only with the card header"])));
     // réglage du joueur gardé mais remplacé par la fiche du skin de base (2026-11-19)
@@ -2910,7 +2920,9 @@ function mqFiche() {
   if (guru) droite = mqCarte("", mqPolygone(jV("couleurs_polygone")), "colonne", "flex:1.3");
   else if (plusF && S) droite = mqCarte("", `${mqPolygone(jV("couleurs_polygone"))}<div class="titre" style="margin-top:4px">${mqT("Projets", "Plans")}</div><div class="doux">${mqT("Court terme", "Short term")}</div>${mqT("Titulaire", "Starter")}<div class="doux" style="margin-top:3px">${mqT("Long terme", "Long term")}</div>${mqT("Aucun projet", "No plans")}`, "colonne", "flex:1.2");
   else if (plusF && tuile && M && jO("fiche_medium_colonne") === "polygone") droite = mqCarte("", mqPolygone(jV("couleurs_polygone")), "colonne", "flex:1.4");
-  else if (plusF && tuile && L && jO("fiche_large_tuile") === "pastilles") droite = mqCarte("", mqPolygone(jV("couleurs_polygone")), "colonne", "flex:1.4");
+  else if (plusF && tuile && L && jO("fiche_large_tuile") === "pastilles") droite = mqCarte("", mqPolygone(jV("couleurs_polygone")) + (jO("fiche_large_bas") === "projets"
+      ? `<div class="titre" style="margin-top:4px">${mqT("Projets", "Plans")}</div><div class="doux">${mqT("Court terme", "Short term")}</div>${mqT("Aucun projet", "No plans")}`
+      : `<div class="titre" style="margin-top:4px">${mqT("Efficacité tactique", "Tactical effectiveness")}</div><div class="doux">${mqT("Compréhension · Capacité · Adhésion · Infos adverse", "Understanding · Ability · Buy-in · Opposition info")}</div>`), "colonne", "flex:1.4");
   else if (plusF && tuile && L && jO("fiche_large_tuile") === "dessous") droite = mqCarte("", `${mqPolygone(jV("couleurs_polygone"))}<div style="margin-top:4px">${pcColonne}</div>`, "colonne pc", "flex:1.5");
   else if (plusF && (tuile || M || jO("fiche_large_colonne") === "pour_contre")) droite = mqCarte("", pcColonne + (tuile ? "" : btnPoly), "colonne pc", `flex:${M ? 1.6 : 1.5}`);
   else if (plusF) droite = mqCarte("", mqPolygone(jV("couleurs_polygone")), "colonne", "flex:1.4");
@@ -3073,7 +3085,7 @@ let brouillon = null;   // { couleur, infobulle, infoDefaut, fm } ; fm = fond de
 function pageFond() {
   const f = fonction("theme_fond");
   const actuelle = f.actif && E.fond ? E.fond.couleur : null;
-  if (!brouillon) brouillon = { couleur: actuelle || "#3C3F45", infobulle: E.fond?.infobulle || "#1C1D20", infoDefaut: !E.fond?.infobulle, fm: !actuelle, lisse: !!(actuelle && E.fond?.lisse) };
+  if (!brouillon) brouillon = { couleur: actuelle || "#3C3F45", infobulle: E.fond?.infobulle || "#1C1D20", infoDefaut: !E.fond?.infobulle, fm: !actuelle, lisse: !!(actuelle && E.fond?.lisse && !E.fond?.lueur), lueur: !!(actuelle && E.fond?.lueur) };
   const hex = c => /^#?[0-9a-f]{6}$/i.test(c) ? (c[0] === "#" ? c : "#" + c) : null;
   const choisir = () => { brouillon.fm = false; };   // une couleur touchée : plus le fond de FM
   const apercu = el("div", { class: "apercu" },
@@ -3082,7 +3094,9 @@ function pageFond() {
     el("div", { class: "bulle" }, t("apercuBulle")));
   const majApercu = () => {
     // fond lisse : exactement la couleur choisie, unie (comme dans le jeu), sinon le dessin habituel
-    apercu.style.background = brouillon.lisse && !brouillon.fm
+    // fond lueur : sombre + lueur en haut à gauche (ici à la couleur choisie ; en jeu, à celle du club)
+    apercu.style.background = brouillon.lueur && !brouillon.fm ? fondLueurCss(hexOk(brouillon.couleur) || BASE_DEFAUT)
+      : brouillon.lisse && !brouillon.fm
       ? (hexOk(brouillon.couleur) || BASE_DEFAUT) : fondCss(brouillon.fm ? null : brouillon.couleur);
     apercu.querySelector(".bulle").style.background = brouillon.infoDefaut ? "#1C1D20" : (hexOk(brouillon.infobulle) || "#1C1D20");
     themeActuel();   // toute l'app montre la couleur en cours de choix
@@ -3105,19 +3119,23 @@ function pageFond() {
   const infoCase = el("input", { type: "checkbox", checked: brouillon.infoDefaut });
   infoCase.addEventListener("change", () => { brouillon.infoDefaut = infoCase.checked; infoPipette.disabled = infoCase.checked; majApercu(); });
   const lisseCase = el("input", { type: "checkbox", checked: brouillon.lisse });   // facultatif : décochée de base
-  lisseCase.addEventListener("change", () => { brouillon.lisse = lisseCase.checked; majApercu(); });
+  const lueurCase = el("input", { type: "checkbox", checked: brouillon.lueur });   // facultatif ; l'un ou l'autre
+  lisseCase.addEventListener("change", () => { brouillon.lisse = lisseCase.checked; if (lisseCase.checked) { brouillon.lueur = false; lueurCase.checked = false; } majApercu(); });
+  lueurCase.addEventListener("change", () => { brouillon.lueur = lueurCase.checked; if (lueurCase.checked) { brouillon.lisse = false; lisseCase.checked = false; } majApercu(); });
 
   const etatActuel = el("div", { class: "carte-sous", style: "margin:0 0 18px" }, el("span", {}, t("maintenant")),
-    actuelle ? el("span", { class: "badge ambre" }, el("span", { style: `width:10px;height:10px;border-radius:3px;background:${actuelle}` }), `${t("taCouleur")} ${actuelle}` + (E.fond?.lisse ? ` · ${t("fondLisseBadge")}` : ""))
+    actuelle ? el("span", { class: "badge ambre" }, el("span", { style: `width:10px;height:10px;border-radius:3px;background:${actuelle}` }), `${t("taCouleur")} ${actuelle}` + (E.fond?.lueur ? ` · ${t("fondLueurBadge")}` : E.fond?.lisse ? ` · ${t("fondLisseBadge")}` : ""))
       : el("span", { class: "badge vert" }, `${t("fondFM")} · ${t("deBase")}`));
   const reglages = el("div", { class: "carte", style: "padding:16px" },
     el("label", { class: "etiquette" }, t("couleur")), pastilles, el("div", { class: "champ" }, pipette, texte),    el("label", { class: "etiquette" }, t("fondLisse"), " ", el("span", { class: "badge ambre" }, t("pasLeChoixDeBase"))),
     el("label", { class: "case" }, lisseCase, t("fondLisseCase")),
+    el("label", { class: "etiquette" }, t("fondLueur"), " ", el("span", { class: "badge ambre" }, t("pasLeChoixDeBase"))),
+    el("label", { class: "case" }, lueurCase, t("fondLueurCase")),
     el("label", { class: "etiquette" }, t("infobulles")),
     el("label", { class: "case" }, infoCase, t("infobullesDefaut")),
     el("div", { class: "champ" }, infoPipette), infoOp.boite,
     el("div", { style: "display:flex;flex-direction:column;gap:8px;margin-top:6px" },
-      el("button", { class: "bouton principal", disabled: bloque(), onclick: () => faire({ type: "fond", couleur: brouillon.couleur, infobulle: brouillon.infoDefaut ? "" : brouillon.infobulle, lisse: brouillon.lisse }) }, t("appliquerCouleur")),
+      el("button", { class: "bouton principal", disabled: bloque(), onclick: () => faire({ type: "fond", couleur: brouillon.couleur, infobulle: brouillon.infoDefaut ? "" : brouillon.infobulle, lisse: brouillon.lisse, lueur: !!brouillon.lueur }) }, t("appliquerCouleur")),
       actuelle ? el("button", { class: "bouton danger", disabled: bloque(), onclick: () => faire({ type: "fond_retirer" }) }, t("retirerCouleur")) : null));
   setTimeout(majApercu);
   const opt = option("fond_pages");
@@ -3563,7 +3581,7 @@ function appliquerTheme() {
   const tb = themeBrouillon();
   if (!brouillon?.fm && !tb.fond) return avis(t("couleurAide"));
   const choisi = tousThemes().find(p => memeTheme(p, tb));
-  faire({ type: "theme", titre: choisi ? tr(choisi.nom) : t("presetPerso"), couleur: tb.fond, infobulle: tb.info || "", lisse: !!brouillon?.lisse,
+  faire({ type: "theme", titre: choisi ? tr(choisi.nom) : t("presetPerso"), couleur: tb.fond, infobulle: tb.info || "", lisse: !!brouillon?.lisse, lueur: !!brouillon?.lueur,
     barre: tb.barre || "", texte: tb.texte || "", barre2: tb.barre2 || "", accent: tb.accent || "",
     ...Object.fromEntries([...TACTIQUES, ...THEME_EN_PLUS, ...THEME_APRES].map(k => [k, tb[k] || ""])), continuer: tb.continuer || "",
     liseret: brouillonBarres?.liseret || "",
@@ -3665,6 +3683,17 @@ const THEMES = [
   { nom: ["Nuit FM", "FM night"], fond: "#1B2130", info: "#12161F", barre: "#0E1A2B", barre2: "#1A2740", accent: null,
     tac_barre: "#1E3A5F", tac_panneau: "#1A2B45", tac_terrain: "#14233A", tuiles: "#232B3D",
     ...M("#1A2740", "#C9D3E6", "#1E3A5F", "#1A2740", "#0E1A2B", "#1F2738") },
+  // bleu nuit fondu (2026-12-10, le joueur : « opacité globalement légèrement réduite », « bien fondu avec tous les
+  // décors ») : bleus nuit proches les uns des autres, fond lueur (couleur du club, voile bleu ailleurs)
+  // 2026-12-12 (le joueur : « globalement l'opacité doit être basse », « que tout se fonde, mais en étant définis ») :
+  // tuiles 62 %, grands panneaux 80 %, menus 92 % (THEME_OPACITE) ; tuiles un cran plus claires pour rester nettes
+  // 2026-12-12 (le joueur : « ce bleu est trop flashy, fais plus dark », « le bouton en haut à droite doit prendre la
+  // couleur de l'équipe », puis « un truc VRAIMENT dark, mais avec une légère touche de couleur, pas juste uni noir ») :
+  // quasi-noirs à peine bleutés, accent acier éteint ; Continuer = club, ses états = FM
+  { nom: ["Bleu nuit fondu", "Blended midnight"], fond: "#0B0D12", info: "#07080C", barre: "#08090D", barre2: "#0D1016", accent: "#5C7290", lueur: true,
+    continuer: "club", continuer_alerte: null, continuer_traitement: null, continuer_match: null,
+    tac_barre: "#151A24", tac_panneau: "#10141C", tac_terrain: "#0B0E14", tuiles: "#161B26",
+    ...M("#0D1016", "#BFC5CF", "#151A24", "#0D1016", "#07080C", "#11151D") },
   { nom: ["Océan", "Ocean"], fond: "#102A3F", info: "#0B1E2E", barre: "#0B2238", barre2: "#123552", accent: "#3BA7F0",
     tac_barre: "#11507A", tac_panneau: "#0F3D5E", tac_terrain: "#0B2E47", tuiles: "#163650",
     ...M("#0F3D5E", "#CDE6F7", "#11507A", "#123552", "#0B2238", "#15324A") },
@@ -3703,13 +3732,16 @@ for (const p of THEMES) p.panneaux = p.info ? (p.fond ? melanger(p.info, p.fond,
 const TUILES_TRANSPARENTES = ["Forêt", "Violet royal", "Nuit FM", "Océan", "Braise", "Ballon d'or", "Rouge derby",
   "Minuit glacé", "Rose néon", "Ardoise"], TUILES_ALPHA = "CC";
 // Thème SAS (2026-11-12, le joueur : « un peu ») : 85 %
-const TUILES_ALPHA_THEME = { "Thème SAS": "D9" };
+const TUILES_ALPHA_THEME = { "Thème SAS": "D9", "Bleu nuit fondu": "9E" };
 for (const p of THEMES) {
   const a = TUILES_ALPHA_THEME[p.nom[0]] || (TUILES_TRANSPARENTES.includes(p.nom[0]) ? TUILES_ALPHA : null);
   if (a && p.tuiles) p.tuiles = p.tuiles.slice(0, 7) + a;
 }
 // grande tuile de la fiche joueur : la couleur des tuiles du thème
 for (const p of THEMES) p.fiche = p.tuiles || null;
+// thème fondu (2026-12-12) : grands panneaux et menus transparents aussi (opacité ajoutée à la couleur calculée)
+const THEME_OPACITE = { "Bleu nuit fondu": { panneaux: "CC", menus: "EB" } };
+for (const p of THEMES) for (const [k, a] of Object.entries(THEME_OPACITE[p.nom[0]] || {})) if (p[k]) p[k] = p[k].slice(0, 7) + a;
 // polygone de la fiche joueur (2026-11-14, le joueur) : thèmes de base = couleur d'accent (sans accent = FM) ; SAS /
 // Alex Morak = doré du bouton, Tato = blanc du bouton (= leur accent) ; Kojuro = gris clair de son texte (« les
 // couleurs les plus communes » : ses gris, le bleu n'étant que pour les liens)
@@ -3719,7 +3751,7 @@ for (const p of THEMES) p.polygone = POLYGONE_THEME[p.nom[0]] || p.accent || nul
 // thème clair en lisse (un aplat clair sur tout l'écran, le joueur)
 // bouton Continuer (2026-11-11, le joueur) : couleur du thème (accent, texte blanc) pour TOUS les thèmes ; sans accent
 // (Sombre doux, Noir profond, Noir pur, Nuit FM, FM d'origine) = bouton de FM
-for (const p of THEMES) p.continuer = p.accent ? "theme" : null;
+for (const p of THEMES) p.continuer = p.continuer || (p.accent ? "theme" : null);   // donné dans le thème = gardé
 // bouton Continuer en alerte / pendant le traitement / les jours de match (2026-11-11, le joueur : « Alex Morak : gold
 // plus foncé ») : la
 // couleur du bouton (boutons, sinon accent) en plus foncé si elle est claire, en plus clair si elle est sombre ; sans
@@ -3731,10 +3763,12 @@ function nuanceContinuer(c) {
   const [h, l, s] = hls(c);
   return deHls(h, Math.max(0, Math.min(1, lum(c) >= CONTINUER_SEUIL ? l - CONTINUER_ECART : l + CONTINUER_ECART)), s).toUpperCase();
 }
-for (const p of THEMES) for (const k of CONTINUER_EN_PLUS) p[k] = p[k] || (p.accent ? nuanceContinuer(p.boutons || p.accent) : null);   // donnée dans le thème = gardée
+for (const p of THEMES) for (const k of CONTINUER_EN_PLUS) p[k] = k in p ? p[k] : (p.accent ? nuanceContinuer(p.boutons || p.accent) : null);   // donnée dans le thème (même null = FM) = gardée
 // 2026-11-11 (le joueur, v1.79 : « je t'ai dit de les brancher aux thèmes », Kojuro restait dessiné) : TOUS les thèmes
 // posent le fond lisse (avant : 7 thèmes neutres seulement) ; FM d'origine (pas de fond) = fond de FM
 for (const p of THEMES) p.lisse = !!p.fond;
+// fond lueur (2026-12-10) : les thèmes `lueur: true` la posent à la place du fond lisse
+for (const p of THEMES) if (p.lueur) p.lisse = false;
 // touche du club (2026-11-11) : dans les thèmes de l'app (aucune sauf indiquée), pas dans le code à partager ni Mes
 // thèmes (sans la clé = celle en cours gardée)
 const CLES_TOUCHE = ["touche", "touche_long", "touche_force"];
@@ -3744,6 +3778,7 @@ const memeTouche = (p, tb) => !("touche" in p) || CLES_TOUCHE.every(k => (p[k] |
 function themeBrouillon() {
   const h = c => c === TUILES_PANNEAU ? c : hexOk(c) || null;   // tuiles : aussi « panneau »
   return { fond: brouillon?.fm ? null : h(brouillon?.couleur), lisse: !brouillon?.fm && !!brouillon?.lisse,
+    lueur: !brouillon?.fm && !!brouillon?.lueur,
     info: brouillon?.infoDefaut ? null : h(brouillon?.infobulle),
     barre: h(brouillonBarres?.barre), barre2: h(brouillonBarres?.barre2), accent: h(brouillonBarres?.accent), texte: h(brouillonBarres?.texte),
     ...Object.fromEntries([...TACTIQUES, ...THEME_EN_PLUS, ...THEME_APRES].map(k => [k, h(brouillonBarres?.[k])])),
@@ -3754,7 +3789,7 @@ function themeBrouillon() {
 // via l'action mes_themes) ; mêmes clés que serveur.CLES_THEME (texte des barres compris)
 const CLES_PERSO = ["fond", "info", "barre", "texte", "barre2", "accent", ...TACTIQUES, ...THEME_EN_PLUS, "continuer", ...THEME_APRES];   // (+ tuiles le 2026-11-06, bouton Continuer le 2026-11-11)
 const memeTheme = (p, tb) => CLES_PERSO.every(k => !aCle(p, k) || (p[k] || null) === (tb[k] || null))
-  && (!("lisse" in p) || !p.fond || !!p.lisse === !!tb.lisse) && memeTouche(p, tb);
+  && (!("lisse" in p) || !p.fond || !!p.lisse === !!tb.lisse) && (!p.fond || !!p.lueur === !!tb.lueur) && memeTouche(p, tb);
 const mesThemes = () => E?.mes_themes || [];
 const tousThemes = () => [...THEMES, ...mesThemes()];
 let persoGarde = null;   // couleurs perso pas sauvegardées, gardées quand on clique un autre thème
@@ -3796,7 +3831,7 @@ function prendreTheme(p) {
   // fond lisse : celui du thème de l'app (lisse: true / false) ; Mes thèmes (sans la clé) : lisse aussi (2026-11-11, le
   // joueur : « sur tous les thèmes » ; avant : case en cours gardée)
   brouillon = { couleur: p.fond || "#3C3F45", infobulle: p.info || INFOBULLE_DEFAUT, infoDefaut: !p.info, fm: !p.fond,
-    lisse: !!p.fond && ("lisse" in p ? !!p.lisse : true) };
+    lisse: !!p.fond && ("lisse" in p ? !!p.lisse : true), lueur: !!p.fond && !!p.lueur };
   // trait entre les barres : remis en auto (affiché pour FM d'origine, caché pour les autres) ; case recochable
   brouillonBarres = { barre: p.barre || null, texte: p.texte || null, barre2: p.barre2 || null, accent: p.accent || null, liseret: null,
     // ancien thème sans Match / menus / boutons : ceux en cours gardés
@@ -4610,7 +4645,7 @@ function pasInstaller() {
 function themeSkin() {
   const p = tousThemes()[assistantTheme] || THEMES[0];
   return { type: "skin", couleur: p.fond || "", infobulle: (p.fond && p.info) || "", lisse: !!p.fond && ("lisse" in p ? !!p.lisse : true),
-    barre: p.barre || "", barre2: p.barre2 || "", accent: p.accent || "",
+    lueur: !!p.fond && !!p.lueur, barre: p.barre || "", barre2: p.barre2 || "", accent: p.accent || "",
     ...Object.fromEntries([...TACTIQUES, ...THEME_EN_PLUS, ...THEME_APRES].map(k => [k, p[k] || ""])), continuer: p.continuer || "" };
 }
 

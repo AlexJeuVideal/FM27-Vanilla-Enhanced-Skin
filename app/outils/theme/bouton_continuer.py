@@ -117,7 +117,10 @@ def _fonction_fond():
         if not (isinstance(f, dict) and f["m_target"]["m_guid"].startswith(FN_FOND)):
             continue
         args = decode_args(f["m_inputs"]["m_variable"]["m_argumentBytes"])
-        if len(args) == 2 and bytes(args[0][1]).endswith(b"Club.PrimaryColor") and bytes(args[1][1]) == b"\x01":
+        # FM 27.2 : plus de …Club.PrimaryColor dans FeedbackMatchBlock (…TeamKit.TextBackgroundColour) ; même fonction
+        # (chemin, vrai), le chemin est remplacé de toute façon
+        if len(args) == 2 and bytes(args[0][0]).endswith(b"BindingPath]") and bytes(args[0][1]).startswith(b"\x01") \
+                and bytes(args[1][1]) == b"\x01":
             f = copy.deepcopy(f)
             args[0][1] = _chemin(CHEMIN_FOND)
             f["m_inputs"]["m_variable"]["m_argumentBytes"] = encode_args(args)

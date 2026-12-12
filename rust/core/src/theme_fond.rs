@@ -161,11 +161,91 @@ pub fn peindre(a: &mut Atelier, rgb: Rgb, lisse: bool) -> Result<(Vec<u8>, usize
     Ok(image)
 }
 
+// ---------- fond lueur (2026-12-10, `theme_fond.image_lueur`) ----------
+// FM recolore fm27_skin_blended en multipliant chaque canal par la couleur du club : dessin gris = lueur du coin haut
+// gauche (+ bande du haut) sur fond presque noir à fines diagonales. Mêmes opérations, dans le même ordre, que Python.
+
+const LUEUR_FOND: u32 = 12;
+const LUEUR_LIGNES: f64 = 6.0;
+const LUEUR_PAS: usize = 30;
+// 2026-12-12 (le joueur : « TROP visible », « une lueur, pas 1 tiers de l'écran ») : plus petite, plus faible, plus douce
+const LUEUR_FORCE: f64 = 0.34;
+const LUEUR_RX: f64 = 720.0;
+const LUEUR_RY: f64 = 400.0;
+const LUEUR_EXPO: f64 = 2.2;
+const LUEUR_BANDE: f64 = 0.10;
+const LUEUR_BANDE_H: f64 = 60.0;
+const LUEUR_BANDE_L: f64 = 0.5;
+const LUEUR_L: usize = 1920;
+const LUEUR_H: usize = 1080;
+/// pages de club : cadres de FM (recolorés par FM à la couleur du club de la page)
+const ECRANS_RECOLORES: [&str; 6] = [
+    "FigmaBaseSiteTemplate", "FigmaBaseSiteMultiGridTemplate", "RecruitmentScreen", "ClubScreen", "NationalPoolScreen", "NationScreen",
+];
+/// les autres pages prennent le cadre de cet écran (couleur human.BackgroundColour : ton club)
+const CADRE_CLUB: &str = "ClubScreen";
+
+/// dessin gris (un octet par pixel, de haut en bas)
+pub fn image_lueur() -> Vec<u8> {
+    let (w, h) = (LUEUR_L, LUEUR_H);
+    let mut out = vec![0u8; w * h];
+    let wb = w as f64 * LUEUR_BANDE_L;
+    for y in 0..h {
+        let ty = y as f64 / LUEUR_RY;
+        let fy = ty * ty;
+        let a = (1.0 - y as f64 / LUEUR_BANDE_H).max(0.0);
+        let hy = a * a * LUEUR_BANDE;
+        let ligne = (LUEUR_LIGNES * (1.0 - 0.65 * y as f64 / (h - 1) as f64) + 0.5) as u32;
+        for x in 0..w {
+            let tx = x as f64 / LUEUR_RX;
+            let r = 1.0 - (tx * tx + fy).sqrt();
+            let m = if r > 0.0 { r.powf(LUEUR_EXPO) * LUEUR_FORCE } else { 0.0 };
+            let ht = hy * (1.0 - x as f64 / wb).max(0.0);
+            let mk = ((if m >= ht { m } else { ht }).min(1.0) * 255.0 + 0.5) as u32;
+            let base = LUEUR_FOND + if (x + y) % LUEUR_PAS == 0 { ligne } else { 0 };
+            out[y * w + x] = (base * (255 - mk) / 255 + mk).min(255) as u8;
+        }
+    }
+    out
+}
+
+/// pages fixes : couleur du thème éclaircie (canal max = 255)
+pub fn couleur_lueur(rgb: Rgb) -> [u32; 3] {
+    let k = 255.0 / rgb.iter().copied().max().unwrap_or(0).max(1) as f64;
+    rgb.map(|v| ((v as f64 * k + 0.5) as u32).min(255))
+}
+
+/// `peindre` en mode lueur : blended = dessin gris (RGBA32), fond fixe = dessin x couleur_lueur (BC1) ; renvoie l'image
+/// des compétitions (= le fond fixe)
+fn peindre_lueur(a: &mut Atelier, rgb: Rgb) -> Result<Compet> {
+    let (Some((pid, mut cible)), Some((sid, mut source))) = (texture(a, CIBLE), texture(a, SOURCE)) else {
+        return Err(Error("images de fond introuvables (le jeu a changé ?)".into()));
+    };
+    let (l, h) = (LUEUR_L, LUEUR_H);
+    let gris = image_lueur();
+    let rgba: Vec<u8> = gris.iter().flat_map(|&g| [g, g, g, 255]).collect();
+    poser_image(&mut source, crate::image::retourner(&rgba, l, 4), l, h, FORMAT_RGBA32);
+    a.poser(sid, source);
+    let c = couleur_lueur(rgb);
+    let teinte: Vec<u8> = gris
+        .iter()
+        .flat_map(|&g| {
+            let g = g as u32;
+            [(g * c[0] / 255) as u8, (g * c[1] / 255) as u8, (g * c[2] / 255) as u8, 255]
+        })
+        .collect();
+    let bc1 = bc1_encoder(&crate::image::retourner(&teinte, l, 4), l, h);
+    poser_image(&mut cible, bc1.clone(), l, h, FORMAT_DXT1);
+    a.poser(pid, cible);
+    Ok((bc1, l, h, FORMAT_DXT1))
+}
+
 /// Réglages du fond pour `fonds_ecrire` : couleur, lisse, mode des pages (« portail » / « origine »), option
-/// « compétitions avec leur fond », accent de couleurs_interface (image des chargements).
+/// « compétitions avec leur fond », accent de couleurs_interface (image des chargements), fond lueur.
 #[derive(Clone, Copy, Debug)]
 pub struct Fond {
     pub rgb: Rgb,
+    pub lueur: bool,
     pub lisse: bool,
     pub portail: bool,
     pub competitions: bool,
@@ -182,6 +262,13 @@ pub fn peindre_tout(a: &mut Atelier, f: &Fond) -> Result<(Option<Compet>, Vec<St
         return Err(Error("images de fond introuvables (le jeu a changé ?)".into()));
     }
     let mut msgs = Vec::new();
+    if f.lueur {
+        let compet = peindre_lueur(a, f.rgb)?;
+        msgs.push(chargement(a, f.rgb, f.accent)?);
+        let n = peindre_competitions(a, &compet, &[CIBLE, SOURCE, STADE_TEXTURE]);
+        msgs.push(format!("fond lueur : image du club = lueur grise (FM la met à la couleur du club), fond fixe et {n} fonds sous licence = lueur à la couleur choisie"));
+        return Ok((Some(compet), msgs));
+    }
     // « fonds officiels » = comme le jeu de base partout : seule l'image des chargements prend le thème
     if !f.portail && !f.competitions {
         msgs.push(chargement(a, f.rgb, f.accent)?);
@@ -418,12 +505,18 @@ fn trouver(ateliers: &[Atelier], nom: &str) -> Option<(usize, i64)> {
 
 /// `theme_fond.cadres(mode)` + `cartes_match` : mode "portail" ou "origine" ; `originaux` = ateliers d'origine
 /// `competitions` : option « ta couleur, compétitions avec leur fond » (les écrans à cadre propre restent à la couleur).
+/// mode "lueur" (fond lueur) : pages de club = cadres de FM, autres = cadre d'origine de ClubScreen, match / portail
+/// comme « portail ».
 pub fn cadres(ateliers: &mut [Atelier], originaux: &[Atelier], mode: &str, competitions: bool) -> Result<usize> {
-    let mode = if mode == "portail" { "portail" } else { "origine" };
+    let lueur = mode == "lueur";
+    let mode = if mode == "portail" { "portail" } else if lueur { "lueur" } else { "origine" };
     let mut n = 0;
     for site in SITES {
         let mut m = if HORS_THEME.contains(&site) { "origine" } else { mode };
-        if competitions && m == "origine" && ECRANS_PROPRES.contains(&site) && !HORS_THEME.contains(&site) {
+        if m == "lueur" && ECRANS_RECOLORES.contains(&site) {
+            m = "origine";
+        }
+        if competitions && !lueur && m == "origine" && ECRANS_PROPRES.contains(&site) && !HORS_THEME.contains(&site) {
             m = "portail";
         }
         let Some((i, pid)) = trouver(ateliers, site) else { continue };
@@ -433,7 +526,7 @@ pub fn cadres(ateliers: &mut [Atelier], originaux: &[Atelier], mode: &str, compe
         let voulu = if m == "portail" {
             portail(&d)
         } else {
-            let Some((oi, opid)) = trouver(originaux, site) else { continue };
+            let Some((oi, opid)) = trouver(originaux, if m == "lueur" { CADRE_CLUB } else { site }) else { continue };
             let o = originaux[oi].lire(opid)?;
             let Some(oc) = cadre(&o) else { continue };
             champs(refs(&o)[oc].get("data").unwrap())
@@ -448,6 +541,7 @@ pub fn cadres(ateliers: &mut [Atelier], originaux: &[Atelier], mode: &str, compe
         ateliers[i].poser(pid, tt);
         n += 1;
     }
+    let mode = if lueur { "portail" } else { mode };
     n += cartes_match(ateliers, originaux, mode)?;
     n += fond_portail(ateliers, originaux, mode)? as usize;
     Ok(n)
@@ -668,36 +762,38 @@ fn cadres_au_jeu(jeu: &Path, g: &Gardien, mode: &str, competitions: bool) -> Res
     Ok(())
 }
 
-/// Pose le fond (`couleur` #RRGGBB, `infobulle` #RRGGBB[AA] ou None = gris par défaut, `lisse`) ou le retire (None).
-pub fn appliquer_au_jeu(skin: &Path, jeu: &Path, choix: Option<(&str, Option<&str>, bool)>) -> Result<Vec<String>> {
+/// Pose le fond (`couleur` #RRGGBB, `infobulle` #RRGGBB[AA] ou None = gris par défaut, `lisse`, `lueur`) ou le
+/// retire (None).
+pub fn appliquer_au_jeu(skin: &Path, jeu: &Path, choix: Option<(&str, Option<&str>, bool, bool)>) -> Result<Vec<String>> {
     let g = gardien(skin);
     let marqueur = skin.join("backups/theme_fond.actif");
     let cfg = crate::couleurs_modeles::config(skin);
     match choix {
-        Some((couleur, infobulle, lisse)) => {
+        Some((couleur, infobulle, lisse, lueur)) => {
             let rgb = to_rgb(couleur)?;
             // option fond_pages : « officiels » = cadres de FM ; « competitions » = idem, mais écrans à cadre propre et
             // fond par défaut à la couleur
             let pages = crate::options::get(skin, "fond_pages");
             let competitions = pages.as_deref() == Some("competitions");
             let portail = !matches!(pages.as_deref(), Some("officiels" | "competitions"));
-            cadres_au_jeu(jeu, &g, if portail { "portail" } else { "origine" }, competitions)?;
+            cadres_au_jeu(jeu, &g, if lueur { "lueur" } else if portail { "portail" } else { "origine" }, competitions)?;
             let ib = infobulle.unwrap_or(INFOBULLE_DEFAUT);
             crate::couleurs_modeles::styles_au_jeu(skin, jeu, &g, &cfg, Some((to_rgb(ib)?, alpha(Some(ib)))))?;
-            let fond = Fond { rgb, lisse, portail, competitions, accent: accent_choisi(&cfg) };
+            let fond = Fond { rgb, lueur, lisse, portail, competitions, accent: accent_choisi(&cfg) };
             let mut msgs = fonds_ecrire(skin, jeu, &g, Some(&fond))?;
             // json.dump de Python : clés dans cet ordre, ", " et ": "
             let js = |s: &str| serde_json::to_string(s).unwrap_or_default();
             let texte = format!(
-                "{{\"actif\": true, \"couleur\": \"#{:02X}{:02X}{:02X}\", \"nom\": {}, \"infobulle\": {}, \"lisse\": {lisse}}}",
+                "{{\"actif\": true, \"couleur\": \"#{:02X}{:02X}{:02X}\", \"nom\": {}, \"infobulle\": {}, \"lisse\": {lisse}{}}}",
                 rgb[0],
                 rgb[1],
                 rgb[2],
                 js(couleur),
                 infobulle.map_or("null".into(), js),
+                if lueur { ", \"lueur\": true" } else { "" },
             );
             std::fs::write(&marqueur, texte).map_err(|e| Error(format!("marqueur : {e}")))?;
-            msgs.insert(0, format!("fond {couleur}{}", if lisse { " (lisse)" } else { "" }));
+            msgs.insert(0, format!("fond {couleur}{}{}", if lisse { " (lisse)" } else { "" }, if lueur { " (lueur)" } else { "" }));
             Ok(msgs)
         }
         None => {
@@ -726,9 +822,10 @@ pub fn fond_actif(skin: &Path) -> Option<Fond> {
     let couleur = v.get("couleur")?.as_str()?;
     let rgb = to_rgb(couleur).ok()?;
     let lisse = v.get("lisse").and_then(serde_json::Value::as_bool).unwrap_or(false);
+    let lueur = v.get("lueur").and_then(serde_json::Value::as_bool).unwrap_or(false);
     let pages = crate::options::get(skin, "fond_pages");
     let competitions = pages.as_deref() == Some("competitions");
     let portail = !matches!(pages.as_deref(), Some("officiels" | "competitions"));
     let cfg = crate::couleurs_modeles::config(skin);
-    Some(Fond { rgb, lisse, portail, competitions, accent: accent_choisi(&cfg) })
+    Some(Fond { rgb, lueur, lisse, portail, competitions, accent: accent_choisi(&cfg) })
 }

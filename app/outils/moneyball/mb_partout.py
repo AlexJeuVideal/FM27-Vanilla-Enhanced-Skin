@@ -25,7 +25,7 @@ import feliciter_coches as fc  # noqa: E402
 from arbre import Styles  # noqa: E402
 from elements import typ, plain  # noqa: E402
 
-VERSION = 14
+VERSION = 18   # v18 : curseur de FM sur les boutons (mb_fiche v40) ; v17 : bouton Pizza / Stats en icônes (mb_fiche v39) ; v16 : libellés coupés de la liste = texte entier au survol (mb_fiche v38)
 NOM = "UIPickerMoneyballPartout"
 CLASSE = f"uipicker-essai-moneyball-partout-v{VERSION}"
 MODELES = [
@@ -195,6 +195,8 @@ def nettoyer(t):
         if garde != cl:
             t.elem(r)["m_Classes"] = garde
             fait = True
+    if m.rendre_choix(t):   # v15 : choix liste / polygone de FM rendu
+        fait = True
     return fait
 
 
@@ -316,6 +318,10 @@ def appliquer():
                 m.attacher_feuille(t, r)
                 t.elem(r)["m_Classes"] = (t.elem(r).get("m_Classes") or []) + [m.CLASSE_MASQUE, CLASSE_POLY]
             res.append(f"{len(araignees)} polygone(s) masqué(s)")
+        # v15 (le joueur : « certains ont toujours le polygone ») : vue liste forcée quel que soit leur choix dans FM
+        forces = m.forcer_liste(t)
+        if forces:
+            res.append(f"vue liste forcée ({forces} liaison(s) polygonselected)")
         msgs += [f"{nom} : {x}" for x in res]
         st.save()
         fc.enregistrer(*o)

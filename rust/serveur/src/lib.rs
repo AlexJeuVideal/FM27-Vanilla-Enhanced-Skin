@@ -1560,16 +1560,18 @@ impl Serveur {
         let couleur = demande["couleur"].as_str().unwrap_or("").trim().to_string();
         let info = demande["infobulle"].as_str().unwrap_or("").trim().to_string();
         let marqueur = self.backups().join("theme_fond.actif");
-        let lisse = match (demande["lisse"].as_bool(), theme) {
+        // lisse / lueur (2026-12-10) : absent dans un thème = celui déjà posé
+        let cle = |k: &str| match (demande[k].as_bool(), theme) {
             (Some(b), _) => b,
             (None, Some(_)) => std::fs::read_to_string(&marqueur)
                 .ok()
                 .and_then(|t| serde_json::from_str::<Value>(&t).ok())
-                .and_then(|v| v["lisse"].as_bool())
+                .and_then(|v| v[k].as_bool())
                 .unwrap_or(false),
             (None, None) => false,
         };
-        let choix = (!couleur.is_empty()).then(|| (couleur.as_str(), (!info.is_empty()).then_some(info.as_str()), lisse));
+        let (lisse, lueur) = (cle("lisse"), cle("lueur"));
+        let choix = (!couleur.is_empty()).then(|| (couleur.as_str(), (!info.is_empty()).then_some(info.as_str()), lisse, lueur));
         match fm27_core::theme_fond::appliquer_au_jeu(&self.skin, &jeu, choix) {
             Ok(msgs) => (200, json!({"message": "ok", "bilan": msgs})),
             Err(e) => (400, json!({"message": e.to_string()})),
@@ -2454,10 +2456,12 @@ impl Serveur {
             fiche_large_colonne: opt("fiche_large_colonne", "polygone"),
             fiche_medium_colonne: opt("fiche_medium_colonne", "polygone"),
             fiche_large_tuile: opt("fiche_large_tuile", "pastilles"),
+            fiche_large_bas: opt("fiche_large_bas", "efficacite"),
         };
         let tx = fjp::TextesFiche {
             suffixe: self.suffixe_langue(),
             projets: self.texte_skin("Projets", "Plans"),
+            efficacite: self.texte_skin("Efficacité tactique", "Tactical effectiveness"),
             eligibilite: self.texte_skin("Éligibilité", "Eligibility"),
             entrainement: self.texte_skin("Entraînement", "Training"),
             desactivee_guru: self.texte_skin(

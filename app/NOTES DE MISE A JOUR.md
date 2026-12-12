@@ -6,6 +6,15 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 
 ## Français
 
+### v2.28 (12 décembre 2026)
+
+**Couleurs**
+- **Fond lueur** (page Couleurs, à côté du fond lisse) : fond sombre avec une lueur douce qui part du coin en haut à gauche. C'est FM qui la met aux couleurs du club : celles de ton club sur les pages générales (fiche joueur, outils…), celles du club affiché sur les pages d'un club. Sur le portail et les fonds des compétitions, la lueur prend la couleur du thème.
+- **Nouveau thème « Bleu nuit fondu »** : très sombre avec une légère touche de bleu, tuiles, panneaux et menus transparents pour que tout se fonde dans le fond lueur, bouton Continuer aux couleurs de ton club.
+
+**Fiche joueur**
+- **Efficacité tactique sous le polygone** (affichage Large) : à la place des Projets, la tuile Efficacité tactique de FM (jauge à côté du nom de la tactique) et les 4 notes du joueur (compréhension tactique, capacité, adhésion, infos sur l'adversaire). C'est le nouveau réglage de base ; les Projets restent au choix dans l'app (Fiche joueur, « Affichage Large seulement : sous le polygone »).
+
 ### v2.27 (10 décembre 2026)
 
 **Nouveau : mode Moneyball** (nouvelle catégorie MONEYBALL dans l'app)
@@ -1398,6 +1407,15 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 ---
 
 ## English
+
+### v2.28 (12 December 2026)
+
+**Colours**
+- **Glow background** (Colours page, next to the plain background): a dark background with a soft glow from the top left corner. FM paints it in the club's colours: your club's on general pages (player profile, tools…), the shown club's on a club's pages. On the portal and the competition backgrounds, the glow takes the theme's colour.
+- **New "Blended midnight" theme**: very dark with a light touch of blue, see-through tiles, panels and menus so everything blends into the glow background, Continue button in your club's colours.
+
+**Player profile**
+- **Tactical effectiveness under the polygon** (Large display): instead of Plans, FM's Tactical effectiveness tile (gauge next to the tactic's name) and the player's 4 ratings (tactical understanding, ability, buy-in, opposition info). This is the new default; Plans stay available in the app (Player profile, "Large display only: under the polygon").
 
 ### v2.27 (10 December 2026)
 

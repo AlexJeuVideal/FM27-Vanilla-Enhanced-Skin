@@ -478,13 +478,18 @@ def installe():
         return False
 
 
+def lueur_arg(d):
+    """fond lueur (2026-12-10, case de la page Couleurs / thème) : absent = celle déjà posée"""
+    return (["--lueur" if d["lueur"] else "--sans-lueur"] if isinstance(d.get("lueur"), bool) else [])
+
+
 def fond():
     """couleur du fond choisie (marqueur de theme_fond), ou None"""
     try:
         with open(os.path.join(backup.BACKUP_DIR, "theme_fond.actif"), encoding="utf-8") as f:
             m = json.load(f)
         return {"couleur": m.get("couleur"), "nom": m.get("nom"), "infobulle": m.get("infobulle"),
-                "lisse": bool(m.get("lisse"))}
+                "lisse": bool(m.get("lisse")), "lueur": bool(m.get("lueur"))}
     except (OSError, ValueError):
         return None
 
@@ -1097,7 +1102,7 @@ JOUEUR_CATS = ("joueur_entete", "joueur_fiche", "joueur_infobulle", "joueur_prog
 JOUEUR_FONCTIONS = [n for n, f in cat.FONCTIONS.items() if f["cat"] in JOUEUR_CATS]
 COULEURS_OPTIONS = {"entete_couleur_club"}   # 2026-11-20 (le joueur) : réglée dans la page Couleurs, pas ailleurs
 JOUEUR_OPTIONS = ["fiche_skin_base", "entete_vue", "entete_style", "pour_contre_lignes", "fiche_large_colonne",
-                  "fiche_medium_colonne", "fiche_large_tuile"]
+                  "fiche_medium_colonne", "fiche_large_tuile", "fiche_large_bas"]
 # tuiles du bas de la fiche (noms de FM, = fiche_ordre_tuiles.ORDRE) : ordre au glisser-déposer (options.ordre_tuiles)
 TUILES_BAS = ["Happiness", "FItness", "PlayerSeasonStats", "CareerStats", "PlayerForm", "PlayerTrainingOverview"]
 SANS_OUTILS = {"langue_choisir", "python_installer", "jeu_enregistrer", "jeu_parcourir", "jeu_detecter", "lien",
@@ -1644,7 +1649,8 @@ def action(d):
         if couleur:
             cmds.append(_python(lancer.chemin_script("theme_fond"), "appliquer", couleur,
                                 *([infobulle] if infobulle else []),
-                                *(["--lisse" if d["lisse"] else "--motifs"] if isinstance(d.get("lisse"), bool) else [])))
+                                *(["--lisse" if d["lisse"] else "--motifs"] if isinstance(d.get("lisse"), bool) else []),
+                                *lueur_arg(d)))
         cmds.append(_python(lancer_py, "skin", lg))
         titre = T("Installation de tout le skin", "Installing the whole skin")
 
@@ -1779,8 +1785,10 @@ def action(d):
             return 400, {"message": T("Couleur pas comprise.", "Colour not understood.")}
         # fond lisse (case facultative de la page Couleurs) : envoyé à chaque fois, décoché = dessin de FM
         cmds = [_python(lancer.chemin_script("theme_fond"), "appliquer", couleur, *([infobulle] if infobulle else []),
-                        "--lisse" if d.get("lisse") is True else "--motifs")]
-        titre = T("Couleur du fond : ", "Background colour: ") + couleur + (T(" (lisse)", " (plain)") if d.get("lisse") is True else "")
+                        "--lisse" if d.get("lisse") is True else "--motifs",
+                        "--lueur" if d.get("lueur") is True else "--sans-lueur")]
+        titre = T("Couleur du fond : ", "Background colour: ") + couleur + (
+            T(" (lueur)", " (glow)") if d.get("lueur") is True else T(" (lisse)", " (plain)") if d.get("lisse") is True else "")
     elif typ == "fond_retirer":
         cmds = [_python(lancer.chemin_script("theme_fond"), "retirer")]
         titre = T("Fond d'origine remis", "Original background back")
@@ -1832,7 +1840,7 @@ def action(d):
                 # de lui-même
                 _python(script, "appliquer", *(f"{k}={v or 'fm'}" for k, v in vals.items()), f"liseret={liseret}",
                         *continuer_arg(d), *touche_arg(d), *ombrage_arg(d), *polygone_arg(d)),
-                _python(fond_s, "appliquer", fond_c, *([info] if info else []), *plat) if fond_c
+                _python(fond_s, "appliquer", fond_c, *([info] if info else []), *plat, *lueur_arg(d)) if fond_c
                 else _python(fond_s, "retirer")]
         # 2026-11-19 (le joueur : « branche tous les thèmes sans ce réglage activé ») : un thème = plus de couleur du
         # club derrière l'en-tête (option entete_couleur_club « non ») ; « FM d'origine » (pas de fond) = remise

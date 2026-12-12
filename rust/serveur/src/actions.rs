@@ -216,7 +216,13 @@ impl Serveur {
             }
             "fond" => {
                 let c = d["couleur"].as_str().unwrap_or("").trim();
-                let lisse = if d["lisse"] == json!(true) { self.tr_app(" (lisse)", " (plain)") } else { String::new() };
+                let lisse = if d["lueur"] == json!(true) {
+                    self.tr_app(" (lueur)", " (glow)")
+                } else if d["lisse"] == json!(true) {
+                    self.tr_app(" (lisse)", " (plain)")
+                } else {
+                    String::new()
+                };
                 format!("{}{c}{lisse}", self.tr_app("Couleur du fond : ", "Background colour: "))
             }
             "fond_retirer" => self.tr_app("Fond d'origine remis", "Original background back"),
@@ -280,8 +286,10 @@ impl Serveur {
         let couleur = d["couleur"].as_str().unwrap_or("").trim();
         if !couleur.is_empty() {
             let mut f = json!({"couleur": couleur, "infobulle": d["infobulle"].as_str().unwrap_or("").trim()});
-            if let Some(b) = d["lisse"].as_bool() {
-                f["lisse"] = json!(b);
+            for k in ["lisse", "lueur"] {
+                if let Some(b) = d[k].as_bool() {
+                    f[k] = json!(b);
+                }
             }
             s.ligne(format!("=== {} ===", self.tr("Couleur du fond", "Background colour")));
             let (_, rep) = self.action_fond(&f, None);

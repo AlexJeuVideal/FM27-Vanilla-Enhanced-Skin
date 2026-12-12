@@ -575,7 +575,9 @@ fn fonction_fond(source: &Atelier) -> Result<Option<Value>> {
             continue;
         }
         let mut args = args_de(f)?;
-        if args.len() == 2 && args[0].1.ends_with(b"Club.PrimaryColor") && args[1].1 == [1] {
+        // FM 27.2 : plus de …Club.PrimaryColor dans FeedbackMatchBlock (…TeamKit.TextBackgroundColour) ; même fonction
+        // (chemin, vrai), le chemin est remplacé de toute façon
+        if args.len() == 2 && args[0].0.ends_with(b"BindingPath]") && args[0].1.first() == Some(&1) && args[1].1 == [1] {
             let mut f = f.clone();
             args[0].1 = chemin(CHEMIN_FOND);
             poser_args(&mut f, &args);

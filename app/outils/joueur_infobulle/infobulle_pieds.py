@@ -6,6 +6,9 @@
 - gardiens : le "Meilleur pied" reste dans Infos ; les caractéristiques sont retirées
   (le trait de séparation entre meilleur pied et caractéristiques est retiré pour ne pas laisser de double trait).
 ⚠ À appliquer AVANT style_mediatique.py (fiche) : le bloc des pieds est recopié du tableau d'attributs d'origine.
+v23 (2026-12-12, ESSAI, réglage stats90_actif()) : 3 choix Attr. / Poly. / /90 (ButtonGroup à la place de la case du
+polygone, variable de session Int sur « Content » devenu BindingSetter) ; /90 = liste Stats /90 de Moneyball (3
+colonnes), pastilles à l'échelle du poste de base. Réglage coupé (ou mode Moneyball) = v22 telle quelle.
 
 Usage (jeu fermé) : infobulle_pieds.py appliquer [--dry-run] | retirer | etat | si-actif
 """
@@ -89,6 +92,46 @@ ESSAI_TEXTE_AU_LIEU_DU_POLYGONE = False# essai : texte « Infos » à la place d
 REGLAGE_POLYGONE = "game.gamecurrentmanager.keephistoryafterretirement"
 REGLAGES_POLYGONE_ANCIENS = ("settings.MatchEnablePlaybackModeChangeOutput",)   # retirés au nettoyage
 VARIABLE_POLYGONE_V1 =",{polygonselected}{Bool|0|(Session&#44;Implicit&#44;{}&#44;{uipicker-infobulle-polygone})}"
+
+# v23 (le joueur, 2026-12-12) : 3 choix distincts dans la bulle, un seul actif : Attributs / Polygone / Stats /90.
+# Un booléen ne suffit pas -> variable Int de SESSION (format de FM, gardée d'une bulle à l'autre, remise à 0 =
+# Attributs au lancement de FM) posée sur « Content » (ancêtre commun du bouton et de la zone) transformé en
+# BindingSetter (pas d'enveloppe : un contenu étiré dans un BindingSetter se tasse). Bouton = ButtonGroup (comme le
+# sélecteur de postes de mb_bulle, vu marcher dans la bulle) ; zone = BindableSwitchElement sur la variable (enfant 0
+# attributs, 1 polygone v22, 2 liste Stats /90). Réglage coupé ou mode Moneyball : v22 telle quelle (case, booléen).
+OPTION_STATS90 = "infobulle_stats90"          # sous-option (options.OPTIONS, script infobulle_pieds) : « avec » = 3 choix
+MARKER_STATS90 = os.path.join(backup.BACKUP_DIR, "infobulle_stats90.actif")   # sinon : fonction facultative (marqueur)
+MARKER_MONEYBALL = os.path.join(backup.BACKUP_DIR, "moneyball.actif")          # mode Moneyball : passe par-dessus
+VERSION_TROIS_CHOIX = "uipicker-infobulle-polygone-v23"
+VAR_CHOIX = "uipickerbullechoix"              # 0 Attributs, 1 Polygone, 2 Stats /90
+CLASSE_VARS_CHOIX = "uipicker-infobulle-choix-vars"   # repère de « Content » devenu BindingSetter (rendu au retrait)
+NOM_CHOIX = "UIPickerChoixInfobulle"
+NOM_STATS90 = "UIPickerStats90Infobulle"
+LIBELLES_CHOIX = ("Attr.", "Poly.", "/90")    # FR seul (essai) ; courts : place de l'ancienne case
+HAUT_BOUTON_CHOIX = 20
+PADDING_BOUTON_CHOIX = 5
+VAR_BS = "uipickerbs"                         # préfixe des variables du poste de base (chaîne DEPARTS de mb_fiche)
+HAUT_LIGNE_S90 = 19                           # px : 12 lignes (Défense) + titre dans ~290 px de la bulle
+LARGEUR_VALEUR_S90 = 40
+GARDIEN_A_LA_PLACE_D_ATTAQUE = True           # 1re colonne : Attaque (joueurs de champ) / Gardien (gardiens) : tient
+                                              # en hauteur (Attaque + Gardien = 13 lignes + 2 titres : trop haut)
+
+
+def stats90_actif():
+    """choix Stats /90 de la bulle : sous-option OPTION_STATS90 = « avec » si elle existe, sinon marqueur
+    MARKER_STATS90 (ou UIPICKER_OPTION_infobulle_stats90 pour un essai) ; toujours coupé en mode Moneyball"""
+    if os.path.exists(MARKER_MONEYBALL):
+        return False
+    try:
+        import options
+        if OPTION_STATS90 in options.OPTIONS:
+            return options.get(OPTION_STATS90) == "avec"
+    except ImportError:
+        pass
+    v = os.environ.get("UIPICKER_OPTION_" + OPTION_STATS90)
+    if v:
+        return v == "avec"
+    return os.path.exists(MARKER_STATS90)
 
 
 # ---------- 2. infobulle : meilleur pied / caractéristiques ----------
@@ -201,12 +244,22 @@ def tooltip_foot(t):
     return msgs
 
 # ---------- 3. infobulle : bouton polygone (à la place des attributs) ----------
-def tooltip_polygon(t):
+def tooltip_polygon(t, trois=False):
     """bouton du polygone de la fiche (case + icône + infobulle) en haut à droite d'Infos ; coché, le polygone de FM
     prend la place des attributs. État = réglage global REGLAGE_POLYGONE (gardé d'une infobulle à l'autre ; le clic
-    ferme l'infobulle, le changement se voit au survol suivant). Éléments recopiés de la fiche d'origine."""
-    if any(VERSION_POLYGONE in (t.elem(r).get("m_Classes") or []) for r in named(t, NOM_POLYGONE_INFOBULLE)):
+    ferme l'infobulle, le changement se voit au survol suivant). Éléments recopiés de la fiche d'origine.
+    trois (v23) : 3 choix Attr. / Poly. / /90 au lieu de la case (trois_choix)"""
+    version = VERSION_TROIS_CHOIX if trois else VERSION_POLYGONE
+    if any(version in (t.elem(r).get("m_Classes") or []) for r in named(t, NOM_POLYGONE_INFOBULLE)):
         return []
+    if trois:   # v23 : vérifié avant de défaire la version en place (sinon v22 retirée sans rien à la place)
+        o = ouvrir(FICHE, depart_original=True)
+        s = o and o[3]
+        sws = s and next((r for r in s.walk() if typ(s, r) == "SI.Bindable.BindableSwitchElement"
+                          and s.binding(r) == "polygonselected"), None)
+        if not sws or len(s.children(sws)) != 2 or not any(typ(s, r) == "FM.UI.FMSpiderChart"
+                                                            for r in s.walk(s.children(sws)[1])):
+            return ["infobulle : polygone de la fiche introuvable (le jeu a changé ?), 3 choix ignorés"]
     tooltip_sans_polygon(t)   # version précédente : refaite
     o = ouvrir(FICHE, depart_original=True)
     src = o and o[3]
@@ -216,11 +269,15 @@ def tooltip_polygon(t):
                          and (src.sd(r).get("SelectionBinding") or {}).get("m_path") == "polygonselected"), None)
     attrs = next((r for r in t.walk() if t.binding(r) == "player.IsGoalkeeper"
                   and typ(t, r) == "SI.Bindable.BindableSwitchElement"), None)
-    infos = next((k for k in t.children(t.parent[attrs]) if t.name(k) == "Frame"), None) if attrs else None
+    # v23 : « RightBlock » depuis FM 27.2 (avant : « Frame »)
+    infos = next((k for k in t.children(t.parent[attrs]) if t.name(k) in ("Frame", "RightBlock")), None) \
+        if attrs else None
     tete = infos and next((r for r in t.walk(infos)
                            if "justify-content-space-between" in (t.elem(r).get("m_Classes") or [])), None)
     if None in (sw_src, case, attrs, tete) or len(src.children(sw_src)) != 2:
         return ["infobulle : aiguillage / bouton du polygone ou en-tête Infos introuvable (le jeu a changé ?), ignoré"]
+    if trois:
+        return trois_choix(t, src, sw_src, case, attrs, tete)
 
     # attributs et polygone tous les deux construits à l'ouverture, un seul affiché (SIVisible sur le réglage global
     # REGLAGE_POLYGONE, comme les lignes gardien / joueur de champ de l'infobulle). v4 / v5 : aiguillage de FM
@@ -244,19 +301,7 @@ def tooltip_polygon(t):
     for x in (boite, col):   # construits dès l'ouverture, même cachés (pas après coup, sous la souris)
         if "AlwaysInstantiate" in t.sd(x):
             t.sd(x)["AlwaysInstantiate"] = 1
-    # colonne du polygone : mise en page de la fiche (flex-grow, contenu centré) sans sa marge droite. v5-v11 : taille
-    # fixe 440 x 230 + overflow hidden (contre le clignotement, dû en fait au réglage illisible) → textes mordus, polygone
-    # en haut (le joueur, 2026-11-12 : « bien centré, tous les textes comme il faut »)
-    t.elem(col)["m_Classes"] = [c for c in t.elem(col).get("m_Classes") or [] if c != "margin-right-global-gap-large"]
-    # v16 (le joueur : textes trop proches) : polygone un peu plus petit (rayon en % de sa boîte, FM 34,8)
-    for r in [r for r in t.walk(col) if typ(t, r) == "FM.UI.FMSpiderChart"]:
-        t.sd(r)["SpiderChartRadiusPercentage"] = float(RAYON_POLYGONE_INFOBULLE)
-    if ESSAI_TEXTE_AU_LIEU_DU_POLYGONE:   # essai : la bascule seule, sans le polygone (v2 en jeu : il plantait)
-        for k in list(t.children(col)):
-            t.remove(k)
-        titre = next(r for r in t.walk(tete) if typ(t, r) == "SI.Bindable.SIText")
-        t.clone(titre, col)
-    msgs = colonne_gauche(t, col, vis, src)
+    msgs = polygone_colonne(t, col, src, tete, vis)
     if isinstance(msgs, str):
         return [msgs]
     # bouton en haut à droite d'Infos (ligne du titre, déjà « space-between »)
@@ -272,6 +317,283 @@ def tooltip_polygon(t):
         if u.get("alias") in used and not any(v.get("alias") == u["alias"] for v in t.tt["m_Usings"]):
             t.tt["m_Usings"].append(dict(u))
     return ["bouton du polygone en haut à droite d'Infos : polygone à la place des attributs"] + msgs
+
+
+def polygone_colonne(t, col, src, tete, vis):
+    """colonne du polygone recopiée de la fiche (col) : mise en page de la bulle (v5-v22) ; messages ou erreur (str)"""
+    # colonne du polygone : mise en page de la fiche (flex-grow, contenu centré) sans sa marge droite. v5-v11 : taille
+    # fixe 440 x 230 + overflow hidden (contre le clignotement, dû en fait au réglage illisible) → textes mordus, polygone
+    # en haut (le joueur, 2026-11-12 : « bien centré, tous les textes comme il faut »)
+    t.elem(col)["m_Classes"] = [c for c in t.elem(col).get("m_Classes") or [] if c != "margin-right-global-gap-large"]
+    # v16 (le joueur : textes trop proches) : polygone un peu plus petit (rayon en % de sa boîte, FM 34,8)
+    for r in [r for r in t.walk(col) if typ(t, r) == "FM.UI.FMSpiderChart"]:
+        t.sd(r)["SpiderChartRadiusPercentage"] = float(RAYON_POLYGONE_INFOBULLE)
+    if ESSAI_TEXTE_AU_LIEU_DU_POLYGONE:   # essai : la bascule seule, sans le polygone (v2 en jeu : il plantait)
+        for k in list(t.children(col)):
+            t.remove(k)
+        titre = next(r for r in t.walk(tete) if typ(t, r) == "SI.Bindable.SIText")
+        t.clone(titre, col)
+    return colonne_gauche(t, col, vis, src)
+
+
+# ---------- 3 bis. v23 : 3 choix Attributs / Polygone / Stats /90 ----------
+class _Regles:
+    """règles intégrées partagées (mêmes propriétés = même règle : la liste a ~3000 éléments)"""
+
+    def __init__(self, m, st):
+        self.m, self.st, self.vu = m, st, {}
+
+    def __call__(self, t, r, css):
+        cle = repr(css)
+        if cle not in self.vu:
+            self.m.regle(self.st, t, r, css)
+            self.vu[cle] = t.elem(r)["m_RuleIndex"]
+        t.elem(r)["m_RuleIndex"] = self.vu[cle]
+
+
+def transplanter(t, cible, donneur, nom):
+    """cible (gardée à sa place, avec ses enfants, classes et règle) prend le type et les données sérialisées de
+    donneur (élément sans enfants, retiré ensuite) ; comme Tree.to_visible"""
+    e, d = t.elem(cible), t.elem(donneur)
+    ancien = e["m_SerializedData"]["rid"]
+    neuf = d["m_SerializedData"]["rid"]
+    e["m_FullTypeName"] = d["m_FullTypeName"]
+    e["m_SerializedData"] = {"rid": neuf}
+    t.refs[neuf]["data"]["uxmlAssetId"] = e["m_Id"]
+    t.refs[neuf]["data"]["name"] = nom
+    p = t.parent.pop(donneur)
+    t.elem(p)["m_Children"] = [k for k in t.elem(p)["m_Children"] if k["rid"] != donneur]
+    parti = (t.closure(donneur) - t.closure(neuf)) | t.closure(ancien)
+    t.tt["references"]["RefIds"] = [r for r in t.tt["references"]["RefIds"] if r and r["rid"] not in parti]
+    for g in parti:
+        t.refs.pop(g, None)
+
+
+def ints(noms_valeurs):
+    return [{"m_name": n, "m_scopeValue": {"m_serializedData": f"Int|{v}|"}} for n, v in noms_valeurs]
+
+
+def trois_choix(t, src, sw_src, case, attrs, tete):
+    """v23 : ButtonGroup Attr. / Poly. / /90 à la place de la case ; zone = aiguillage sur VAR_CHOIX (variable de
+    session posée sur « Content », devenu BindingSetter) : attributs | polygone v22 | liste Stats /90"""
+    import mb_fiche as m   # briques de Moneyball (importées, jamais modifiées)
+    srcs, manque = m.sources()
+    vis = next((r for r in t.walk() if t.name(r) == "PersonalityVisibleForActualPlayer"), None)
+    contenu = t.parent[attrs]
+    if manque or vis is None:
+        return ["infobulle : modèles de FM introuvables pour les 3 choix (" + ", ".join(manque or ["affichage"])
+                + "), ignoré"]
+    st = t.styles
+    regle = _Regles(m, st)
+
+    # variable du choix sur « Content » (ancêtre commun du bouton d'Infos et de la zone des attributs)
+    donneur = m.copie(t, srcs["regleur"], contenu)
+    sv = t.sd(donneur)
+    sv["ValueVariables"] = [{"m_name": VAR_CHOIX, "m_scopeValue": {
+        "m_serializedData": f"Int|0|(Session,Implicit,{{{VAR_CHOIX}}},{{{VAR_CHOIX}}})"}}]
+    sv["ValueVariables_UxmlAttributeFlags"] = 1
+    sv["BindFunction"] = []
+    sv["BindFunction_UxmlAttributeFlags"] = 1
+    transplanter(t, contenu, donneur, t.name(contenu))
+    t.elem(contenu)["m_Classes"] = list(t.elem(contenu).get("m_Classes") or []) + [CLASSE_VARS_CHOIX]
+
+    # zone : aiguillage sur le choix, à la place des attributs (même conteneur nommé que la v22 : mb_bulle le masque)
+    sw = plain(t, contenu, t.children(contenu).index(attrs),
+               list(t.elem(attrs).get("m_Classes") or []) + [VERSION_TROIS_CHOIX], NOM_POLYGONE_INFOBULLE)
+    t.elem(sw)["m_RuleIndex"] = -1
+    aig = m.copie(t, srcs["aiguillage"], sw)
+    sd = t.sd(aig)
+    sd["Binding"] = copy.deepcopy(sd["Binding"])
+    sd["Binding"]["m_kind"] = 1
+    sd["Binding"]["m_direct"]["Path"]["m_path"] = VAR_CHOIX
+    if "AlwaysInstantiate" in sd:
+        sd["AlwaysInstantiate"] = 0
+    t.elem(aig)["m_Classes"] = ["flex-grow-class", "height-100-percent"]
+    boite = plain(t, aig, None, ["flex-grow-class", "height-100-percent"])          # 0 : attributs
+    t.elem(boite)["m_RuleIndex"] = -1
+    move(t, attrs, boite)
+    col = t.clone(src.children(sw_src)[1], aig, None, src=src)                       # 1 : polygone (v22)
+    t.styles.copy_from(src.styles, t, col)
+    msgs = polygone_colonne(t, col, src, tete, vis)
+    if isinstance(msgs, str):
+        return [msgs]
+    zone = plain(t, aig, None, ["flex-grow-class", "height-100-percent"], NOM_STATS90)   # 2 : Stats /90
+    t.elem(zone)["m_RuleIndex"] = -1
+    ancien_sujet = m.SUJET
+    m.SUJET = "player."   # chemin des stats dans la bulle (mb_bulle)
+    try:
+        erreurs = liste_stats90(t, m, srcs, regle, zone, vis)
+    finally:
+        m.SUJET = ancien_sujet
+    m.sans_souris(t, zone)   # décor reconstruit sans souris (piège du clic qui ne marche qu'une fois)
+
+    # bouton : 3 choix à la place de la case, en haut à droite d'Infos
+    bas = plain(t, tete, None, ["row-direction-normal"], NOM_CHOIX)
+    t.elem(bas)["m_RuleIndex"] = -1
+    grp = m.copie(t, srcs["groupe"], bas)
+    for k in ("SelectionBinding", "CurrentSelectedIdBinding"):
+        t.sd(grp)[k] = {"m_path": VAR_CHOIX}
+        t.sd(grp)[k + "_UxmlAttributeFlags"] = 1
+    regle(t, grp, {"flex-direction": "row", "flex-shrink": 0})
+    for libelle in LIBELLES_CHOIX:
+        b = m.copie(t, srcs["bouton"], grp, avec_enfants=True, garder_classes=True)
+        t.sd(b)["Events"] = {"m_bytes": []}
+        t.sd(b)["name"] = ""
+        for c in list(t.children(b)):
+            t.remove(c)
+        m.texte_fixe(t, srcs["nombre"], b, libelle, ["body-xs-regular", "global-text-primary"])
+        regle(t, b, {"margin-left": 2, "padding-left": PADDING_BOUTON_CHOIX, "padding-right": PADDING_BOUTON_CHOIX,
+                     "height": HAUT_BOUTON_CHOIX, "justify-content": "center", "align-items": "center"})
+    m.sans_souris(t, bas)   # tout sauf le ButtonGroup ignore la souris ; boutons focusable 0
+    used = {src.elem(x).get("m_TemplateAlias") for x in src.walk(sw_src)} - {None, ""}
+    for u in src.tt.get("m_Usings") or []:
+        if u.get("alias") in used and not any(v.get("alias") == u["alias"] for v in t.tt["m_Usings"]):
+            t.tt["m_Usings"].append(dict(u))
+    out = ["3 choix Attr. / Poly. / /90 en haut à droite d'Infos (variable de session " + VAR_CHOIX + ")"] + msgs
+    out.append("liste Stats /90 (3 colonnes, pastilles à l'échelle du poste de base)")
+    if erreurs:
+        out.append(f"Stats /90 : {erreurs} valeur(s) sans chemin remplacé")
+    return out
+
+
+def chaine_poste(t, m, vars_):
+    """variable VAR_BS + "poste" = n° de POSTES du poste de base (player.BestSinglePositionMask), réglée à l'ouverture
+    par la chaîne DEPARTS de mb_fiche (d0 -> d1 -> … -> poste ; ne LIT jamais la variable du poste)"""
+    sv = t.sd(vars_)
+    poste, zero = VAR_BS + "poste", VAR_BS + "zero"
+    sv["ValueVariables"] = ints([(poste, 0), (zero, 0)] + [(f"{VAR_BS}d{i}", 0) for i in range(len(m.DEPARTS) - 1)])
+    for masque, bouton in m.DEPARTS:
+        sv["ValueVariables"] += ints([(f"{VAR_BS}m{masque}", masque), (f"{VAR_BS}b{bouton}", bouton)])
+    sv["ValueVariables_UxmlAttributeFlags"] = 1
+    modele_fn = next(f for f in sv["BindFunction"] if f["m_target"]["m_guid"] == m.FN_REGLER_SI)
+    fns = []
+    for i, (masque, bouton) in enumerate(m.DEPARTS):
+        sinon = zero if i == 0 else f"{VAR_BS}d{i - 1}"
+        dest = poste if i == len(m.DEPARTS) - 1 else f"{VAR_BS}d{i}"
+        fn = copy.deepcopy(modele_fn)
+        args = m.decode_args(fn["m_inputs"]["m_variable"]["m_argumentBytes"])
+        chemins_ = iter([f"{VAR_BS}b{bouton}", sinon, dest, "player.BestSinglePositionMask", f"{VAR_BS}m{masque}"])
+        for a in args:
+            if a[0].startswith(b"SI.VisualScripting.GenericVisualArg`1[SI.Bindable.BindingPath]"):
+                a[1] = m._chemin(next(chemins_))
+            elif a[0].endswith(b"ComparisonOperator]"):
+                a[1] = m.struct.pack("<i", 2)
+            elif a[0] == b"SI.VisualScripting.BooleanVisualArg":
+                a[1] = b"\x00"
+        fn["m_inputs"]["m_variable"]["m_argumentBytes"] = m.encode_args(args)
+        fns.append(fn)
+    sv["BindFunction"] = fns
+    sv["BindFunction_UxmlAttributeFlags"] = 1
+    return poste
+
+
+def liste_stats90(t, m, srcs, regle, zone, vis):
+    """liste Stats /90 de mb_fiche (COLONNES_LISTE : titre + lignes libellé | 5 pastilles | valeur), SANS pizza ni
+    sélecteur ; pastilles à l'échelle du poste de base (un jeu de pastilles allumées par poste de POSTES, sous un
+    aiguillage sur le poste ; libellés, valeurs et pastilles éteintes communs). Renvoie le nb de valeurs sans chemin"""
+    vars_ = m.copie(t, srcs["regleur"], zone)
+    poste = chaine_poste(t, m, vars_)
+    regle(t, vars_, {"flex-grow": 1, "flex-direction": "row", "justify-content": "space-around",
+                     "align-items": "flex-start", "padding-top": 6, "padding-left": 4, "padding-right": 4,
+                     "overflow": "hidden"})
+    erreurs = 0
+    for groupes in m.COLONNES_LISTE:
+        colonne = plain(t, vars_, None, [])
+        regle(t, colonne, {"flex-direction": "column", "flex-grow": 1, "flex-shrink": 1, "min-width": 0,
+                           "margin-left": 6, "margin-right": 6})
+        seul = GARDIEN_A_LA_PLACE_D_ATTAQUE and {g for g, _ in groupes} == {"Attaque", "Gardien"}
+        for n_g, (titre, cles) in enumerate(groupes):
+            dans = colonne
+            if seul:   # Attaque : joueurs de champ ; Gardien : gardiens (même place)
+                dans = plain(t, colonne, None, ["column-direction-normal", "align-self-stretch"])
+                t.elem(dans)["m_RuleIndex"] = -1
+                t.to_visible(dans, vis, "player.IsGoalkeeper", invert=(titre != "Gardien"), name="")
+            erreurs += groupe_stats90(t, m, srcs, regle, dans, titre, cles, n_g > 0 and not seul, poste)
+    return erreurs
+
+
+def groupe_stats90(t, m, srcs, regle, parent, titre, cles, decale, poste):
+    """titre à la couleur du genre, puis 3 colonnes de lignes : libellés | pastilles | valeurs"""
+    H, n = HAUT_LIGNE_S90, len(cles)
+    L = m.LARGEUR_PASTILLES
+    trait = {"border-bottom-width": 1, "border-bottom-color": {"r": 1, "g": 1, "b": 1, "a": 0.06}}
+    r_, g_, b_ = m.GENRES[m.GENRE[cles[0]] if titre != "Possession" else 1][1]
+    tt_ = m.texte_fixe(t, srcs["nombre"], parent, titre.upper(), ["body-sm-strong"])
+    props = [(m.P["margin-bottom"][0], "", [(3, m.px(3))]), (65536, "", [(4, {"r": r_, "g": g_, "b": b_, "a": 1.0})])]
+    if decale:
+        props.append((m.P["margin-top"][0], "", [(3, m.px(10))]))
+    t.elem(tt_)["m_RuleIndex"] = t.styles.add_rule(props)
+    corps = plain(t, parent, None, [])
+    regle(t, corps, {"flex-direction": "row", "height": n * H, "flex-shrink": 0})
+    libs = plain(t, corps, None, [])
+    regle(t, libs, {"flex-direction": "column", "flex-grow": 1, "flex-shrink": 1, "min-width": 0})
+    pts = plain(t, corps, None, [])
+    regle(t, pts, {"flex-direction": "column", "width": L, "height": n * H, "flex-shrink": 0, "margin-left": 6,
+                   "margin-right": 6})
+    vals = plain(t, corps, None, [])
+    regle(t, vals, {"flex-direction": "column", "width": LARGEUR_VALEUR_S90, "flex-shrink": 0})
+
+    def rangee(dans, couleur, a):
+        rg = plain(t, dans, None, [])
+        regle(t, rg, {"flex-direction": "row", "width": L, "height": m.PASTILLE, "flex-shrink": 0})
+        for _ in range(m.NB_PASTILLES):
+            d = plain(t, rg, None, [])
+            regle(t, d, {"width": m.PASTILLE, "height": m.PASTILLE, "margin-right": m.ECART_PASTILLE,
+                         "flex-shrink": 0, "background-color": dict(zip("rgba", (*couleur, a))), **m.rond()})
+
+    erreurs = 0
+    for cle in cles:
+        couleur = m.GENRES[m.GENRE.get(cle, 4)][1]
+        lig = plain(t, libs, None, [])
+        regle(t, lig, {"flex-direction": "row", "align-items": "center", "height": H, "flex-shrink": 0, **trait})
+        lib = m.texte_fixe(t, srcs["nombre"], lig, m.STATS[cle][1].replace("/90", ""),
+                           ["body-xs-regular", "global-text-primary", "content-ellipsis"])
+        regle(t, lib, {"flex-grow": 1, "flex-shrink": 1, "min-width": 0})
+        fond = plain(t, pts, None, [])
+        regle(t, fond, {"flex-direction": "row", "align-items": "center", "height": H, "flex-shrink": 0, **trait})
+        rangee(fond, couleur, 0.16)
+        vr = plain(t, vals, None, [])
+        regle(t, vr, {"flex-direction": "row", "align-items": "center", "justify-content": "flex-end", "height": H,
+                      "flex-shrink": 0, **trait})
+        v, ok = m.valeur_stat(t, srcs, vr, cle)
+        t.elem(v)["m_Classes"] = ["body-sm-strong", "global-text-primary"]
+        erreurs += 0 if ok else 1
+    # pastilles allumées : une colonne par poste de POSTES (aiguillage sur le poste de base), par-dessus les éteintes
+    aig = m.copie(t, srcs["aiguillage"], pts)
+    sd = t.sd(aig)
+    sd["Binding"] = copy.deepcopy(sd["Binding"])
+    sd["Binding"]["m_kind"] = 1
+    sd["Binding"]["m_direct"]["Path"]["m_path"] = poste
+    if "AlwaysInstantiate" in sd:
+        sd["AlwaysInstantiate"] = 0
+    regle(t, aig, {"position": "absolute", "left": 0, "top": 0, "width": L, "height": n * H})
+    for _, stats_poste in m.POSTES:
+        maxima = dict(stats_poste)
+        cp = plain(t, aig, None, [])
+        regle(t, cp, {"flex-direction": "column", "width": L, "height": n * H})
+        for cle in cles:
+            rg = plain(t, cp, None, [])
+            regle(t, rg, {"flex-direction": "row", "align-items": "center", "height": H, "flex-shrink": 0})
+            clip = m.copie(t, srcs["echelle"], rg)
+            sdc = t.sd(clip)
+            args = m.args_de(sdc, "BindFunction")
+            for a in args:
+                if a[0].startswith(b"SI.VisualScripting.GenericVisualArg`1[SI.Bindable.BindingPath]"):
+                    a[1] = m._chemin(m.SUJET + m.STATS[cle][0] + m.FIN)
+            singles = [a for a in args if a[0] == b"SI.VisualScripting.SingleVisualArg"]
+            # taille = Min + (Max - Min) x valeur (mb_fiche.pastilles) ; maximum = celui du poste, sinon celui de la liste
+            pente = L / maxima.get(cle, m.MAX_LISTE[cle])
+            mini = float(L) if cle in m.MOINS_MIEUX else 0.0
+            singles[0][1] = m.struct.pack("<f", mini)
+            singles[1][1] = m.struct.pack("<f", mini - pente if cle in m.MOINS_MIEUX else pente)
+            for a in args:
+                if a[0] == b"SI.VisualScripting.BooleanVisualArg":
+                    a[1] = b"\x00"
+            m.poser_args(sdc, "BindFunction", args)
+            regle(t, clip, {"width": 0, "height": 0, "min-width": 0, "min-height": 0, "flex-shrink": 0,
+                            "overflow": "hidden", "flex-direction": "column", "justify-content": "center"})
+            rangee(clip, m.GENRES[m.GENRE.get(cle, 4)][1], 1.0)
+    return erreurs
 
 
 def guid_present(guid):
@@ -419,6 +741,14 @@ def tooltip_sans_polygon(t):
                 if p["name"] == "value-vars" and v in p["value"]:
                     p["value"] = p["value"].replace(v, "")
                     fait = True
+    # v23 : 3 choix (bouton) retirés, « Content » redevenu un VisualElement
+    for r in named(t, NOM_CHOIX):
+        t.remove(r)
+        fait = True
+    for r in [r for r in t.walk() if CLASSE_VARS_CHOIX in (t.elem(r).get("m_Classes") or [])]:
+        transplanter(t, r, plain(t, t.parent[r], None, []), t.name(r))
+        t.elem(r)["m_Classes"] = [c for c in t.elem(r)["m_Classes"] if c != CLASSE_VARS_CHOIX]
+        fait = True
     var = next((r for r in t.walk() if typ(t, r) == "SI.Bindable.BindingVariablesComponent"), None)
     comp = t.parent.get(var) if var is not None else None
     remap = next((k for k in t.children(comp) if typ(t, k) == "SI.Bindable.BindingRemapperComponent"), None) \
@@ -454,6 +784,7 @@ def ligne_puce(t):
 # ---------- commandes ----------
 def cmd_appliquer():
     title = sm_fiche.find_title_binding() if STYLE_MEDIATIQUE else None
+    trois = stats90_actif()   # v23 : 3 choix (sinon case du polygone v22)
 
     def travail(model, t):
         if model == LIGNE:
@@ -463,7 +794,8 @@ def cmd_appliquer():
             msgs += sm_fiche.add_media(t, title)
         if sm_fiche.REPUTATION_EN_BAS:
             msgs += sm_fiche.reputation_last(t)
-        return msgs + tooltip_foot(t) + (tooltip_polygon(t) if INFOBULLE_BOUTON_POLYGONE else tooltip_sans_polygon(t))
+        return msgs + tooltip_foot(t) + (tooltip_polygon(t, trois) if INFOBULLE_BOUTON_POLYGONE
+                                         else tooltip_sans_polygon(t))
     sm_fiche.appliquer_modeles([INFOBULLE] + ([LIGNE] if INFOBULLE_BOUTON_POLYGONE else []), travail, MARKER)
 
 
@@ -476,7 +808,8 @@ def cmd_etat():
         bits = ["style médiatique : " + ("oui" if has_media(t) else "non"),
                 "sous Physique : " + ("pied gauche + pied droit" if named(t, NOM_DEUX_PIEDS)
                                       else "meilleur pied" if named(t, NOM_PIED_PHYSIQUE) else "rien"),
-                "gardiens sans caractéristiques : " + ("oui" if named(t, NOM_CHAMP_SEUL) else "non")]
+                "gardiens sans caractéristiques : " + ("oui" if named(t, NOM_CHAMP_SEUL) else "non"),
+                "bouton : " + ("3 choix Attr. / Poly. / /90" if named(t, NOM_CHOIX) else "polygone")]
         print(f"{INFOBULLE} : " + ", ".join(bits))
     print("réapplication automatique après mise à jour (menu, choix 1) :", "oui" if os.path.exists(MARKER) else "non")
 

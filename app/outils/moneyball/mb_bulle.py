@@ -27,6 +27,9 @@ pickingMode 1 (Ignore) : plus rien ne recouvre la zone de clic des boutons.
 v9 (2026-12-10) : pieds (crans de couleur) de tous les joueurs dans Infos, juste au-dessus des caractéristiques
 (copie du bloc gardien d'infobulle_pieds, original masqué).
 v8 (2026-12-10) : v7 VU : sélecteur OK ! Départ sur le poste de base pour tous les postes (DEPARTS de la fiche).
+v15 (2026-12-12, retour testeur) : bouton Pizza / Stats /90 de la fiche (pizza_postes liste=True, même variable de
+session uipickermbvue) ; bouton calé en bas à droite hors mise en page (rien ne bouge), lignes de la liste 22 px.
+v16 (2026-12-12) : bouton sur « Gardien » -> légende des genres + bouton sur une rangée centrée en bas (en flux).
 Menu Outils FM.bat (jeu fermé) : 124. Usage : essai_moneyball_bulle.py appliquer [--dry-run] | retirer [--dry-run]
 """
 import copy
@@ -44,7 +47,7 @@ from arbre import Styles  # noqa: E402
 from elements import typ, plain  # noqa: E402
 
 MODELE = "PlayerAttributesTooltipBlock"
-VERSION = 14
+VERSION = 19   # v19 : curseur de FM sur les boutons (mb_fiche v40) ; v18 : bouton Pizza / Stats en icônes (mb_fiche v39) ; v17 : libellés coupés de la liste = texte entier au survol (mb_fiche v38)
 NOM = "UIPickerMoneyballBulle"
 CLASSE_INFOS = "uipicker-mb-infos-aere"   # v13 : marge sous chaque ligne de la colonne Infos
 NOM_TRAIT = "UIPickerMoneyballTraitPiedsBulle"   # v13 : trait entre pieds et caractéristiques
@@ -69,6 +72,10 @@ HAUTEUR_MINI = 0                             # px du bloc contenu (attributs d'o
 GEO["LARGEUR_GRAPHE"] = int(2 * (GEO["RX_LIBELLE"] + GEO["LARGEUR_LIB"] / 2)) + 8
 GEO["HAUTEUR_GRAPHE"] = int(2 * (GEO["RY_LIBELLE"] + GEO["HAUTEUR_LIB"] / 2)) + 8
 SUJET = "player."
+# v15 : liste Stats /90 (vue_liste de la fiche) : lignes un peu plus basses (colonne Attaque + Gardien = 13 lignes,
+# doit tenir dans la hauteur de la pizza) ; bouton Pizza / Stats compact
+HAUT_LIGNE_LISTE = 22
+PADDING_BOUTON_VUE = 6
 
 
 def vars_racine(t):
@@ -141,7 +148,10 @@ def construire(t, st):
     m.regle(st, t, racine, {"flex-grow": 1, "flex-direction": "column"})
     if HAUTEUR_MINI and CLASSE_HAUTE not in (t.elem(contenu).get("m_Classes") or []):
         t.elem(contenu)["m_Classes"] = (t.elem(contenu).get("m_Classes") or []) + [CLASSE_HAUTE]
-    erreurs = m.pizza_postes(t, st, src, racine, depart=DEPART_AUTO)
+    m.HAUT_LIGNE_LISTE = HAUT_LIGNE_LISTE
+    # v15 (retour testeur) : bouton Pizza / Stats /90 + liste, comme la fiche (même variable de session VAR_VUE)
+    erreurs = m.pizza_postes(t, st, src, racine, depart=DEPART_AUTO, liste=True)
+    vue_ok = bouton_vue_compact(t, st, racine)
     # v6 : boutons sans focus (comme les cases des bulles de FM) : le focus du 1er clic coupait la souris de la bulle
     for r in t.walk(racine):
         if typ(t, r).endswith("SIButton"):
@@ -160,13 +170,42 @@ def construire(t, st):
         for r in t.children(droite):
             if "divider" not in (t.elem(r).get("m_TemplateAlias") or ""):
                 t.elem(r)["m_Classes"] = (t.elem(r).get("m_Classes") or []) + [CLASSE_INFOS]
-    msg = [f"pizza Moneyball v{VERSION} ({len(m.POSTES)} postes, sélecteur en haut) à la place des attributs, case "
-           f"du polygone masquée"]
+    msg = [f"pizza Moneyball v{VERSION} ({len(m.POSTES)} postes, sélecteur en haut, bouton Pizza / Stats /90) à la "
+           f"place des attributs, case du polygone masquée"]
     msg.append("pieds dans Infos au-dessus des caractéristiques" if pieds_ok
                else "pieds : bloc des gardiens d'infobulle_pieds introuvable (laissés tels quels)")
+    if not vue_ok:
+        msg.append("bouton Pizza / Stats introuvable (laissé sous la pizza)")
     if erreurs:
         msg.append(f"{erreurs} valeur(s) sans chemin remplacé")
     return msg
+
+
+def bouton_vue_compact(t, st, racine):
+    """v15 : bouton calé en bas à droite hors mise en page. v16 (le joueur : il coupait « Gardien ») : la légende des
+    genres sort de la vue Pizza et rejoint le bouton sur UNE rangée centrée en bas, en flux (rien ne recouvre rien ;
+    hors de l'aiguillage : visible aussi en vue Stats, où les pastilles ont la couleur du genre ; pas reconstruite au
+    clic). Pas de rangée de grille en plus (bulle déjà à 10 rangées)"""
+    from elements import move
+    bas = next((r for r in t.walk(racine) if t.name(r) == m.NOM_BOUTON_VUE), None)
+    if bas is None:
+        return False
+    lib = next((r for r in t.walk(racine) if t.sd(r).get("text") == m.GENRES[0][0]), None)
+    genres = t.parent[t.parent[lib]] if lib is not None else None
+    if genres is not None and len(t.children(genres)) == len(m.GENRES):
+        move(t, genres, bas, 0)
+        m.regle(st, t, genres, {"flex-direction": "row", "align-items": "center", "flex-shrink": 0,
+                                "margin-right": 10})
+        for item in t.children(genres):
+            m.regle(st, t, item, {"flex-direction": "row", "align-items": "center", "margin-left": 4,
+                                  "margin-right": 4})
+    m.regle(st, t, bas, {"flex-direction": "row", "justify-content": "center", "align-items": "center",
+                         "flex-shrink": 0, "margin-top": 2, "margin-bottom": 4})
+    for r in t.walk(bas):
+        if typ(t, r).endswith("SIButton"):
+            m.regle(st, t, r, {"margin-right": 3, "padding-left": PADDING_BOUTON_VUE,
+                               "padding-right": PADDING_BOUTON_VUE})
+    return True
 
 
 def pieds_dans_infos(t):

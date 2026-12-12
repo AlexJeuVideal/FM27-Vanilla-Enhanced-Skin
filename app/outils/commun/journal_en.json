@@ -1,4 +1,6 @@
 {
+"fond lueur : image du club = lueur grise (FM la met à la couleur du club), fond fixe et {} fonds sous licence = lueur à la couleur choisie": "glow background: club image = grey glow (FM paints it in the club's colour), fixed background and {} licensed backgrounds = glow in the chosen colour",
+"image du club recolorée (ton club)": "club image recoloured (your club)",
 "ombrage : {} pas compris (0 à 100, en %, ou fm)": "shading: {} not understood (0 to 100, in %, or fm)",
 "ombrage derrière les fenêtres (Traitement) : {}": "shading behind windows (Processing): {}",
 "ombrage derrière les fenêtres (Traitement), en %": "shading behind windows (Processing), in %",

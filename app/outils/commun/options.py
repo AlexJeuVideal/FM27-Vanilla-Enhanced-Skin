@@ -265,6 +265,20 @@ OPTIONS = {
                  "hover a dot to read it. With no report on the player, Pros / Cons give way to FM's sentence and "
                  "the Scout player button."),
     },
+    # 2026-12-12 (le joueur : « à droite, là où y a les projets, rajoute l'efficacité tactique, la tuile » ; « nouveau
+    # réglage de base, et on l'ajoute aux choix ») : lu par fiche_joueur_plus, Large + fiche_large_tuile = pastilles
+    "fiche_large_bas": {
+        "titre": ("Fiche joueur, affichage Large seulement : sous le polygone à droite d'Infos",
+                  "Player profile, Large display only: under the polygon right of Info"),
+        "valeurs": [("efficacite", ("Efficacité tactique (tuile de FM + les 4 notes du joueur)",
+                                    "Tactical effectiveness (FM tile + the player's 4 ratings)")),
+                    ("projets", ("Projets (court puis long terme)", "Plans (short then long term)"))],
+        "script": "fiche_joueur_plus",
+        "aide": ("Affichage Large seulement, avec l'en-tête en cartes et « Pour / Contre en pastilles dans l'en-tête, "
+                 "polygone à droite d'Infos » (choix de base). Sinon, rien ne change.",
+                 "Large display only, with the card header and \"Pros / Cons as dots in the header, polygon right "
+                 "of Info\" (default). Otherwise nothing changes."),
+    },
     # 2026-10-31 (le joueur) : lu par club_bandeau_installations (bandeau du club) et club_infobulle_offres (bulle
     # « i » du club) : « sans » = section Installations retirée des deux (ni notes ni étoiles) ; pages Installations
     # du club pas touchées (notes_installations)
@@ -412,9 +426,22 @@ def _choisie(nom):
     return v if v in valeurs else valeurs[0]
 
 
+def moneyball_actif():
+    """mode Moneyball posé (marqueur) ; UIPICKER_MONEYBALL = 1 / 0 le force (moneyball.py le pose pour les scripts
+    qu'il relance, à blanc compris)"""
+    v = os.environ.get("UIPICKER_MONEYBALL")
+    if v in ("0", "1"):
+        return v == "1"
+    return os.path.exists(os.path.join(backup.BACKUP_DIR, "moneyball.actif"))
+
+
 def fiche_base_active():
     """« Fiche du skin de base » (option fiche_skin_base = oui) et ni vue FM Guru ni fiche Kinito (26.20, qui
-    remplace la fiche du skin) : les options de FICHE_BASE prennent ses valeurs (réglages du joueur gardés)"""
+    remplace la fiche du skin) : les options de FICHE_BASE prennent ses valeurs (réglages du joueur gardés).
+    2026-12-12 (le joueur : « la fiche doit toujours être la même, pas au choix des joueurs ») : toujours en mode
+    Moneyball (un testeur gardait le polygone dans l'en-tête par ses options de fiche)"""
+    if moneyball_actif():
+        return True
     if _choisie("fiche_skin_base") != "oui" or _choisie("fiche_fmguru") == "guru":
         return False
     return not os.path.exists(os.path.join(backup.BACKUP_DIR, "kinito_entete_large.actif"))

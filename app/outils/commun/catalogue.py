@@ -118,6 +118,12 @@ FONCTIONS = {
                             en="Injury history tile: all the player's injuries as a list (date, injury, "
                                "duration)",
                             aide=RESET_DISPOSITIONS),
+    "fiche_stats90": dict(cat="joueur_fiche", facultatif=True,   # 2026-12-12, le joueur (essai)
+                          fr="WIP Fiche joueur : 3 choix Attributs / Pizza / Stats /90 (stats de la saison par 90 "
+                             "minutes à la place des attributs)",
+                          en="WIP Player profile: 3 choices Attributes / Pizza / Stats /90 (season per-90 stats "
+                             "instead of attributes)",
+                          aide=RESET_DISPOSITIONS),
     "couleurs_polygone": dict(cat="joueur_fiche",   # 2026-11-12, le joueur
                               fr="Chiffres du polygone aux couleurs des attributs (réglées dans le jeu)",
                               en="Polygon numbers in the attribute colours (set in game)"),
@@ -599,7 +605,7 @@ OU = {
     "temperament_infos": ("Fiche joueur, survol d'un joueur", "Player profile, hovering a player"), "fiche_joueur_plus": _FICHE,
     "listes_pour_contre": _FICHE, "suspensions_noms_courts": _FICHE, "attributs_tout_cocher": _FICHE,
     "graphes_attributs": _FICHE, "fiche_ordre_tuiles": _FICHE, "tuile_carriere": _FICHE,
-    "tuile_blessures": _FICHE,
+    "tuile_blessures": _FICHE, "fiche_stats90": _FICHE,
     "couleurs_polygone": ("Fiche joueur, survol d'un joueur", "Player profile, hovering a player"),
     "fiche_contexte_equipe": ("Clic sur un de tes joueurs (partout)", "Clicking one of your players (anywhere)"),
     "tuile_forme": _SURVOL,
@@ -739,6 +745,8 @@ ORDRE_SKIN = [
     # v6 : retouche PlayerReport (règle « pas en Large ») sur place : après kinito_cartes_jeunes (révélation des
     # jeunes), qui le refait depuis l'original
     "tuile_blessures",
+    # 2026-12-12 : choix Attributs / Polygone / Stats /90 de la fiche, après tout ce qui écrit PlayerAttributesLargeBlock
+    "fiche_stats90",
     # mode Moneyball : tout en dernier, par-dessus la fiche, l'infobulle, les rapports (et rapport_recrutement_fm24)
     "moneyball",
 ]
@@ -773,7 +781,7 @@ SUIVANTS = {
     # posée par kinito_cartes_jeunes) refait depuis l'original
     "kinito_cartes_jeunes": ["tuile_blessures", "moneyball"],
     # Kinito 26.20 : sa bande est dans PlayerReportHeader, que entete_fiche (entete_tuile) réécrit
-    "entete_fiche": ["kinito_entete_large", "moneyball"],
+    "entete_fiche": ["kinito_entete_large", "fiche_stats90", "moneyball"],
     # Kinito 26.14 / 26.15 (lancés par entrainement_individuel_equipes) et 26.17 : leurs morceaux partent quand ces
     # fonctions repartent de l'original
     "entrainement_individuel_boutons": ["entrainement_individuel_equipes", "moneyball"],
@@ -789,15 +797,18 @@ SUIVANTS = {
     # + temperament_infos : posée seule après lui, la ligne Média tomberait dans notre ligne Personnalité (ressortie)
     # + moneyball (2026-12-10) : ses pizzas sont posées dans les modèles de la fiche, de l'infobulle, des rapports, que
     #   ces fonctions réécrivent
-    "style_mediatique": ["temperament_infos", "fiche_joueur_plus", "fiche_fmguru", "moneyball"],
-    "hors_defaut": ["fiche_fmguru", "moneyball"],
-    "attributs_tout_cocher": ["fiche_fmguru", "moneyball"],
+    # + fiche_stats90 (2026-12-12) : son choix est posé dans PlayerAttributesLargeBlock, que ces fonctions réécrivent
+    "style_mediatique": ["temperament_infos", "fiche_joueur_plus", "fiche_fmguru", "fiche_stats90", "moneyball"],
+    "hors_defaut": ["fiche_fmguru", "fiche_stats90", "moneyball"],
+    "attributs_tout_cocher": ["fiche_fmguru", "fiche_stats90", "moneyball"],
     # Kinito 26.5 réécrit PlayerRecommendationsMainBlock depuis l'original : le rapport façon FM24 est refait dessus
     "kinito_rapports_vues": ["rapport_recrutement_fm24", "moneyball"],
-    "rapport_recrutement_fm24": ["moneyball"], "fiche_joueur_plus": ["moneyball"],
-    "infobulle_pour_contre": ["moneyball"], "listes_pour_contre": ["moneyball"], "couleurs_polygone": ["moneyball"],
-    "graphes_attributs": ["moneyball"], "suspensions_noms_courts": ["moneyball"], "fiche_ordre_tuiles": ["moneyball"],
-    "kinito_entete_large": ["moneyball"], "tuile_blessures": ["moneyball"],
+    "rapport_recrutement_fm24": ["moneyball"], "fiche_joueur_plus": ["fiche_stats90", "moneyball"],
+    "infobulle_pour_contre": ["moneyball"], "listes_pour_contre": ["fiche_stats90", "moneyball"],
+    "couleurs_polygone": ["fiche_stats90", "moneyball"],
+    "graphes_attributs": ["moneyball"], "suspensions_noms_courts": ["fiche_stats90", "moneyball"],
+    "fiche_ordre_tuiles": ["fiche_stats90", "moneyball"],
+    "kinito_entete_large": ["fiche_stats90", "moneyball"], "tuile_blessures": ["moneyball"],
     # menus Insérer colonne recopiés de l'original (ou ui-tableviews remis d'origine au retrait de
     # colonne_personnalite) : la rubrique Séparateur est remise dessus
     # + colonne_temperament : placée après Personnalité ; remise si ui-tableviews / le menu repart de l'original
@@ -854,7 +865,9 @@ AVEC_GURU = ["entete_fiche", "style_mediatique", "hors_defaut", "listes_pour_con
 # sont retirées en l'activant et désactivées tant qu'il est là (raison affichée dans l'app)
 _RAISON_MB = ("Coupée par le mode Moneyball (stats /90 au lieu des attributs) : désactivée tant qu'il est activé.",
               "Turned off by the Moneyball mode (per-90 stats instead of attributes): disabled while it is on.")
-BLOQUES_MONEYBALL = {"temperament_infos": _RAISON_MB, "colonne_temperament": _RAISON_MB}
+BLOQUES_MONEYBALL = {"temperament_infos": _RAISON_MB, "colonne_temperament": _RAISON_MB,
+                     "fiche_stats90": _RAISON_MB,   # 2026-12-12 : mb_fiche cherche l'aiguillage polygonselected
+                     "kinito_entete_large": _RAISON_MB}   # 2026-12-12 : fiche imposée (sa bande a un polygone)
 
 # zones d'essai : jamais dans le choix 1, retirées au début du choix 1
 ESSAIS = ["essai_noms_installations", "essai_retour_entrainement", "essai_ids_attributs",
@@ -872,6 +885,7 @@ ESSAIS = ["essai_noms_installations", "essai_retour_entrainement", "essai_ids_at
           "essai_moneyball_sonde",    # 2026-12-09 : sonde du mode Moneyball (poste / type du radar du rapport)
           # Moneyball : fonction moneyball (outils\moneyball\, 2026-12-10) ; essai_rapport_bandeau devenu mb_bandeau
           "essai_traits_fiche",   # 2026-12-10 : caractéristiques de la fiche à leur hauteur (Grand)
+          "essai_lueur_club",     # 2026-12-10 : lueur du club sous la 2e barre (SecondaryNavigationBar)
           ]
 # (essai_photo_bord : devenu une partie de fiche_joueur_plus le 2026-11-29 (photo_bord, modèle PersonPicture) ; script
 #  supprimé ; fiche_joueur_plus reprend la marque de l'essai)

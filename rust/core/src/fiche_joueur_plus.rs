@@ -38,6 +38,7 @@ const DEFILEMENT_SOURCE: &str = "PlayerRecommendationsMainBlock";
 const OPTIONS_VERTICALES: &str = "PlayerIndividualTrainingOptionsBlock_4x4";
 const NOM_OPTIONS_INFOS: &str = "UIPickerOptionsInfos";
 const REMONTEE_PROJETS: f64 = 0.0;
+const HAUTEUR_LIGNE_EFF_LARGE: f64 = 30.0; // px, tableau d'Efficacité sous le polygone (Large)
 const NOM_SMALL_GAUCHE: &str = "UIPickerSmallGauche";
 const CLASSE_SMALL_HORS: &str = "uipicker-small-gauche-hors";
 const LANGUES: &str = "PlayerNationalitiesTile_4x2";
@@ -158,9 +159,14 @@ pub struct OptionsFiche {
     pub fiche_large_colonne: String,
     pub fiche_medium_colonne: String,
     pub fiche_large_tuile: String,
+    /// 2026-12-12 : sous le polygone en Large (pastilles) : "efficacite" (base) ou "projets"
+    pub fiche_large_bas: String,
 }
 
 impl OptionsFiche {
+    fn efficacite_large(&self) -> bool {
+        self.projets_large() && self.fiche_large_bas == "efficacite"
+    }
     pub fn mode_guru(&self) -> bool {
         self.fiche_fmguru == "guru"
     }
@@ -207,7 +213,7 @@ impl OptionsFiche {
         } else if self.pc_dessous() {
             format!("-lpcb1-{vc}")
         } else if self.projets_large() {
-            format!("-lpoly2proj10{suffixe}")
+            format!("-lpoly2proj10{}{suffixe}", if self.efficacite_large() { "-eff1" } else { "" })
         } else if self.large_pour_contre() {
             format!("-pc2-{vc}")
         } else {
@@ -221,6 +227,7 @@ impl OptionsFiche {
 pub struct TextesFiche {
     pub suffixe: String,
     pub projets: String,
+    pub efficacite: String,
     pub eligibilite: String,
     pub entrainement: String,
     pub desactivee_guru: String,
@@ -793,6 +800,128 @@ fn blocs_small(l: &Lecture, t: &mut Modele, f: &mut Feuille, parent: i64, tx: &T
         Some(&["person", "team"]),
         false,
     )
+}
+
+/// Large, sous le polygone (option fiche_large_bas = efficacite, 2026-12-12) : carte Efficacité tactique de
+/// mb_fiche (tuile 2x2 de FM, jauge dans la rangée du nom de la tactique, tableau des 4 notes du joueur) sous un
+/// petit titre + trait comme Projets ; message d'erreur ou None
+fn efficacite_bas(l: &Lecture, t: &mut Modele, f: &mut Feuille, parent: i64, tx: &TextesFiche) -> Result<Option<String>> {
+    use crate::entete_tuile as et;
+    let Some(srcs) = sources_blocs(l, t)? else {
+        return Ok(Some("liaison ou titre introuvable".into()));
+    };
+    let fin = t.enfants(parent).len();
+    let zone = plain(t, parent, fin, &vs(&["align-self-stretch", "column-direction-normal"]), "")?;
+    if let Some(e) = t.elem_mut(zone) {
+        e.set("m_RuleIndex", Value::Int(-1));
+    }
+    let css = fusion(reste(), vec![("overflow", mot("hidden")), ("margin-top", px(REMONTEE_PROJETS))]);
+    f.styler(t, zone, &css)?;
+    let bloc = plain(t, zone, 0, &vs(&["align-self-stretch", "column-direction-normal"]), "")?;
+    if let Some(e) = t.elem_mut(bloc) {
+        e.set("m_RuleIndex", Value::Int(-1));
+    }
+    titre_fixe(t, bloc, srcs.tt_titre.as_ref(), srcs.titre_fm, &tx.efficacite)?;
+    let d = t.cloner(srcs.div_model, bloc, None)?;
+    sd_set(t, d, "name", Value::from(""));
+    t.set_classes(d, vs(&["align-self-stretch", "margin-vertical-global-gap-small"]));
+    // modèle de BindingRemapper (vidé, sans enfant) recopié une fois, puis cloné à plat par entete_tuile
+    let rm_model = t.cloner_externe(&srcs.ns, srcs.remap, bloc, None)?;
+    for k in t.enfants(rm_model) {
+        t.retirer(k);
+    }
+    sd_set(t, rm_model, "name", Value::from(""));
+    sd_set(t, rm_model, "Mappings", Value::List(vec![]));
+    t.set_classes(rm_model, vec![]);
+    if let Some(e) = t.elem_mut(rm_model) {
+        e.set("m_RuleIndex", Value::Int(-1));
+    }
+    let fixe: Css = vec![("flex-shrink", px(0.0)), ("align-self", mot("stretch")), ("overflow", mot("hidden"))];
+    let ge = et::boite(t, f, bloc, &fixe, &["column-direction-normal"], "")?;
+    let de = et::boite(
+        t,
+        f,
+        bloc,
+        &fusion(fixe.clone(), vec![("justify-content", mot("center")), ("margin-top", px(4.0))]),
+        &["column-direction-normal"],
+        "",
+    )?;
+    if let Some(m) = et::tuile_fm(
+        l,
+        t,
+        f,
+        ge,
+        rm_model,
+        et::MODELE_EFFICACITE,
+        &[("team", ("person.Team", et::EQUIPE)), ("player", ("person", et::JOUEUR))],
+        true,
+    )? {
+        return Ok(Some(m));
+    }
+    let jauge = premier(t, Some(ge), |t, r| t.template_alias(r) == "TacticalEffectivenessGaugeCell24px");
+    let rangee = premier(t, Some(ge), |t, r| {
+        let cl = t.classes(r);
+        cl.iter().any(|c| c == "row-direction-normal") && cl.iter().any(|c| c == "margin-bottom-global-gap-regular")
+    });
+    let (Some(j), Some(rg)) = (jauge, rangee) else {
+        return Ok(Some("jauge ou rangée du titre introuvable".into()));
+    };
+    let bj = t.parent_de(j).ok_or_else(|| Error("jauge sans parent".into()))?;
+    t.deplacer(bj, rg, None)?;
+    f.styler(t, rg, &[("align-items", mot("center")), ("margin-bottom", px(2.0))])?;
+    f.styler(t, bj, &[("margin-left", px(12.0)), ("flex-shrink", px(0.0))])?;
+    for r in t.parcours(Some(ge)) {
+        if t.nom(r) == "player-section" {
+            f.styler(t, r, &[("flex-grow", px(0.0))])?;
+        }
+    }
+    let ctx = et::remapper(t, rm_model, de, &[("player", ("person", et::JOUEUR))], &["align-self-stretch"])?;
+    let eff = "person.Team.TacticalEffectivenessForPlayer";
+    let n = et::TYPE_NOTE_EFFICACITE;
+    let overall = format!("{eff}.OverallEffectiveness");
+    let tu = format!("{eff}.TacticalUnderstanding.OverallEffectiveness");
+    let pa = format!("{eff}.PlayerAbility.OverallEffectiveness");
+    let pb = format!("{eff}.PlayerBuyIn.OverallEffectiveness");
+    let nm = format!("{eff}.NextMatchInformation.OverallEffectiveness");
+    if let Some(m) = et::tuile_fm(
+        l,
+        t,
+        f,
+        ctx,
+        rm_model,
+        et::MODELE_EFFICACITE_TABLEAU,
+        &[
+            ("effectiveness", (eff, et::TYPE_EFFICACITE)),
+            ("tactic", ("person.Team.Tactic", et::TYPE_TACTIQUE)),
+            ("showheader", ("const.false", 0)),
+            ("player", ("person", et::JOUEUR)),
+            ("overall", (overall.as_str(), n)),
+            ("tacticalunderstanding", (tu.as_str(), n)),
+            ("playerability", (pa.as_str(), n)),
+            ("playerbuyin", (pb.as_str(), n)),
+            ("nextmatchinformation", (nm.as_str(), n)),
+        ],
+        true,
+    )? {
+        return Ok(Some(m));
+    }
+    let h = HAUTEUR_LIGNE_EFF_LARGE;
+    for r in t.parcours(Some(de)) {
+        if et::EFFICACITE_LIGNES.contains(&t.nom(r).as_str()) {
+            f.styler(t, r, &[("height", px(h)), ("min-height", px(h)), ("max-height", px(h))])?;
+        }
+    }
+    let a_retirer: Vec<i64> = t
+        .parcours(Some(de))
+        .into_iter()
+        .filter(|&r| t.nom(r) == "header" || t.template_alias(r) == "layout-divider-solid-horizontal")
+        .collect();
+    for r in a_retirer {
+        if t.reference(r).is_some() {
+            t.retirer(r);
+        }
+    }
+    Ok(None)
 }
 
 fn polygone(t: &mut Modele, f: &mut Feuille, src: &Ouvert, pcol: i64, parent: i64) -> Result<()> {
@@ -2033,7 +2162,13 @@ fn polygone_large(l: &Lecture, t: &mut Modele, f: &mut Feuille, opts: &OptionsFi
             // boîte haute de HAUTEUR_POLY_PROJETS, rayon (% du plus petit côté) relevé d'autant
             haut_poly = Some(HAUTEUR_POLY_PROJETS);
             rayon = (rayon * BOITE_POLY_FM / HAUTEUR_POLY_PROJETS * 100.0).round() / 100.0;
-            if let Some(err) = blocs_small(l, t, f, col, tx)? {
+            if opts.efficacite_large() {
+                if let Some(err) = efficacite_bas(l, t, f, col, tx)? {
+                    if msg_pc.is_empty() {
+                        msg_pc.push(format!("mode Large : Efficacité tactique sous le polygone ignorée ({err})"));
+                    }
+                }
+            } else if let Some(err) = blocs_small(l, t, f, col, tx)? {
                 if msg_pc.is_empty() {
                     msg_pc.push(format!("mode Large : Projets sous le polygone ignorés ({err})"));
                 }
@@ -2256,6 +2391,42 @@ fn classes_traits_avant(t: &mut Modele) {
         cl.extend(t.classes(r).into_iter().filter(|c| c.starts_with("uipicker-")));
         t.set_classes(r, cl);
     }
+}
+
+/// FM 27.2 a aussi mis `flex-grow-class flex-basis-0` sur l'INSTANCE #PlayerTraitsFrameList de la fiche (colonne
+/// Infos) : le bloc recevait une part de la place au lieu de sa hauteur, ses caractéristiques passaient sur
+/// Suspensions (Large, 2026-12-12). Classe d'avant (`flex-no-shrink-class`) remise à la place, ordre gardé.
+fn traits_instance_hauteur(t: &mut Modele) -> Vec<String> {
+    let mut n = 0;
+    for r in t.parcours(None) {
+        if t.template_alias(r) != LISTE_TRAITS {
+            continue;
+        }
+        let cls = t.classes(r);
+        if !cls.iter().any(|c| c == "flex-grow-class" || c == "flex-basis-0") {
+            continue;
+        }
+        let mut neuves: Vec<String> = Vec::new();
+        for c in cls {
+            let c = match c.as_str() {
+                "flex-basis-0" => continue,
+                "flex-grow-class" => "flex-no-shrink-class".to_string(),
+                _ => c,
+            };
+            if !neuves.contains(&c) {
+                neuves.push(c);
+            }
+        }
+        if !neuves.iter().any(|c| c == "flex-no-shrink-class") {
+            neuves.insert(0, "flex-no-shrink-class".to_string());
+        }
+        t.set_classes(r, neuves);
+        n += 1;
+    }
+    if n == 0 {
+        return vec![];
+    }
+    vec![format!("caractéristiques : bloc à sa hauteur dans Infos ({n}), Suspensions dessous")]
 }
 
 fn traits_defilement(l: &Lecture, t: &mut Modele, f: &mut Feuille) -> Result<Vec<String>> {
@@ -2746,6 +2917,7 @@ pub fn appliquer(
     executer_job(ateliers, originaux, GROS_BLOC, &mut msgs, |l, t, f| {
         let mut m = Vec::new();
         m.extend(infos_defilement_defaire(t)?);
+        m.extend(traits_instance_hauteur(t));
         m.extend(sans_guru(t, f)?);
         m.extend(pros_cons(l, t, f, opts, tx)?);
         m.extend(infos_training_row(l, t, f, opts, tx)?);

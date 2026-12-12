@@ -52,6 +52,8 @@ hitbox des boutons » -> sans_souris() : tout sauf le ButtonGroup en pickingMode
 v17 (2026-12-10) : v16 VU : sélecteur OK partout ! Départ sur le poste de base pour tous les postes (DEPARTS complet).
 v18 (2026-12-10) : légendes en pastilles arrondies à la couleur du genre de la stat (Attaque, Création, Défense,
 Physique, Gardien) + légende des genres sous la pizza (toutes les pizzas : fiche, bulle, partout, comparaison).
+v37 (2026-12-12) : liste Stats /90 : « Possession perdue » et « Buts encaissés » (moins = mieux) sans pastilles
+depuis v27 -> pastilles inversées (Min = largeur, Max = largeur - largeur / maximum : peu perdu = plein).
 Menu Outils FM.bat (jeu fermé) : 124 ; retiré par 105 / choix 1.
 Usage : essai_moneyball_fiche.py appliquer [--dry-run] | retirer [--dry-run]
 """
@@ -70,7 +72,7 @@ from elements import typ, src_tree, plain, copy_usings, add_using  # noqa: E402
 from notes_installations import decode_args, encode_args, _enc_varint  # noqa: E402
 
 MODELE = "PlayerAttributesLargeBlock"
-VERSION = 35
+VERSION = 40   # v40 : curseur de FM sur nos boutons (sitext-hover-cursor) ; v39 : bouton Pizza / Stats /90 en icônes ; v38 : libellés coupés « … » -> texte entier au survol
 ALIGN_CONTENT = 131072   # StylePropertyId.AlignContent
 FLEX_WRAP = 131086   # StylePropertyId.FlexWrap (mot-clé « wrap », type 7)
 VISIBILITE = 65551   # StylePropertyId.Visibility (valeur mot-clé « hidden », type 7)
@@ -186,10 +188,11 @@ STATS = {
     "tcon": ("ShotsBlockedDefendingPer90", "Tirs contrés/90", False),
     "blocs": ("BlocksPer90", "Contres/90", False),
 }
-# v27 : maxima de la liste pour les stats hors des postes ; stats où « moins = mieux » : valeur seule, sans pastilles
+# v27 : maxima de la liste pour les stats hors des postes ; v37 : stats où « moins = mieux » : pastilles inversées
+# (0 = toutes pleines, maximum ou plus = toutes vides)
 MAX_HORS_POSTES = {"xgt": .7, "perte": 20, "dist": 13, "tetp": 80, "enc": 2.5, "buts": .8, "tirs": 4, "pd": .4,
                    "pcl": 2.5, "occ": 1.5, "press": 12, "pressr": 4, "tacd": .5, "degag": 5, "tcon": .8, "blocs": 2}
-SANS_PASTILLES = ("perte", "enc")
+MOINS_MIEUX = ("perte", "enc")
 # postes : (libellé du bouton, [(stat, maximum)]) ; 0 = Tous
 POSTES = [
     ("Tous", [("xg", .6), ("xa", .35), ("tc", 1.6), ("dri", 3), ("prog", 8), ("pas", 60), ("pasp", 92), ("rec", 10),
@@ -390,6 +393,21 @@ def copie(t, src, parent, index=None, avec_enfants=False, garder_classes=False):
     return n
 
 
+CLASSE_SURVOL = "uipicker-mb-survol"   # v38 : textes qui gardent le survol (sans_souris les laisse en Position)
+
+
+def survol_entier(t, r):
+    """v38 (le joueur : « partout où il y a le …, le texte entier au survol ») : réglage de FM
+    DisplayTooltipWhenElided (comme entete_tuile / Kinito) ; le texte reçoit le survol (pickingMode Position)"""
+    sd = t.sd(r)
+    for k in ("DisplayTooltipWhenElided", "displayTooltipWhenElided"):
+        sd[k], sd[k + "_UxmlAttributeFlags"] = 1, 1
+    sd["pickingMode"], sd["pickingMode_UxmlAttributeFlags"] = 0, 1
+    cl = t.elem(r).get("m_Classes") or []
+    if CLASSE_SURVOL not in cl:
+        t.elem(r)["m_Classes"] = cl + [CLASSE_SURVOL]
+
+
 def texte_fixe(t, src, parent, texte, classes):
     r = copie(t, src, parent)
     sd = t.sd(r)
@@ -428,7 +446,48 @@ LARGEUR_COL_FM_PLUS = 400                     # fiche_joueur_plus.LARGEUR_COLONN
 LARGEUR_COL_MOYEN = 460                       # v24 : Moyen, efficacité + progression
 
 
+CHOIX_POLYGONE = "polygonselected"
+CLASSE_LISTE_FORCEE = "uipicker-mb-liste-forcee"   # v36 : repère des liaisons forcées (les rendre au retrait)
+
+
+def forcer_liste(t):
+    """v36 (le joueur : « certains ont toujours le polygone ») : le choix liste / polygone de FM (polygonselected) est
+    gardé chez chacun ; ceux qui avaient le polygone ne voyaient pas la vue liste (où est la pizza). Chaque liaison
+    directe sur polygonselected -> const.False (= vue liste toujours), comme kinito_consignes_essai."""
+    n = 0
+    for r in t.walk():
+        sd = t.sd(r)
+        b = sd.get("Binding") if isinstance(sd, dict) else None
+        if not isinstance(b, dict) or b.get("m_kind") != 1:
+            continue
+        if (b["m_direct"]["Path"]["m_path"] or "").lower() != CHOIX_POLYGONE:
+            continue
+        sd["Binding"] = copy.deepcopy(b)
+        sd["Binding"]["m_direct"]["Path"]["m_path"] = "const.False"
+        cl = t.elem(r).get("m_Classes") or []
+        if CLASSE_LISTE_FORCEE not in cl:
+            t.elem(r)["m_Classes"] = cl + [CLASSE_LISTE_FORCEE]
+        n += 1
+    return n
+
+
+def rendre_choix(t):
+    """retrait : les liaisons forcées par forcer_liste reprennent polygonselected"""
+    n = 0
+    for r in t.walk():
+        cl = t.elem(r).get("m_Classes") or []
+        if CLASSE_LISTE_FORCEE not in cl:
+            continue
+        sd = t.sd(r)
+        sd["Binding"] = copy.deepcopy(sd["Binding"])
+        sd["Binding"]["m_direct"]["Path"]["m_path"] = CHOIX_POLYGONE
+        t.elem(r)["m_Classes"] = [c for c in cl if c != CLASSE_LISTE_FORCEE]
+        n += 1
+    return n
+
+
 def retirer_ecran(t, st=None):
+    rendu = rendre_choix(t)
     for r in t.walk():
         cl = t.elem(r).get("m_Classes") or []
         if CLASSE_COL_LARGE in cl and st is not None:
@@ -441,7 +500,7 @@ def retirer_ecran(t, st=None):
         t.elem(r)["m_Classes"] = [c for c in t.elem(r)["m_Classes"] if c not in (CLASSE_CACHE, CLASSE_MASQUE, CLASSE_ECRASE)]
     for r in old:
         t.remove(r)
-    return bool(old or caches)
+    return bool(old or caches or rendu)
 
 
 def ranger_entrainement(t, st, carte_):
@@ -746,6 +805,8 @@ def sans_souris(t, racine):
         if typ(t, r).endswith("ButtonGroup"):
             boutons |= set(t.walk(r))
     for r in t.walk(racine):
+        if CLASSE_SURVOL in (t.elem(r).get("m_Classes") or []):   # v38 : texte coupé, survol = texte entier
+            continue
         if r not in boutons and t.sd(r) is not None:
             t.sd(r)["pickingMode"] = 1
             t.sd(r)["pickingMode_UxmlAttributeFlags"] = 1
@@ -890,7 +951,7 @@ def pizza_postes(t, st, src, racine, pieds=None, depart=True, echelle=1.0, droit
         t.sd(b)["name"] = ""
         for c in list(t.children(b)):
             t.remove(c)
-        texte_fixe(t, src["nombre"], b, libelle_poste, ["body-sm", "global-text-primary"])
+        texte_fixe(t, src["nombre"], b, libelle_poste, ["body-sm", "global-text-primary", "sitext-hover-cursor"])   # v40
         if droite:
             regle(st, t, b, {"margin-bottom": 3, "padding-left": 8, "padding-right": 8, "justify-content": "center",
                              "align-items": "center"})
@@ -912,6 +973,8 @@ def pizza_postes(t, st, src, racine, pieds=None, depart=True, echelle=1.0, droit
 # = valeur x 5 pastilles / maximum), valeur /90. Maximum = le plus grand de nos postes (pas un percentile de la ligue).
 VAR_VUE = "uipickermbvue"
 NOM_BOUTON_VUE = "UIPickerMbBoutonVue"
+ICONE_PIZZA = "data_display_radial-stepper_6_small_level-4"   # v39 : icônes de FM (FMImages_1x)
+ICONE_STATS = "game-concepts-stats_small"
 # v29 : colonnes = listes de groupes (Gardien sous Attaque : 3 colonnes au lieu de 4)
 COLONNES_LISTE = [[("Attaque", ["buts", "xg", "xgt", "tirs", "tc", "tcp", "pd", "xa", "dri"]),
                    ("Gardien", ["xgev", "arr", "arrp", "enc"])],
@@ -964,8 +1027,12 @@ def pastilles(t, st, src, parent, cle, couleur):
         if a[0].startswith(b"SI.VisualScripting.GenericVisualArg`1[SI.Bindable.BindingPath]"):
             a[1] = _chemin(SUJET + STATS[cle][0] + FIN)
     singles = [a for a in args if a[0] == b"SI.VisualScripting.SingleVisualArg"]
-    singles[0][1] = struct.pack("<f", 0.0)
-    singles[1][1] = struct.pack("<f", LARGEUR_PASTILLES / MAX_LISTE[cle])
+    # taille = Min + (Max - Min) x valeur ; v37 : moins = mieux -> Min = largeur, Max = largeur - largeur / maximum
+    # (taille = largeur x (1 - valeur / maximum) ; au-delà du maximum, négatif -> min-width / min-height 0)
+    pente = LARGEUR_PASTILLES / MAX_LISTE[cle]
+    mini = float(LARGEUR_PASTILLES) if cle in MOINS_MIEUX else 0.0
+    singles[0][1] = struct.pack("<f", mini)
+    singles[1][1] = struct.pack("<f", mini - pente if cle in MOINS_MIEUX else pente)
     for a in args:
         if a[0] == b"SI.VisualScripting.BooleanVisualArg":
             a[1] = b"\x00"
@@ -1041,12 +1108,8 @@ def groupe_liste(t, st, src, colonne, titre_col, cles, decale):
             texte = STATS[cle][1].replace("/90", "")
             lib = texte_fixe(t, src["nombre"], ligne, texte, ["body-sm", "global-text-primary", "content-ellipsis"])
             regle(st, t, lib, {"flex-grow": 1, "flex-shrink": 1, "min-width": 0})
-            if cle in SANS_PASTILLES:   # v27 : moins = mieux -> pas de pastilles (place gardée, alignement)
-                vide = plain(t, ligne, None, [])
-                regle(st, t, vide, {"width": LARGEUR_PASTILLES, "flex-shrink": 0, "margin-left": 6,
-                                    "margin-right": 6})
-            else:
-                pastilles(t, st, src, ligne, cle, couleur)
+            survol_entier(t, lib)   # v38 : « Pressings … » -> texte entier au survol
+            pastilles(t, st, src, ligne, cle, couleur)   # v37 : moins = mieux -> inversées (dans pastilles)
             boite_v = plain(t, ligne, None, [])
             regle(st, t, boite_v, {"width": LARGEUR_VALEUR_LISTE, "flex-shrink": 0, "align-items": "flex-end"})
             v, ok = valeur_stat(t, src, boite_v, cle)
@@ -1071,14 +1134,19 @@ def bouton_vue(t, st, src, zone):
         t.sd(grp)[k] = {"m_path": VAR_VUE}
         t.sd(grp)[k + "_UxmlAttributeFlags"] = 1
     regle(st, t, grp, {"flex-direction": "row", "flex-shrink": 0})
-    for libelle in ("Pizza", "Stats /90"):
+    # v39 (le joueur : « les logos des boutons de la fiche, au mode Moneyball, à la place des textes ») : icônes de FM
+    # (FMImages, comme fiche_stats90 v3)
+    for _libelle, icone in (("Pizza", ICONE_PIZZA), ("Stats /90", ICONE_STATS)):
         b = copie(t, src["bouton"], grp, avec_enfants=True, garder_classes=True)
         t.sd(b)["Events"] = {"m_bytes": []}
         t.sd(b)["name"] = ""
         for c in list(t.children(b)):
             t.remove(c)
-        texte_fixe(t, src["nombre"], b, libelle, ["body-sm", "global-text-primary"])
-        regle(st, t, b, {"margin-right": 4, "padding-left": 12, "padding-right": 12})
+        # v40 : curseur de FM comme sur ses boutons (« sitext-hover-cursor » ; le joueur : la souris se décalait au clic)
+        ic = plain(t, b, None, [icone, "sitext-hover-cursor"])
+        regle(st, t, ic, {"width": 16, "height": 16, "flex-shrink": 0})
+        regle(st, t, b, {"margin-right": 4, "padding-left": 12, "padding-right": 12, "justify-content": "center",
+                         "align-items": "center"})
     return 0
 
 
@@ -1088,6 +1156,7 @@ def construire(t, st):
     vue = cible(t)
     if vue is None:
         return ["vue des attributs (aiguillage polygonselected) introuvable"]
+    forces = forcer_liste(t)
     src, manque = sources()
     if manque:
         return ["modèles de FM introuvables : " + ", ".join(manque)]
@@ -1117,7 +1186,8 @@ def construire(t, st):
     t.sd(racine)["pickingMode"] = 0
     t.sd(racine)["pickingMode_UxmlAttributeFlags"] = 1
     msg = [f"pizza Moneyball v{VERSION} posée ({len(POSTES)} postes, "
-           f"{sum(len(s) for _, s in POSTES)} secteurs) par-dessus les attributs"]
+           f"{sum(len(s) for _, s in POSTES)} secteurs) par-dessus les attributs",
+           f"vue liste forcée ({forces} liaison(s) polygonselected -> const.False)"]
     if pc_ok:
         msg.append("Moyen : efficacité tactique " + ("OK" if pc_ok["efficacite"] else "INTROUVABLE") + ", entraînement individuel "
                    + ("OK" if pc_ok["progression"] else "INTROUVABLE") + " (Grand / Petit : Pour / Contre)")

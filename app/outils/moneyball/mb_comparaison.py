@@ -8,6 +8,8 @@ v1 (2026-12-10) :
 - PlayerAttributesComparison (Vue d'ensemble, bloc Attributs) : case du polygone masquée ; dessous, une rangée avec la
   pizza de chaque joueur (essai_moneyball_fiche.pizza_postes : sélecteur en haut, départ sur son poste de base) sur
   selectedleftplayer. / selectedrightplayer.
+v10 (testeur : Stats /90 illisible, listes l'une sur l'autre) : en Grand, Pizza / Stats /90 empilés sous Taille ;
+liste resserrée (marges, valeur 40), chaque moitié coupe ce qui dépasse (plus de chevauchement).
 Seul écrivain de ces deux modèles (retiré d'essai_moneyball_partout).
 Menu Outils FM.bat (jeu fermé) : 124. Usage : essai_moneyball_comparaison.py appliquer [--dry-run] | retirer [--dry-run]
 """
@@ -21,7 +23,7 @@ import feliciter_coches as fc  # noqa: E402
 from arbre import Styles  # noqa: E402
 from elements import typ, plain  # noqa: E402
 
-VERSION = 9
+VERSION = 13   # v13 : curseur de FM sur les boutons (mb_fiche v40) ; v12 : bouton Pizza / Stats en icônes (mb_fiche v39) ; v11 : libellés coupés = texte entier au survol (mb_fiche v38) ; v10 : Grand, boutons Pizza / Stats l'un sur l'autre ; liste Stats /90 resserrée, moitiés qui coupent
 NOM = "UIPickerMoneyballComparaison"
 NOM_ENVELOPPE = "UIPickerMoneyballComparaisonVue"
 CLASSE = f"uipicker-essai-moneyball-comparaison-v{VERSION}"
@@ -59,7 +61,17 @@ def nettoyer(t):
             i += 1
         t.remove(env)
         fait = True
-    for r in [r for r in t.walk() if t.name(r) in (NOM, m.NOM_BOUTON_VUE)]:
+    a_retirer = [r for r in t.walk() if t.name(r) in (NOM, m.NOM_BOUTON_VUE)]
+    ens = set(a_retirer)
+
+    def dedans(r):   # v11 : bouton déjà parti avec son panneau (v10 : KeyError au 2e retrait)
+        a = r
+        while a in t.parent:
+            a = t.parent[a]
+            if a in ens:
+                return True
+        return False
+    for r in [r for r in a_retirer if not dedans(r)]:
         t.remove(r)
         fait = True
     for r in t.walk():
@@ -128,6 +140,51 @@ def bouton_sur_le_cote(t, st, src, fr, rangee):
         m.attacher_feuille(t, bas)
         m.regle(st, t, bas, {"flex-direction": "row", "flex-shrink": 0, "margin-top": 14,
                              "justify-content": "flex-start" if cote == gauche else "flex-end"})
+        # v10 : Pizza au-dessus, Stats /90 dessous (côte à côte, #Left / #Right volaient la largeur des listes)
+        for grp in t.children(bas)[:1]:
+            retoucher(st, t, grp, {"flex-direction": "column"})
+            for b in t.children(grp):
+                retoucher(st, t, b, {"margin-right": 0, "margin-bottom": 4})
+
+
+def retoucher(st, t, r, css):
+    """style intégré de r : sa règle actuelle, propriétés de css remplacées / ajoutées"""
+    idx = t.elem(r).get("m_RuleIndex", -1)
+    old = st.values(idx) if idx >= 0 else []
+    new = {}
+    for k, v in css.items():
+        pid, ty = m.P[k]
+        new[pid] = (pid, "", [(ty, m.px(v) if ty == 3 and not isinstance(v, dict) else v)])
+    t.elem(r)["m_RuleIndex"] = st.add_rule([p for p in old if p[0] not in new] + list(new.values()))
+
+
+def compacter(t, st, rangee):
+    """v10 (testeur : en Stats /90 la liste du joueur de droite écrivait sur celle de gauche) : les lignes de la liste
+    ont une part fixe (pastilles + valeur + marges, ~118 px x 3 colonnes) plus large qu'une moitié en Grand -> elle
+    débordait dans l'autre moitié. Ici : marges / largeur de valeur réduites, et chaque moitié coupe ce qui dépasse."""
+    for col in t.children(rangee):
+        retoucher(st, t, col, {"min-width": 0, "overflow": "hidden"})
+    n = 0
+    for sw in list(t.walk(rangee)):
+        b = t.sd(sw).get("Binding")
+        try:
+            chemin = b["m_direct"]["Path"]["m_path"]
+        except (TypeError, KeyError):
+            continue
+        if chemin != m.VAR_VUE or len(t.children(sw)) < 2:
+            continue
+        c1 = t.children(sw)[1]   # vue Stats : rangée des 3 colonnes
+        retoucher(st, t, c1, {"padding-left": 2, "padding-right": 2, "min-width": 0, "overflow": "hidden"})
+        for colonne in t.children(c1):
+            retoucher(st, t, colonne, {"margin-left": 4, "margin-right": 4})
+            for ligne in t.children(colonne):
+                k = t.children(ligne)
+                if len(k) != 3:   # titre du groupe
+                    continue
+                retoucher(st, t, k[1], {"margin-left": 3, "margin-right": 3})   # pastilles (ou case vide)
+                retoucher(st, t, k[2], {"width": 40})   # valeur (46)
+                n += 1
+    return n
 
 
 def ensemble(t, st, src):
@@ -176,9 +233,11 @@ def ensemble(t, st, src):
         # v8 (le joueur : « le bouton Stats /90 dans les comparaisons aussi ») : même variable de session que la fiche
         erreurs += m.pizza_modes(t, st, src, col, MODES, liste=True)
     m.sans_souris(t, rangee)
+    lignes = compacter(t, st, rangee)
     if droite:
         bouton_sur_le_cote(t, st, src, fr, rangee)
-    msg = ["Vue d'ensemble : polygone masqué, 2 pizzas (joueur de gauche / de droite) avec leur sélecteur"]
+    msg = ["Vue d'ensemble : polygone masqué, 2 pizzas (joueur de gauche / de droite) avec leur sélecteur",
+           f"liste Stats /90 resserrée : {lignes} lignes"]
     if erreurs:
         msg.append(f"{erreurs} valeur(s) sans chemin remplacé")
     return msg

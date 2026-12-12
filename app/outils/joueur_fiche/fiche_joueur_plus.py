@@ -248,13 +248,17 @@ LARGE_PC_SEULS = options.get("entete_vue") == "tuile" and not LARGE_POLYGONE
 # polygone en haut, Pour puis Contre dessous (montage POLYGONE_PC_DESSOUS) ; plus rien à droite de l'en-tête en Large
 PC_DESSOUS = POLYGONE_PC_DESSOUS or LARGE_TUILE == "dessous"
 PROJETS_LARGE = LARGE_TUILE == "pastilles" and not PC_DESSOUS   # 2026-11-19 : Large = polygone en haut, Projets dessous
+# 2026-12-12 (le joueur, option fiche_large_bas, de base) : Efficacité tactique à la place de Projets (carte de
+# mb_fiche : tuile 2x2 de FM, jauge dans la rangée du titre, tableau des 4 notes du joueur dessous)
+EFFICACITE_LARGE = PROJETS_LARGE and options.get("fiche_large_bas") == "efficacite"
+HAUTEUR_LIGNE_EFF_LARGE = 30  # px, lignes du tableau (en-tête Small : 30 ; Moneyball Moyen : 38)
 RAYON_PROJETS_PLUS = 4        # ... rayon du polygone (%) en plus avec Projets dessous (proj2)
 BOITE_POLY_FM = 306           # px : hauteur de la boîte du polygone de FM en Large (mesurée au mod ; largeur 388)
 HAUTEUR_POLY_PROJETS = 260    # proj8 : boîte ramenée à 260 (haut 14 px sous la grille au lieu de 16 au-dessus)
 DECALAGE_POLY_PROJETS = 2     # proj9 (mesuré au mod : étiquettes 1413-1634, trait 1391, bord 1652 = 22 / 18 -> 20 / 20) ; proj7 : 4 (capture proj6 = 12 : 23 px à gauche des étiquettes, 2 px à droite -> 8 px à gauche) ; proj5 : 5 (capture : centre au milieu mais « Jeu aérien » collé au trait, ~20 px vides à droite) ; proj4 -3 ; (le joueur : « quelques pixels à droite », centré entre les traits) ; ... px vers la droite (proj2 : 12 ; proj3, 2026-11-29, le joueur : « trop à droite » -> 6 vers la gauche)
 VERSION_POLYGONE_LARGE = "uipicker-polygone-large-v8" + (f"-pcseul1-{VERSION_COLONNE}" if LARGE_PC_SEULS else
                                                          f"-lpcb1-{VERSION_COLONNE}" if PC_DESSOUS else
-                                                         f"-lpoly2proj10{SUFFIXE}" if PROJETS_LARGE else
+                                                         f"-lpoly2proj10{'-eff1' if EFFICACITE_LARGE else ''}{SUFFIXE}" if PROJETS_LARGE else
                                                          f"-pc2-{VERSION_COLONNE}" if LARGE_POUR_CONTRE else
                                                          f"-pcb1-{VERSION_COLONNE}" if POLYGONE_PC_DESSOUS else "")   # v7 : polygone par taille de texte ; v8 : zone fixe,
                                                          # rayon qui rapetisse   # v3 : tailles prévues des colonnes comme Guru ; v4 :
@@ -531,6 +535,74 @@ def blocs_small(t, parent):
         err = bloc_fm(t, zone, srcs, modele, texte, params)
         if err:
             return err
+    return None
+
+
+def efficacite_bas(t, parent):
+    """Large, sous le polygone (option fiche_large_bas = efficacite) : carte Efficacité tactique de mb_fiche (tuile
+    2x2 de FM, jauge dans la rangée du nom de la tactique, tableau des 4 notes du joueur dessous) sous un petit titre
+    + trait comme Projets ; message d'erreur ou None"""
+    import entete_tuile as et
+    srcs = sources_blocs(t)
+    if srcs is None:
+        return "liaison ou titre introuvable"
+    ns, remap, tt_titre, titre_fm, div_model = srcs
+    zone = plain(t, parent, None, ["align-self-stretch", "column-direction-normal"])
+    t.elem(zone)["m_RuleIndex"] = -1
+    t.styles.style(t, zone, {**RESTE, "overflow": "hidden", "margin-top": REMONTEE_PROJETS})
+    bloc = plain(t, zone, None, ["align-self-stretch", "column-direction-normal"])
+    t.elem(bloc)["m_RuleIndex"] = -1
+    titre_fixe(t, bloc, tt_titre, titre_fm, L("Efficacité tactique", "Tactical effectiveness"))
+    d = t.clone(div_model, bloc)
+    t.sd(d)["name"] = ""
+    t.elem(d)["m_Classes"] = ["align-self-stretch", "margin-vertical-global-gap-small"]
+    # modèle de BindingRemapper (vidé, sans enfant, rien dedans) recopié une fois, puis cloné à plat par entete_tuile
+    rm_model = t.clone(remap, bloc, src=ns)
+    for k in list(t.children(rm_model)):
+        t.remove(k)
+    t.sd(rm_model)["name"], t.sd(rm_model)["Mappings"] = "", []
+    t.elem(rm_model)["m_Classes"], t.elem(rm_model)["m_RuleIndex"] = [], -1
+    ge = et.boite(t, bloc, {"flex-shrink": 0, "align-self": "stretch", "overflow": "hidden"},
+                  ["column-direction-normal"])
+    de = et.boite(t, bloc, {"flex-shrink": 0, "align-self": "stretch", "overflow": "hidden",
+                                "justify-content": "center", "margin-top": 4}, ["column-direction-normal"])
+    m = et.tuile_fm(t, ge, rm_model, et.MODELE_EFFICACITE,
+                    {"team": ("person.Team", et.EQUIPE), "player": ("person", et.JOUEUR)}, tous=True)
+    if m:
+        return m
+    jauge = next((r for r in t.walk(ge) if t.elem(r).get("m_TemplateAlias") == "TacticalEffectivenessGaugeCell24px"),
+                 None)
+    rangee = next((r for r in t.walk(ge) if {"row-direction-normal", "margin-bottom-global-gap-regular"}
+                   <= set(t.elem(r).get("m_Classes") or [])), None)
+    if jauge is None or rangee is None:
+        return "jauge ou rangée du titre introuvable"
+    bj = t.parent[jauge]
+    move(t, bj, rangee)
+    t.styles.style(t, rangee, {"align-items": "center", "margin-bottom": 2})
+    t.styles.style(t, bj, {"margin-left": 12, "flex-shrink": 0})
+    for r in t.walk(ge):
+        if t.name(r) == "player-section":
+            t.styles.style(t, r, {"flex-grow": 0})
+    ctx = et.remapper(t, rm_model, de, {"player": ("person", et.JOUEUR)}, ["align-self-stretch"])
+    eff = "person.Team.TacticalEffectivenessForPlayer"
+    n = et.TYPE_NOTE_EFFICACITE
+    m = et.tuile_fm(t, ctx, rm_model, et.MODELE_EFFICACITE_TABLEAU,
+                    {"effectiveness": (eff, et.TYPE_EFFICACITE), "tactic": ("person.Team.Tactic", et.TYPE_TACTIQUE),
+                     "showheader": ("const.false", 0), "player": ("person", et.JOUEUR),
+                     "overall": (f"{eff}.OverallEffectiveness", n),
+                     "tacticalunderstanding": (f"{eff}.TacticalUnderstanding.OverallEffectiveness", n),
+                     "playerability": (f"{eff}.PlayerAbility.OverallEffectiveness", n),
+                     "playerbuyin": (f"{eff}.PlayerBuyIn.OverallEffectiveness", n),
+                     "nextmatchinformation": (f"{eff}.NextMatchInformation.OverallEffectiveness", n)}, tous=True)
+    if m:
+        return m
+    h = HAUTEUR_LIGNE_EFF_LARGE
+    for r in t.walk(de):
+        if t.name(r) in et.EFFICACITE_LIGNES:
+            t.styles.style(t, r, {"height": h, "min-height": h, "max-height": h})
+    for r in [r for r in t.walk(de) if t.name(r) == "header" or (
+            t.elem(r).get("m_TemplateAlias") or "") == "layout-divider-solid-horizontal"]:
+        t.remove(r)
     return None
 
 
@@ -1254,9 +1326,14 @@ def polygone_large(t):
             # défilait de 16 px) : boîte haute de HAUTEUR_POLY_PROJETS, rayon (% du plus petit côté) relevé d'autant
             haut_poly = HAUTEUR_POLY_PROJETS
             rayon = round(rayon * BOITE_POLY_FM / HAUTEUR_POLY_PROJETS, 2)
-            err = blocs_small(t, col)
-            if err and not msg_pc:
-                msg_pc = [f"mode Large : Projets sous le polygone ignorés ({err})"]
+            if EFFICACITE_LARGE:
+                err = efficacite_bas(t, col)
+                if err and not msg_pc:
+                    msg_pc = [f"mode Large : Efficacité tactique sous le polygone ignorée ({err})"]
+            else:
+                err = blocs_small(t, col)
+                if err and not msg_pc:
+                    msg_pc = [f"mode Large : Projets sous le polygone ignorés ({err})"]
         poly = t.clone(chart, cible, src=src)   # polygone de la fiche d'origine, réglé comme la vue Guru
         t.styles.copy_from(src.styles, t, poly)
         copy_usings(t, src, chart)
@@ -2068,6 +2145,31 @@ def infos_defilement_defaire(t):
         t.remove(o)
     return ["Infos : défilement de tout le bloc retiré (essai)"] if olds else []
 
+
+def traits_instance_hauteur(t):
+    """FM 27.2 a aussi mis `flex-grow-class flex-basis-0` sur l'INSTANCE #PlayerTraitsFrameList de la fiche (colonne
+    Infos) : le bloc recevait une part de la place au lieu de sa hauteur, ses caractéristiques passaient sur
+    Suspensions (Large, 2026-12-12). Classe d'avant (`flex-no-shrink-class`) remise à la place, ordre gardé"""
+    n = 0
+    for r in list(t.walk()):
+        if (t.elem(r).get("m_TemplateAlias") or "") != LISTE_TRAITS:
+            continue
+        cls = t.elem(r).get("m_Classes") or []
+        if not any(c in ("flex-grow-class", "flex-basis-0") for c in cls):
+            continue
+        neuves = []
+        for c in cls:
+            if c == "flex-basis-0":
+                continue
+            c = "flex-no-shrink-class" if c == "flex-grow-class" else c
+            if c not in neuves:
+                neuves.append(c)
+        if "flex-no-shrink-class" not in neuves:
+            neuves.insert(0, "flex-no-shrink-class")
+        t.elem(r)["m_Classes"] = neuves
+        n += 1
+    return [f"caractéristiques : bloc à sa hauteur dans Infos ({n}), Suspensions dessous"] if n else []
+
 # 2026-11-29 (ex-essai_photo_bord, validé ; le joueur : dans la fiche joueur, pas de tuile à part) : fine barre au-dessus
 # des photos détourées = bas de la photo réduite (lissage) qui déborde en haut. Modèle PersonPicture (toutes les photos
 # de personnes) : chaque SIImage lit l'image recadrée de RECADRAGE_PHOTO en haut et en bas (uv, fractions, 0, 0 = bas
@@ -2096,7 +2198,7 @@ def photo_bord(t):
 def jobs():
     # 2026-11-12 : la vue FM Guru est un script à part (fiche_fmguru.py) qui prend le dessus : cette fonction est
     # désactivée quand elle est choisie (main) ; sans_guru nettoie encore une vue Guru d'avant (v1 à v12, ici)
-    big = [fn for on, fn in ((True, infos_defilement_defaire), (True, sans_guru), (POUR_CONTRE_A_LA_PLACE_DU_POLYGONE, pros_cons), (ENTRAINEMENT_RAPIDE, infos_training_row),
+    big = [fn for on, fn in ((True, infos_defilement_defaire), (True, traits_instance_hauteur), (True, sans_guru), (POUR_CONTRE_A_LA_PLACE_DU_POLYGONE, pros_cons), (ENTRAINEMENT_RAPIDE, infos_training_row),
                              (LEGENDE_A_GAUCHE, key_left), (LEGENDE_A_GAUCHE, largeur_postes), (True, largeur_options),
                              (POUR_CONTRE_A_LA_PLACE_DU_POLYGONE, largeur_colonne_pc), (True, largeur_infos),
                              (SEPARATEUR_ENTRAINEMENT, training_separator),

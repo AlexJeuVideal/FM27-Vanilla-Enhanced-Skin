@@ -18,13 +18,21 @@ import mb_role  # noqa: E402
 import mb_partout  # noqa: E402
 import mb_comparaison  # noqa: E402
 import mb_bandeau  # noqa: E402
+import mb_grille  # noqa: E402
 import sauvegarde_originaux as backup  # noqa: E402
 import notes_au_lieu_des_libelles as nb  # noqa: E402
 
 MARKER = os.path.join(backup.BACKUP_DIR, "moneyball.actif")
 # fonctions coupées par le mode (catalogue.BLOQUES_MONEYBALL) : retirées en l'appliquant
-COUPEES = ("temperament_infos", "colonne_temperament")
-ETAPES = (mb_fiche, mb_bulle, mb_role, mb_partout, mb_comparaison, mb_bandeau)   # mb_bandeau après mb_partout
+COUPEES = ("temperament_infos", "colonne_temperament", "fiche_stats90",
+           "kinito_entete_large")   # 2026-12-12 : sa bande Large a un polygone ; la fiche du skin de base à la place
+# 2026-12-12 (le joueur : « la fiche joueur doit toujours être la même ») : en mode Moneyball, options de la fiche =
+# options.FICHE_BASE (en-tête gomez : Progression + Efficacité tactique, jamais le polygone) ; ces scripts qui les
+# lisent sont refaits en entrant / sortant du mode quand une valeur change
+REFAITES = ("entete_fiche", "fiche_joueur_plus")
+# mb_bandeau après mb_partout ; mb_grille (2026-12-12) : grille de la fiche imposée (une tuile par place, pas de ⌄,
+# PlayerReport non personnalisable : une disposition gardée par FM ne passe plus devant), après fiche_ordre_tuiles
+ETAPES = (mb_fiche, mb_bulle, mb_role, mb_partout, mb_comparaison, mb_bandeau, mb_grille)
 
 
 def couper():
@@ -47,9 +55,38 @@ def remettre():
     vars(mb_fiche).update(REGLAGES)
 
 
+def options_fiche(avec):
+    """valeurs des options de la fiche avec / sans le mode Moneyball"""
+    import options
+    garde = os.environ.get("UIPICKER_MONEYBALL")
+    os.environ["UIPICKER_MONEYBALL"] = "1" if avec else "0"
+    try:
+        return {n: options.get(n) for n in options.FICHE_BASE}
+    finally:
+        if garde is None:
+            del os.environ["UIPICKER_MONEYBALL"]
+        else:
+            os.environ["UIPICKER_MONEYBALL"] = garde
+
+
+def refaire_fiche(avec):
+    """scripts de la fiche refaits avec les options du mode (avec = True) ou celles du joueur, si elles diffèrent"""
+    import lancer
+    if options_fiche(True) == options_fiche(False):
+        return []
+    os.environ["UIPICKER_MONEYBALL"] = "1" if avec else "0"   # hérité par les scripts relancés
+    try:
+        for nom in REFAITES:
+            if lancer.actif(nom):
+                lancer.lancer(nom, "si-actif", *(["--dry-run"] if nb.DRY_RUN else []))
+    finally:
+        del os.environ["UIPICKER_MONEYBALL"]
+    return ["fiche refaite avec les options " + ("du mode (fiche du skin de base)" if avec else "du joueur")]
+
+
 def appliquer():
     couper()
-    msgs = []
+    msgs = refaire_fiche(True)
     for e in ETAPES:
         remettre()
         msgs += e.appliquer()
@@ -70,6 +107,7 @@ def retirer():
     msgs += mb_bulle.grille(True)
     if not nb.DRY_RUN and os.path.exists(MARKER):
         os.remove(MARKER)
+    msgs += refaire_fiche(False)
     return msgs
 
 
