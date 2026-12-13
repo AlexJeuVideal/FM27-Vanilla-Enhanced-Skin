@@ -25,7 +25,7 @@ import feliciter_coches as fc  # noqa: E402
 from arbre import Styles  # noqa: E402
 from elements import typ, plain  # noqa: E402
 
-VERSION = 18   # v18 : curseur de FM sur les boutons (mb_fiche v40) ; v17 : bouton Pizza / Stats en icônes (mb_fiche v39) ; v16 : libellés coupés de la liste = texte entier au survol (mb_fiche v38)
+VERSION = 19   # v19 : PortalAbilityTablesTemplate (mail d'entraînement) dans VIDES ; v18 : curseur de FM sur les boutons (mb_fiche v40) ; v17 : bouton Pizza / Stats en icônes (mb_fiche v39) ; v16 : libellés coupés de la liste = texte entier au survol (mb_fiche v38)
 NOM = "UIPickerMoneyballPartout"
 CLASSE = f"uipicker-essai-moneyball-partout-v{VERSION}"
 MODELES = [
@@ -34,7 +34,6 @@ MODELES = [
     "PlayerRecommendationsMainBlock",               # Recrutement > Rapports
     "RecruitmentPlayerInfoCarouselWidget",          # carrousel du recrutement
     "AttributesTableSmall",                         # tableau d'attributs réduit
-    "PortalAbilityTablesTemplate",     # rapport d'entraînement (portail) ; AbilityTablesTemplate : VIDES (v10)
 ]
 # v9 (le joueur, Rapport de progrès : « enlève tous les attributs, on va jamais aller ici ; à la place un texte au
 # milieu ») : panneau des attributs de la progression vidé (enfants masqués), un texte centré dedans ; l'onglet
@@ -43,7 +42,9 @@ VIDES = {"PlayerReportDevelopmentProgressReportBlock": "AttributePanel",
          "PlayerReportAttributesProgressReportBlock": "attribute_panel",
          # v10 (le joueur, onglet Niveau : pizza + tableaux Mental / Physique restaient en bas) : le message aussi ;
          # même modèle dans le rapport d'entraînement des messages
-         "AbilityTablesTemplate": "data_available"}
+         "AbilityTablesTemplate": "data_available",
+         # v19 (mail « Rapport de X sur Y », entraînement : pizza + Mental / Physique restaient) : version portail
+         "PortalAbilityTablesTemplate": "data_available"}
 TEXTE_VIDE = "Mode Moneyball : pas d'attributs. Les stats /90 du joueur sont sur sa fiche."
 # polygones d'attributs de FM masqués (le joueur : « enlever l'option polygone globalement ») ; gardés : radars de
 # performance (OnThePitch*, PlayerPerformanceDataTile*, SpiderGraph-*) = déjà des stats ; pas touchés :

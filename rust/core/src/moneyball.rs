@@ -2345,22 +2345,22 @@ fn role_retirer(l: &Lecture) -> Result<Etape> {
 }
 
 // ---------------------------------------------------------------- mb_partout
-const PARTOUT_VERSION: f64 = 15.0; // 15 (2026-12-13) : vue liste forcée (polygonselected)
+const PARTOUT_VERSION: f64 = 16.0; // 16 : PortalAbilityTablesTemplate (mail d'entraînement) dans VIDES ; 15 : vue liste forcée (polygonselected)
 const NOM_PARTOUT: &str = "UIPickerMoneyballPartout";
-const CLASSE_PARTOUT: &str = "uipicker-essai-moneyball-partout-v15";
-const MODELES_PARTOUT: [&str; 7] = [
+const CLASSE_PARTOUT: &str = "uipicker-essai-moneyball-partout-v16";
+const MODELES_PARTOUT: [&str; 6] = [
     "AttributesTableTemplateIndividualTraining",
     "ScoutingReportBlock_Large",
     "ScoutingReportBlock_Small",
     "PlayerRecommendationsMainBlock",
     "RecruitmentPlayerInfoCarouselWidget",
     "AttributesTableSmall",
-    "PortalAbilityTablesTemplate",
 ];
-const VIDES: [(&str, &str); 3] = [
+const VIDES: [(&str, &str); 4] = [
     ("PlayerReportDevelopmentProgressReportBlock", "AttributePanel"),
     ("PlayerReportAttributesProgressReportBlock", "attribute_panel"),
     ("AbilityTablesTemplate", "data_available"),
+    ("PortalAbilityTablesTemplate", "data_available"),
 ];
 const TEXTE_VIDE: &str = "Mode Moneyball : pas d'attributs. Les stats /90 du joueur sont sur sa fiche.";
 const POLYGONES: [&str; 11] = [

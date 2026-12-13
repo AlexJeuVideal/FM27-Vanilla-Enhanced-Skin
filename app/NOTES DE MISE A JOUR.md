@@ -6,6 +6,11 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 
 ## Français
 
+### v2.31 (13 décembre 2026)
+
+**Mode Moneyball**
+- **Rapport d'entraînement dans les messages** (« Rapport de … sur … », quand un joueur se plaint de l'entraînement) : il montrait encore les attributs Mental / Physique sous la pizza. Il affiche maintenant le même texte que l'onglet Progrès : pas d'attributs, les stats /90 du joueur sont sur sa fiche.
+
 ### v2.30 (13 décembre 2026)
 
 **Mode Moneyball et fiche joueur**
@@ -1430,6 +1435,11 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 ---
 
 ## English
+
+### v2.31 (13 December 2026)
+
+**Moneyball mode**
+- **Training report in messages** ("… report on …", when a player complains about training): it still showed the Mental / Physical attributes under the pizza. It now shows the same text as the Progress tab: no attributes, the player's stats /90 are on their profile.
 
 ### v2.30 (13 December 2026)
 
