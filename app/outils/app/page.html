@@ -2524,6 +2524,7 @@ const REGLAGES_J = [
     ["temperament_infos", "fiche", "infos", ["Logo du tempérament", "Mindset icon"], ["À droite de la personnalité, nom au survol. Aussi dans l'infobulle du joueur.", "Right of the personality, name on hover. Also in the player tooltip."]],
     ["suspensions_noms_courts", "fiche", "susp", ["Suspensions : noms courts", "Bans: short names"], null],
     ["hors_defaut", "fiche", "attributs", ["Options d'entraînement sous les attributs", "Training options under the attributes"], ["Pas en Large (Medium / Small, s'il y a la place).", "Not in Large (Medium / Small, when there is room)."]],
+    ["fiche_stats90", "fiche", "attributs", ["Choix Attributs / Pizza / Stats /90", "Attributes / Pizza / Stats /90 choice"], ["Trois boutons à droite d'Infos : les attributs, la pizza par poste ou les stats de la saison par 90 minutes. Pas avec le mode Moneyball.", "Three buttons right of Info: attributes, pizza per position or season per-90 stats. Not with Moneyball mode."]],
   ]],
   [["Tuiles du bas", "Bottom tiles"], [
     ["fiche_ordre_tuiles", "fiche", "tuiles", ["Ordre des tuiles", "Tile order"], ["Du skin : État d'esprit, Condition, Stats saison, Carrière, Forme, Blessures (Entraînement au menu de la tuile). Ou le tien : glisse les tuiles dans l'aperçu.", "Skin's: Happiness, Condition, Season stats, Career, Form, Injuries (Training in the tile's menu). Or yours: drag the tiles in the preview."]],
@@ -2663,8 +2664,20 @@ function jViser(zones, oui) {
     for (const x of document.querySelectorAll(`.mq [data-z~="${z}"]`)) x.classList.toggle("vise", oui);
 }
 
+// 2026-12-13 (le joueur : « ça DOIT être dans la fiche de base ») : fonctions devenues de base après coup (la MAJ auto
+// ne coche que les fonctions inconnues de l'ancienne app) : proposées d'office sous la fiche de base (pas si coupées)
+const DEVENUES_BASE_J = ["fiche_stats90"];
+function jProposerBase() {
+  if (!jBase()) return;
+  for (const n of DEVENUES_BASE_J) {
+    const f = fonction(n);
+    if (f && !f.facultatif && !f.actif && !f.bloqueGuru && !(n in brJ.f)) brJ.f[n] = true;
+  }
+}
+
 function pageJoueur() {
   jNettoyer();
+  jProposerBase();
   const nb = Object.keys(brJ.f).length + Object.keys(brJ.o).length + (brJ.ordre ? 1 : 0);
   const pa = presetActuel();
   // Guru / Kinito : réglés ailleurs, juste dits ici (bouton vers Features additionnelles)

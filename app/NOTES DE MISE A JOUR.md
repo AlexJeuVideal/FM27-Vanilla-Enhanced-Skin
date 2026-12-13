@@ -6,6 +6,11 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 
 ## Français
 
+### v2.29 (13 décembre 2026)
+
+**Fiche joueur**
+- **Le choix Attributs / Pizza / Stats /90 fait maintenant partie de la fiche de base du skin** : les trois boutons à droite d'« Infos » sont là d'office. Si tu as déjà le skin : « Installer tout le skin » l'active une fois (avec la fiche du skin de base), ou la page Fiche joueur de l'app te le propose directement, il suffit de cliquer sur Appliquer (FM fermé). Pas avec le mode Moneyball.
+
 ### v2.28 (13 décembre 2026)
 
 **Couleurs**
@@ -1412,6 +1417,11 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 ---
 
 ## English
+
+### v2.29 (13 December 2026)
+
+**Player profile**
+- **Attributes / Pizza / Stats /90 choice is now part of the skin's default profile**: the three buttons right of "Infos" are there by default. If you already have the skin: "Install the whole skin" turns it on once (with the skin's default profile), or the Player profile page of the app offers it straight away, just click Apply (FM closed). Not with Moneyball mode.
 
 ### v2.28 (13 December 2026)
 

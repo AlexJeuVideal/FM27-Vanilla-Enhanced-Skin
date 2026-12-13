@@ -118,7 +118,8 @@ FONCTIONS = {
                             en="Injury history tile: all the player's injuries as a list (date, injury, "
                                "duration)",
                             aide=RESET_DISPOSITIONS),
-    "fiche_stats90": dict(cat="joueur_fiche", facultatif=True,   # 2026-12-12, le joueur ; validé 2026-12-13
+    # 2026-12-12, le joueur ; validé 2026-12-13 ; de base le 2026-12-13 (le joueur : « ça DOIT être dans la fiche de base »)
+    "fiche_stats90": dict(cat="joueur_fiche",
                           fr="Fiche joueur : 3 choix Attributs / Pizza / Stats /90 (stats de la saison par 90 "
                              "minutes à la place des attributs)",
                           en="Player profile: 3 choices Attributes / Pizza / Stats /90 (season per-90 stats "

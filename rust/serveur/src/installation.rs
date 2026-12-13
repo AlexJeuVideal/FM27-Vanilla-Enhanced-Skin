@@ -401,6 +401,45 @@ impl Serveur {
         let _ = std::fs::write(&fichier, serde_json::to_string_pretty(&Value::Object(d)).unwrap_or_default());
     }
 
+    /// Fonctions devenues de base après coup (2026-12-13, le joueur : fiche_stats90 « la nouvelle fiche de base ») : la MAJ
+    /// auto ne coche que les fonctions inconnues de l'ancienne app. Une fois (`_de_base` d'options.json), sous la fiche
+    /// du skin de base et sans Moneyball : cochée avant que le choix 1 pose le skin.
+    fn devenues_de_base(&self, s: &Sortie) {
+        const DEVENUES: [&str; 1] = ["fiche_stats90"];
+        if !fm27_core::options::fiche_base_active(&self.skin) || self.actif("moneyball") {
+            return;
+        }
+        let fichier = fm27_core::options::fichier(&self.skin);
+        let mut d: serde_json::Map<String, Value> = std::fs::read_to_string(&fichier)
+            .ok()
+            .and_then(|t| serde_json::from_str(&t).ok())
+            .unwrap_or_default();
+        let mut faits: Vec<Value> = d.get("_de_base").and_then(Value::as_array).cloned().unwrap_or_default();
+        let mut change = false;
+        for n in DEVENUES {
+            if faits.iter().any(|x| x.as_str() == Some(n)) {
+                continue;
+            }
+            if let Some(f) = fonction(n) {
+                if !self.actif(n) {
+                    self.poser_marqueur(f);
+                    s.ligne(format!(
+                        "{} {}",
+                        self.tr("Nouvelle fonction de la fiche de base activée :", "New default profile feature turned on:"),
+                        self.tr(f.fr, f.en)
+                    ));
+                }
+            }
+            faits.push(json!(n));
+            change = true;
+        }
+        if change {
+            d.insert("_de_base".into(), Value::Array(faits));
+            let _ = std::fs::create_dir_all(self.backups());
+            let _ = std::fs::write(&fichier, serde_json::to_string_pretty(&Value::Object(d)).unwrap_or_default());
+        }
+    }
+
     /// `lancer.marqueurs_de_base` : aucune fonction activée -> celles du skin de base remises.
     fn marqueurs_de_base(&self, s: &Sortie) {
         if !self.backups().is_dir() || catalogue::FONCTIONS.iter().any(|f| fm27_core::etat::active(&self.backups(), f)) {
@@ -595,6 +634,7 @@ impl Serveur {
         s.ligne("");
         self.appliquer_forces(Some(s));
         self.marqueurs_de_base(s);
+        self.devenues_de_base(s);
         self.activer_notes_staff();
         self.activer_offres();
         let mut depart_origine = false;
