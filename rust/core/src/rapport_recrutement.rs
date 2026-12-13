@@ -26,9 +26,9 @@ const PART_GAUCHE: i64 = 2;
 const PART_DROITE: i64 = 1;
 const PART_INFOS: i64 = 2;
 const PART_RECO: i64 = 3;
-const VERSION: u32 = 22;
+const VERSION: u32 = 26;
 const SWITCH_MESSAGE: &str = "IsMessageSwitch";
-const NOM_SWITCH: &str = "UIPickerRapportSwitch-v22";
+const NOM_SWITCH: &str = "UIPickerRapportSwitch-v26";
 const ECART_INFOS: &str = "margin-bottom-global-gap-large";
 const HAUTEUR_LIGNE_FM: f64 = 28.0;
 const HAUTEUR_LIGNE_LARGE: f64 = 21.0;
@@ -74,26 +74,26 @@ const OP_FM24: i32 = 3;
 const OP_LARGE: i32 = 2;
 const OP_FM: i32 = 0;
 const PREFIXE: &str = "UIPickerRapport";
-const NOM_FM24: &str = "UIPickerRapportFM24-v22";
-const NOM_LARGE: &str = "UIPickerRapportFM24Large-v22";
-const NOM_FM: &str = "UIPickerRapportFM-v22";
-const NOM_HORS_MSG: &str = "UIPickerRapportHorsMessage-v22";
-const NOM_DANS_MSG: &str = "UIPickerRapportDansMessage-v22";
+const NOM_FM24: &str = "UIPickerRapportFM24-v26";
+const NOM_LARGE: &str = "UIPickerRapportFM24Large-v26";
+const NOM_FM: &str = "UIPickerRapportFM-v26";
+const NOM_HORS_MSG: &str = "UIPickerRapportHorsMessage-v26";
+const NOM_DANS_MSG: &str = "UIPickerRapportDansMessage-v26";
 const MESSAGE: &str = "isMessage";
 const ENVELOPPES: [&str; 3] = ["UIPickerRapportFM", "UIPickerRapportHorsLarge", "UIPickerRapportMsgFM"];
 
 const MAX_INFOS_MSG: f64 = 40.0;
-const VERSION_MESSAGE: u32 = 12;
+const VERSION_MESSAGE: u32 = 16;
 const MESSAGE_MODELES: [&str; 2] = ["ScoutingReportBlock_Large", "ScoutingReportBlock_Small"];
 const MESSAGE_RAPPORT: &str = "ScoutReport";
 const MESSAGE_COLONNES: [&str; 2] = ["LeftColumn", "RightColumn"];
 const MESSAGE_TRAITS: [&str; 2] = ["VerticalDivider1", "HorizontalDivider2"];
 const EFFICACITE_MSG: &str = "config.ShowTacticalEffectiveness";
 const MESSAGE_ONGLETS_DROITE: &str = "ScoutingReport-TopRightPart";
-const NOM_MSG_FM: &str = "UIPickerRapportMsgFM-v12";
-const NOM_MSG_COPIE: &str = "UIPickerRapportMsgFM24-v12";
-const NOM_MSG_INFOS: &str = "UIPickerRapportMsgInfos-v12";
-const NOM_MSG_INFOS_LARGE: &str = "UIPickerRapportMsgInfosLarge-v12";
+const NOM_MSG_FM: &str = "UIPickerRapportMsgFM-v16";
+const NOM_MSG_COPIE: &str = "UIPickerRapportMsgFM24-v16";
+const NOM_MSG_INFOS: &str = "UIPickerRapportMsgInfos-v16";
+const NOM_MSG_INFOS_LARGE: &str = "UIPickerRapportMsgInfosLarge-v16";
 
 fn mapv(paires: &[(&str, Value)]) -> Value {
     let mut d = Value::map();
@@ -698,6 +698,56 @@ fn bascule(o: &mut Ouvert, src: &Sources, vis: i64, parent: i64, tableau: i64, l
     Ok(())
 }
 
+const CLASSE_ICONES: &str = "uipicker-rapport-icones-v26";
+const REPERE_ICONES: &str = "--uipicker-rapport-icones";
+
+/// « .icones SIButton > SIText { display: none } » + « .icones SIButton:hover > SIText { display: flex } » : Ignorer /
+/// Conserver en icônes, texte au survol ; le menu Actions (PluginContextMenuBindings) garde son texte (v26 : en icône
+/// seule il buguait en Large). Une fois par feuille ; les règles d'une ancienne version perdent leurs sélecteurs.
+fn regles_icones(f: &mut crate::styles::Feuille) -> Result<()> {
+    use crate::kinito_consignes::ecran::{mot7, p_, pid, regle_chaines, DESCENDANT, ENFANT, TYPE_CLASSE};
+    let mut deja = false;
+    let mut change = false;
+    if let Some(regles) = f.valeur.get_mut("m_Rules").and_then(Value::as_list_mut) {
+        for rg in regles.iter_mut() {
+            let a_repere = rg
+                .get("m_Properties")
+                .and_then(Value::as_list)
+                .is_some_and(|ps| ps.iter().any(|p| p.get("m_CustomName").and_then(Value::as_str) == Some(REPERE_ICONES)));
+            let sels = rg.get("m_ComplexSelectors").and_then(Value::as_list).map(|c| c.to_vec()).unwrap_or_default();
+            if !a_repere || sels.is_empty() {
+                continue;
+            }
+            if format!("{sels:?}").contains(CLASSE_ICONES) {
+                deja = true;
+            } else {
+                rg.set("m_ComplexSelectors", Value::List(vec![]));
+                change = true;
+            }
+        }
+    }
+    if change {
+        f.modifiee = true;
+    }
+    if deja {
+        return Ok(());
+    }
+    let aff = pid("display");
+    let classe = (vec![(TYPE_CLASSE, CLASSE_ICONES.to_string())], 0);
+    let bouton = |survol: bool| {
+        let mut parts = vec![(2, "SIButton".to_string())];
+        if survol {
+            parts.push((4, "hover".to_string()));
+        }
+        (parts, DESCENDANT)
+    };
+    let texte = (vec![(2, "SIText".to_string())], ENFANT);
+    regle_chaines(f, vec![p_(aff, mot7("none"))], REPERE_ICONES, VERSION as f64, &[vec![classe.clone(), bouton(false), texte.clone()]])?;
+    regle_chaines(f, vec![p_(aff, mot7("flex"))], REPERE_ICONES, VERSION as f64 + 0.5, &[vec![classe, bouton(true), texte]])?;
+    f.modifiee = true;
+    Ok(())
+}
+
 #[allow(clippy::too_many_arguments)]
 fn copie_rapport(
     o: &mut Ouvert,
@@ -775,6 +825,30 @@ fn copie_rapport(
     o.t.deplacer(act, ligne, None)?;
     let cl_act: Vec<String> = o.t.classes(act).into_iter().filter(|c| c != "flex-grow-class").collect();
     o.t.set_classes(act, cl_act);
+    // v24 (= essai_rapport_bandeau / mb_bandeau, validé) : les boutons de FM (rangée en flex-wrap) ne rétrécissent
+    // plus (sinon Actions / Ignorer / Conserver passaient l'un sous l'autre) ; faute de place, toute la rangée
+    // (polygone + boutons) passe sous Origine / Connaissances, sur une ligne
+    o.f.styler(&mut o.t, act, &[("flex-shrink", Value::Int(0))])?;
+    o.f.styler(&mut o.t, ligne, &[("flex-shrink", Value::Int(0))])?;
+    let mut cl_pa = o.t.classes(pa);
+    if !cl_pa.iter().any(|c| c == "flex-wrap-class") {
+        cl_pa.push("flex-wrap-class".into());
+        o.t.set_classes(pa, cl_pa);
+    }
+    // v24 : affichage Large = boutons en icônes (textes cachés, texte du bouton survolé de retour) : une copie des
+    // boutons par mode (Large / autres)
+    let vis_l = mode_visible(&mut o.t, src, ligne, None, "", OP_LARGE, &[], MODE_LARGE)?;
+    let vis_a = mode_visible(&mut o.t, src, ligne, None, "", OP_FM24, &[], MODE_MEDIUM)?;
+    o.t.deplacer(act, vis_a, None)?;
+    let act_l = o.t.cloner(act, vis_l, None)?;
+    let mut cl_l = o.t.classes(act_l);
+    cl_l.push(CLASSE_ICONES.into());
+    o.t.set_classes(act_l, cl_l);
+    crate::entete_tuile::attacher_feuille(&mut o.t, act_l);
+    for v in [vis_l, vis_a] {
+        o.f.styler(&mut o.t, v, &[("flex-shrink", Value::Int(0))])?;
+    }
+    regles_icones(&mut o.f)?;
     let n_vp = o.t.enfants(vp).len();
     let cp = plain(&mut o.t, vp, n_vp, &["row-direction-normal".into(), "flex-grow-class".into()], "")?;
     regle_vide(&mut o.t, cp);

@@ -6,6 +6,19 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 
 ## Français
 
+### v2.30 (13 décembre 2026)
+
+**Mode Moneyball et fiche joueur**
+- **Le mode Moneyball et le choix Attributs / Pizza / Stats /90 marchent sur une installation neuve** : depuis la mise à jour 27.2 de FM, la pizza ne se posait pas chez ceux qui installaient le skin pour la première fois (le mode semblait ne rien changer).
+- **Mode Moneyball, fiche toujours la même** : la vue liste (avec la pizza) est imposée même si tu avais choisi le polygone dans FM, la disposition des tuiles de la fiche est fixe, et la fiche prend les réglages de la fiche du skin de base tant que le mode est actif. Tout redevient comme avant quand tu retires le mode, y compris les fonctions qu'il avait coupées.
+- **Mode FM Guru** : en le quittant, les fonctions facultatives qu'il avait coupées (dont le mode Moneyball) reviennent.
+
+**Recrutement**
+- **Rapports du recruteur** (messages et Recrutement > Rapports) : les boutons Actions / Ignorer / Conserver restent sur une ligne au lieu de passer l'un sous l'autre. En affichage Large, Ignorer et Conserver passent en icônes pour gagner de la place (leur texte s'affiche au survol).
+
+**Calendrier**
+- **Rencontres** : le bouton « Organiser amical » n'apparaît plus en double à côté de « Partir en vacances ».
+
 ### v2.29 (13 décembre 2026)
 
 **Fiche joueur**
@@ -1417,6 +1430,19 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 ---
 
 ## English
+
+### v2.30 (13 December 2026)
+
+**Moneyball mode and player profile**
+- **Moneyball mode and the Attributes / Pizza / Stats /90 choice now work on a fresh install**: since FM update 27.2, the pizza was not added for players installing the skin for the first time (the mode seemed to change nothing).
+- **Moneyball mode, always the same profile**: the list view (with the pizza) is forced even if you picked the polygon in FM, the profile tile layout is fixed, and the profile uses the base skin profile settings while the mode is on. Everything goes back to how it was when you remove the mode, including the features it had turned off.
+- **FM Guru mode**: when you leave it, the optional features it had turned off (Moneyball mode included) come back.
+
+**Recruitment**
+- **Scout reports** (messages and Recruitment > Reports): the Actions / Discard / Acknowledge buttons stay on one line instead of stacking. In the Large layout, Discard and Acknowledge become icons to save space (their label shows on hover).
+
+**Calendar**
+- **Fixtures**: the "Arrange Friendly" button no longer shows up twice next to "Go On Holiday".
 
 ### v2.29 (13 December 2026)
 

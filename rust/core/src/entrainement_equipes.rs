@@ -18,7 +18,7 @@ pub type Ecrit = (usize, i64, Value);
 
 pub const MARQUEUR: &str = "entrainement_equipes";
 pub const MARQUEUR_EFFECTIF: &str = "effectif_boutons_entrainement";
-pub const VERSION: i64 = 13;
+pub const VERSION: i64 = 14; // v14 : plus d'« Organiser amical » en double (FM 27.2)
 
 pub const ENTETE: &str = "CalendarHeaderSeasonBlock";
 pub const EFFECTIF: &str = "TeamSquadBlock";
@@ -791,6 +791,12 @@ fn construire_calendrier(o: &mut Ouvert, mx: &Morceaux, kinito_rencontres: bool)
             };
             let v = t.cloner(vac, club, None)?;
             nommer(t, v, &format!("{PREFIXE}-vacances-{cle}"));
+            // FM 27.2 : ActionButtons contient aussi « Organiser amical » (#ArrangeFriendlyVisible) -> doublon
+            for k in t.enfants(v) {
+                if t.nom(k) == AMICAL_VISIBLE {
+                    t.retirer(k);
+                }
+            }
             f.styler(t, v, &[("margin-left", Value::Float(ECART_VACANCES))])?;
             msgs.push(format!("calendrier ({cle}) : « Partir en vacances » à côté des boutons FM"));
         }
@@ -906,6 +912,16 @@ fn rangee_rencontres_ok(t: &Modele, kinito_rencontres: bool) -> bool {
     presente == voulue
 }
 
+const AMICAL_VISIBLE: &str = "ArrangeFriendlyVisible";
+
+/// v14 : notre copie de « Partir en vacances » (v13 et avant) emportait « Organiser amical » (FM 27.2)
+fn amical_en_double(t: &Modele) -> bool {
+    let prefixe = format!("{PREFIXE}-vacances-");
+    t.parcours(None).into_iter().filter(|r| t.nom(*r).starts_with(&prefixe)).any(|v| {
+        t.parcours(Some(v)).into_iter().any(|r| t.nom(r) == AMICAL_VISIBLE)
+    })
+}
+
 fn finir_ouvert(mut o: Ouvert, ecrits: &mut Vec<Ecrit>) {
     o.t.finir();
     if o.f.modifiee {
@@ -924,6 +940,7 @@ pub fn appliquer(l: &Lecture, kinito_rencontres: bool) -> Result<(bool, Vec<Stri
         ));
     };
     let a_jour = marques(&a_ent.t).iter().any(|r| a_ent.t.nom(*r) == NOM_RACINE)
+        && !amical_en_double(&a_ent.t)
         && marques(&a_btn.t).iter().any(|r| a_btn.t.nom(*r) == NOM_BOUTON)
         && rangee_rencontres_ok(&a_ent.t, kinito_rencontres);
     if a_jour {

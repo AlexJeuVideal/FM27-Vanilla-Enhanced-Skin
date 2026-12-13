@@ -63,8 +63,40 @@ pub fn choisie(skin: &Path, nom: &str) -> Option<String> {
     def.valeurs.first().map(|v| v.id.to_string())
 }
 
-/// Vrai si « Fiche du skin de base » est active (`options.fiche_base_active`).
+static FORCE_MONEYBALL: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+
+/// Force le mode Moneyball vu par les options (`Some(true / false)`), `None` = le marqueur décide (comme
+/// `UIPICKER_MONEYBALL` en Python, sans toucher à l'environnement du processus).
+pub fn forcer_moneyball(v: Option<bool>) {
+    let n = match v {
+        None => 0,
+        Some(true) => 1,
+        Some(false) => 2,
+    };
+    FORCE_MONEYBALL.store(n, std::sync::atomic::Ordering::SeqCst);
+}
+
+/// Mode Moneyball posé (marqueur) ; `UIPICKER_MONEYBALL` = 1 / 0 le force (`options.moneyball_actif` : l'action
+/// Moneyball le pose pour les fonctions de la fiche qu'elle refait).
+pub fn moneyball_actif(skin: &Path) -> bool {
+    match FORCE_MONEYBALL.load(std::sync::atomic::Ordering::SeqCst) {
+        1 => return true,
+        2 => return false,
+        _ => {}
+    }
+    match std::env::var("UIPICKER_MONEYBALL").as_deref() {
+        Ok("1") => true,
+        Ok("0") => false,
+        _ => skin.join("backups/moneyball.actif").exists(),
+    }
+}
+
+/// Vrai si « Fiche du skin de base » est active (`options.fiche_base_active`). Toujours en mode Moneyball (le
+/// joueur, 2026-12-12 : « la fiche doit toujours être la même » ; un testeur gardait le polygone dans l'en-tête).
 pub fn fiche_base_active(skin: &Path) -> bool {
+    if moneyball_actif(skin) {
+        return true;
+    }
     if choisie(skin, "fiche_skin_base").as_deref() != Some("oui")
         || choisie(skin, "fiche_fmguru").as_deref() == Some("guru")
     {

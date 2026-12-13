@@ -364,10 +364,19 @@ def sources():
     out["groupe"] = s and (s, trouver(s, lambda r: typ(s, r).endswith("ButtonGroup")))
     out["bouton"] = s and (s, trouver(s, lambda r: typ(s, r).endswith("SIButton")
                                       and any(typ(s, k).endswith("SIText") for k in s.children(r))))
-    s = src_tree(SRC_AIGUILLAGE)
-    out["aiguillage"] = s and (s, trouver(s, lambda r: typ(s, r).endswith("BindableSwitchElement")
-                                          and s.name(r) == "IsGoalkeeper"))
-    out["variables"] = s and (s, trouver(s, lambda r: typ(s, r) == "SI.Bindable.BindingVariables"))
+    # FM 27.2 : la fiche d'origine n'a plus #IsGoalkeeper ni d'élément BindingVariables ; la fiche du jeu ne les avait
+    # que par une ancienne pizza -> installation neuve = plus de pizza (2026-12-13). Secours : modèles qui les ont.
+    for m in (SRC_AIGUILLAGE, "AttributesTableTemplate"):
+        s = src_tree(m)
+        out["aiguillage"] = s and (s, trouver(s, lambda r: typ(s, r).endswith("BindableSwitchElement")
+                                              and s.name(r) == "IsGoalkeeper"))
+        if out["aiguillage"] and out["aiguillage"][1] is not None:
+            break
+    for m in (SRC_AIGUILLAGE, "PlayerRecommendationsMainBlock"):   # celui de fiche_joueur_plus
+        s = src_tree(m)
+        out["variables"] = s and (s, trouver(s, lambda r: typ(s, r) == "SI.Bindable.BindingVariables"))
+        if out["variables"] and out["variables"][1] is not None:
+            break
     s = src_tree(SRC_REGLEUR)
     out["regleur"] = s and (s, trouver(s, lambda r: typ(s, r).endswith("BindingSetter")
                                        and isinstance(s.sd(r).get("BindFunction"), list)
@@ -1193,7 +1202,8 @@ def construire(t, st):
         msg.append("Moyen : efficacité tactique " + ("OK" if pc_ok["efficacite"] else "INTROUVABLE") + ", entraînement individuel "
                    + ("OK" if pc_ok["progression"] else "INTROUVABLE") + " (Grand / Petit : Pour / Contre)")
     msg.append("Pour / Contre à la place du polygone + Projets" if pc_ok
-               else "Pour / Contre : colonne du skin introuvable (fiche_joueur_plus pas appliquée ?)")
+               else "Pour / Contre : colonne du skin absente (fiche_joueur_plus pas appliquée ?), pizza posée sans")
+    # (2026-12-13) pas « introuvable » : ce mot bloque l'écriture (sans fiche_joueur_plus, plus de pizza du tout)
     if erreurs:
         msg.append(f"{erreurs} valeur(s) sans chemin remplacé (texte du modèle de FM changé ?)")
     return msg

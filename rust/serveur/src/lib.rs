@@ -4129,19 +4129,34 @@ impl Serveur {
     fn action_moneyball(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
         use fm27_core::{moneyball as mb, separateur, Atelier};
         let mut avant = Vec::new();
+        let fichier_coupees = self.backups().join(mb::FICHIER_COUPEES);
         if appliquer {
+            let mut coupees: Vec<String> = std::fs::read_to_string(&fichier_coupees)
+                .ok()
+                .and_then(|t| serde_json::from_str(&t).ok())
+                .unwrap_or_default();
             for n in mb::COUPEES {
                 if self.actif(n) {
                     let (code, v) = match n {
                         "colonne_temperament" => self.action_temperament(jeu, false),
                         "fiche_stats90" => self.action_stats90(jeu, false),
-                        _ => self.action_temperament_infos(jeu, false),
+                        "temperament_infos" => self.action_temperament_infos(jeu, false),
+                        _ => self.action_outil("retirer", n, &json!({})),
                     };
                     if code != 200 {
                         return (code, v);
                     }
-                    avant.push(format!("{n} : retirée (mode Moneyball)"));
+                    if !coupees.iter().any(|c| c == n) {
+                        coupees.push(n.to_string());
+                    }
+                    avant.push(format!("{n} : retirée (mode Moneyball, reposée en le retirant)"));
                 }
+            }
+            let _ = std::fs::write(&fichier_coupees, serde_json::to_string(&coupees).unwrap_or_default());
+            // fiche imposée (le joueur, 2026-12-12 : « la fiche doit toujours être la même ») : options de la fiche =
+            // celles de la fiche du skin de base ; ses fonctions refaites si ça change quelque chose
+            if let Err(r) = self.refaire_fiche_moneyball(true, &mut avant) {
+                return r;
             }
         }
         let outil = fm27_core::Outil::nouveau(&self.skin, jeu, mb::NOM_FONCTION, mb::MARQUEUR, &[]);
@@ -4159,17 +4174,21 @@ impl Serveur {
                 outil.desmarquer()?;
             }
             msgs.extend(if appliquer { mb::appliquer(&mut ateliers, &originaux)? } else { mb::retirer_tout(&mut ateliers, &originaux)? });
-            for (a, c) in ateliers.iter_mut().zip(&chemins) {
-                a.sauver_dans(c, g)?;
-            }
             let tuiles = jeu.join(mb::TUILES_BUNDLE);
             let orig_tuiles = {
                 let s = g.backup_path(&tuiles);
                 Atelier::ouvrir(if s.is_file() { &s } else { &tuiles })?
             };
             let mut a_t = Atelier::ouvrir(&tuiles)?;
+            // mb_grille : grille de la fiche imposée (compositions + PlayerReport non personnalisable)
+            let (chg_f, mf) = mb::grille_fiche::executer(&mut a_t, &orig_tuiles, &mut ateliers, &originaux, !appliquer)?;
+            msgs.extend(mf);
+            for (a, c) in ateliers.iter_mut().zip(&chemins) {
+                a.sauver_dans(c, g)?;
+            }
             let (chg, mg) = mb::grille(&mut a_t, &orig_tuiles, !appliquer)?;
             msgs.extend(mg);
+            let chg = chg || chg_f;
             if chg {
                 a_t.sauver_dans(&tuiles, g)?;
             }
@@ -4179,9 +4198,80 @@ impl Serveur {
             Ok(msgs)
         };
         match faire() {
-            Ok(msgs) => (200, json!({"message": "ok", "details": msgs})),
+            Ok(mut msgs) => {
+                if !appliquer {
+                    // mb_grille retirée : compositions de FM remises, celles du skin recalculées
+                    if self.actif("fiche_ordre_tuiles") {
+                        let (code, v) = self.action_outil("appliquer", "fiche_ordre_tuiles", &json!({}));
+                        if code != 200 {
+                            return (code, v);
+                        }
+                        msgs.push("fiche_ordre_tuiles refaite (ordre des tuiles du skin)".into());
+                    }
+                    if let Err(r) = self.refaire_fiche_moneyball(false, &mut msgs) {
+                        return r;
+                    }
+                    // fonctions coupées par le mode : reposées (avant, le retrait ne les remettait pas)
+                    let coupees: Vec<String> = std::fs::read_to_string(&fichier_coupees)
+                        .ok()
+                        .and_then(|t| serde_json::from_str(&t).ok())
+                        .unwrap_or_default();
+                    for n in &coupees {
+                        if self.actif(n) {
+                            continue;
+                        }
+                        let (code, v) = match n.as_str() {
+                            "colonne_temperament" => self.action_temperament(jeu, true),
+                            "fiche_stats90" => self.action_stats90(jeu, true),
+                            "temperament_infos" => self.action_temperament_infos(jeu, true),
+                            _ => self.action_outil("appliquer", n, &json!({})),
+                        };
+                        if code != 200 {
+                            return (code, v);
+                        }
+                        msgs.push(format!("{n} : reposée (coupée par le mode Moneyball)"));
+                    }
+                    let _ = std::fs::remove_file(&fichier_coupees);
+                }
+                (200, json!({"message": "ok", "details": msgs}))
+            }
             Err(e) => (400, json!({"message": e.to_string()})),
         }
+    }
+
+    /// `moneyball.refaire_fiche` : les fonctions de la fiche qui lisent `options::FICHE_BASE` (entete_fiche,
+    /// fiche_joueur_plus) refaites avec les options du mode (`avec`) ou celles du joueur, si elles diffèrent.
+    /// `UIPICKER_MONEYBALL` force le mode pendant ce temps (le marqueur n'est pas encore posé / déjà retiré).
+    fn refaire_fiche_moneyball(&self, avec: bool, msgs: &mut Vec<String>) -> Result<(), (u16, Value)> {
+        use fm27_core::options;
+        let valeurs = |force: bool| -> Vec<Option<String>> {
+            options::forcer_moneyball(Some(force));
+            let v = options::FICHE_BASE.iter().map(|(k, _)| options::get_effectif(&self.skin, k)).collect();
+            options::forcer_moneyball(None);
+            v
+        };
+        if valeurs(true) == valeurs(false) {
+            return Ok(());
+        }
+        options::forcer_moneyball(Some(avec));
+        let mut res = Ok(());
+        for n in fm27_core::moneyball::REFAITES {
+            if self.actif(n) {
+                let (code, v) = self.action_outil("appliquer", n, &json!({}));
+                if code != 200 {
+                    res = Err((code, v));
+                    break;
+                }
+            }
+        }
+        options::forcer_moneyball(None);
+        res?;
+        msgs.push(if avec {
+            "fiche refaite avec les options du mode (fiche du skin de base)".into()
+        } else {
+            "fiche refaite avec les options du joueur".into()
+        });
+        Ok(())
     }
 
     /// `fiche_stats90` (outils/joueur_fiche/fiche_stats90.py v8) : choix Attributs / Pizza / Stats /90 de la fiche ;

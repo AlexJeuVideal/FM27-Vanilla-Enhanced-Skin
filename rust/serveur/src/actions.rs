@@ -429,7 +429,11 @@ impl Serveur {
             let poser = |f: &fm27_core::catalogue::Fonction| {
                 let _ = std::fs::write(fm27_core::etat::marqueur(&self.backups(), f), "{\"actif\": true}");
             };
+            // fonctions facultatives coupées en entrant dans le mode (ex. Moneyball) : reposées en sortant (avant,
+            // seules celles de base revenaient et Moneyball restait décoché sans que le joueur le sache)
+            let fichier_guru = self.backups().join("avant_mode_guru.json");
             if Some(valeur) == o.bloque {
+                let mut coupees: Vec<String> = Vec::new();
                 for n in fm27_core::catalogue::ORDRE_FONCTIONS {
                     let Some(f) = fonction(n) else { continue };
                     if fm27_core::catalogue::AVEC_GURU.contains(n) {
@@ -437,16 +441,25 @@ impl Serveur {
                             poser(f);
                         }
                     } else if self.actif(n) {
+                        if f.facultatif {
+                            coupees.push(n.to_string());
+                        }
                         let _ = std::fs::remove_file(fm27_core::etat::marqueur(&self.backups(), f));
                     }
                 }
+                let _ = std::fs::write(&fichier_guru, serde_json::to_string(&coupees).unwrap_or_default());
             } else if avant.as_deref() == o.bloque {
+                let coupees: Vec<String> = std::fs::read_to_string(&fichier_guru)
+                    .ok()
+                    .and_then(|t| serde_json::from_str(&t).ok())
+                    .unwrap_or_default();
                 for n in fm27_core::catalogue::ORDRE_FONCTIONS {
                     let Some(f) = fonction(n) else { continue };
-                    if !f.facultatif && !self.actif(n) {
+                    if (!f.facultatif || coupees.iter().any(|c| c == n)) && !self.actif(n) {
                         poser(f);
                     }
                 }
+                let _ = std::fs::remove_file(&fichier_guru);
                 s.ligne(self.tr("sortie du mode FM Guru : skin de base remis", "leaving FM Guru mode: default skin back"));
             }
             s.ligne(self.tr(

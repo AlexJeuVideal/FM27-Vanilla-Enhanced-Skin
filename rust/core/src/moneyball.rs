@@ -20,21 +20,27 @@ use crate::uiargs::{build_args, parse_args, read_varint, write_varint};
 use crate::value::Value;
 
 /// fiche Stats /90 hors mode Moneyball (`fiche_stats90.py`) : briques de ce module
+pub mod grille_fiche;
 pub mod stats90;
 
 pub const NOM_FONCTION: &str = "moneyball";
 pub const MARQUEUR: &str = "moneyball";
 /// fonctions coupées tant que le mode est actif (`catalogue.BLOQUES_MONEYBALL`)
-pub const COUPEES: [&str; 3] = ["temperament_infos", "colonne_temperament", "fiche_stats90"];
+/// kinito_entete_large (2026-12-12) : sa bande Large a un polygone et cache la fiche où est la pizza
+pub const COUPEES: [&str; 4] = ["temperament_infos", "colonne_temperament", "fiche_stats90", "kinito_entete_large"];
+/// fonctions coupées en posant le mode (dans `backups\`) : reposées en le retirant
+pub const FICHIER_COUPEES: &str = "moneyball_coupees.json";
+/// fonctions de la fiche qui lisent `options::FICHE_BASE` : refaites en entrant / sortant du mode
+pub const REFAITES: [&str; 2] = ["entete_fiche", "fiche_joueur_plus"];
 
 // ---------------------------------------------------------------- mb_fiche
 const MODELE: &str = "PlayerAttributesLargeBlock";
-const VERSION: f64 = 36.0; // 36 (2026-12-12) : jauge de la tactique alignée sur les 4 du dessous
+const VERSION: f64 = 37.0; // 37 (2026-12-13) : vue liste forcée (polygonselected) ; 36 : jauge de la tactique alignée
 const ALIGN_CONTENT: i64 = 131072;
 const FLEX_WRAP: i64 = 131086;
 const VISIBILITE: i64 = 65551;
 const NOM: &str = "UIPickerMoneyball";
-const CLASSE: &str = "uipicker-essai-moneyball-fiche-v36";
+const CLASSE: &str = "uipicker-essai-moneyball-fiche-v37";
 const REPERE: &str = "--uipicker-moneyball";
 const VAR_POSTE: &str = "uipickermbposte";
 const VAR_ARC: &str = "uipickermbarc";
@@ -642,6 +648,9 @@ fn texte_avec(s: &Modele, r: i64, morceau: &str) -> bool {
         .is_some_and(|o| contient(&o, morceau.as_bytes()))
 }
 
+const SRC_AIGUILLAGE_SECOURS: &str = "AttributesTableTemplate"; // #IsGoalkeeper (person.IsGoalkeeper)
+const SRC_VARIABLES_SECOURS: &str = "PlayerRecommendationsMainBlock"; // élément BindingVariables (fiche_joueur_plus)
+
 fn ouvrir_src(l: &Lecture, nom: &str) -> Result<Option<Modele>> {
     Ok(cellule::source(l.ateliers, nom)?.map(|(m, _)| m))
 }
@@ -663,9 +672,25 @@ pub(crate) fn sources(l: &Lecture) -> Result<std::result::Result<Sources, String
     let bouton = trouver_src(l, SRC_BOUTONS, |s, r| {
         typ(s, r).ends_with("SIButton") && s.enfants(r).iter().any(|&k| typ(s, k).ends_with("SIText"))
     })?;
-    let aiguillage =
-        trouver_src(l, MODELE, |s, r| typ(s, r).ends_with("BindableSwitchElement") && s.nom(r) == "IsGoalkeeper")?;
-    let variables = trouver_src(l, MODELE, |s, r| typ(s, r) == "SI.Bindable.BindingVariables")?;
+    // FM 27.2 : la fiche d'origine n'a plus #IsGoalkeeper ni d'élément BindingVariables (seulement le Component) ;
+    // la fiche du jeu ne les avait que par une ancienne pizza -> installation neuve = plus de pizza du tout (le
+    // testeur : « Moneyball ne change rien »). Secours : modèles de FM qui les ont encore.
+    let est_aig = |s: &Modele, r: i64| typ(s, r).ends_with("BindableSwitchElement") && s.nom(r) == "IsGoalkeeper";
+    let est_var = |s: &Modele, r: i64| typ(s, r) == "SI.Bindable.BindingVariables";
+    let mut aiguillage = None;
+    for m in [MODELE, SRC_AIGUILLAGE_SECOURS] {
+        aiguillage = trouver_src(l, m, est_aig)?;
+        if aiguillage.is_some() {
+            break;
+        }
+    }
+    let mut variables = None;
+    for m in [MODELE, SRC_VARIABLES_SECOURS] {
+        variables = trouver_src(l, m, est_var)?;
+        if variables.is_some() {
+            break;
+        }
+    }
     let regleur = trouver_src(l, SRC_REGLEUR, |s, r| {
         typ(s, r).ends_with("BindingSetter")
             && s.sd(r).and_then(|d| d.get("BindFunction")).and_then(Value::as_list).is_some_and(|l| {
@@ -794,7 +819,53 @@ fn cible(t: &Modele) -> Option<i64> {
     t.enfants(sw).first().copied()
 }
 
+const CLASSE_LISTE_FORCEE: &str = "uipicker-mb-liste-forcee";
+
+fn chemin_direct_mut(t: &mut Modele, r: i64) -> Option<&mut Value> {
+    let b = t.sd_mut(r)?.get_mut("Binding")?;
+    if b.get("m_kind").and_then(Value::as_i64) != Some(1) {
+        return None;
+    }
+    b.get_mut("m_direct")?.get_mut("Path")?.get_mut("m_path")
+}
+
+/// `mb_fiche.forcer_liste` (le joueur : « certains ont toujours le polygone ») : le choix liste / polygone de FM
+/// (polygonselected) est gardé chez chacun ; ceux qui avaient le polygone ne voyaient pas la vue liste (où est la
+/// pizza) : chaque liaison directe sur polygonselected -> const.False (vue liste toujours), repérée pour le retrait
+fn forcer_liste(t: &mut Modele) -> usize {
+    let mut n = 0;
+    for r in t.parcours(None) {
+        let Some(p) = chemin_direct_mut(t, r) else { continue };
+        if p.as_str().unwrap_or("").to_lowercase() != "polygonselected" {
+            continue;
+        }
+        *p = Value::from("const.False");
+        if !a_classe(t, r, CLASSE_LISTE_FORCEE) {
+            ajouter(t, r, &[CLASSE_LISTE_FORCEE]);
+        }
+        n += 1;
+    }
+    n
+}
+
+/// `mb_fiche.rendre_choix` : retrait, les liaisons forcées reprennent polygonselected
+fn rendre_choix(t: &mut Modele) -> usize {
+    let mut n = 0;
+    for r in t.parcours(None) {
+        if !a_classe(t, r, CLASSE_LISTE_FORCEE) {
+            continue;
+        }
+        if let Some(p) = chemin_direct_mut(t, r) {
+            *p = Value::from("polygonselected");
+        }
+        retirer_classes(t, r, &[CLASSE_LISTE_FORCEE]);
+        n += 1;
+    }
+    n
+}
+
 fn retirer_ecran(t: &mut Modele, f: Option<&mut Feuille>) -> Result<bool> {
+    let rendu = rendre_choix(t) > 0;
     if let Some(f) = f {
         for r in t.parcours(None) {
             let cl = t.classes(r);
@@ -816,7 +887,7 @@ fn retirer_ecran(t: &mut Modele, f: Option<&mut Feuille>) -> Result<bool> {
     for &r in &old {
         retirer(t, r);
     }
-    Ok(!old.is_empty() || !caches.is_empty())
+    Ok(rendu || !old.is_empty() || !caches.is_empty())
 }
 
 fn retirer_classes(t: &mut Modele, r: i64, cs: &[&str]) {
@@ -1823,6 +1894,7 @@ fn construire_fiche(l: &Lecture, t: &mut Modele, f: &mut Feuille) -> Result<Vec<
     let Some(vue) = cible(t) else {
         return Ok(vec!["vue des attributs (aiguillage polygonselected) introuvable".into()]);
     };
+    let forces = forcer_liste(t);
     let src = match sources(l)? {
         Ok(s) => s,
         Err(m) => return Ok(vec![m]),
@@ -1871,11 +1943,13 @@ fn construire_fiche(l: &Lecture, t: &mut Modele, f: &mut Feuille) -> Result<Vec<
         ));
         msg.push("Pour / Contre à la place du polygone + Projets".into());
     } else {
-        msg.push("Pour / Contre : colonne du skin introuvable (fiche_joueur_plus pas appliquée ?)".into());
+        // pas « introuvable » : ce mot bloque l'écriture de la fiche (sans fiche_joueur_plus, plus de pizza du tout)
+        msg.push("Pour / Contre : colonne du skin absente (fiche_joueur_plus pas appliquée ?), pizza posée sans".into());
     }
     if erreurs > 0 {
         msg.push(format!("{erreurs} valeur(s) sans chemin remplacé (texte du modèle de FM changé ?)"));
     }
+    msg.push(format!("vue liste forcée ({forces} liaison(s) polygonselected -> const.False)"));
     Ok(msg)
 }
 
@@ -2271,9 +2345,9 @@ fn role_retirer(l: &Lecture) -> Result<Etape> {
 }
 
 // ---------------------------------------------------------------- mb_partout
-const PARTOUT_VERSION: f64 = 14.0;
+const PARTOUT_VERSION: f64 = 15.0; // 15 (2026-12-13) : vue liste forcée (polygonselected)
 const NOM_PARTOUT: &str = "UIPickerMoneyballPartout";
-const CLASSE_PARTOUT: &str = "uipicker-essai-moneyball-partout-v14";
+const CLASSE_PARTOUT: &str = "uipicker-essai-moneyball-partout-v15";
 const MODELES_PARTOUT: [&str; 7] = [
     "AttributesTableTemplateIndividualTraining",
     "ScoutingReportBlock_Large",
@@ -2466,7 +2540,8 @@ fn nettoyer_partout(t: &mut Modele) -> bool {
             fait = true;
         }
     }
-    nettoyer_prefixe(t, &[CLASSE_MASQUE], &[PREFIXE_POLY]) || fait
+    let rendu = rendre_choix(t) > 0; // v15 : choix liste / polygone de FM rendu
+    nettoyer_prefixe(t, &[CLASSE_MASQUE], &[PREFIXE_POLY]) || fait || rendu
 }
 
 fn sans_traits(t: &mut Modele, f: &mut Feuille) -> Result<Option<i64>> {
@@ -2594,7 +2669,12 @@ fn partout_appliquer(l: &Lecture) -> Result<Etape> {
         };
         let vide = VIDES.iter().find(|v| v.0 == nom).map(|v| v.1);
         let fait_attr = (!MODELES_PARTOUT.contains(&nom) && vide.is_none()) || a_nom_classe(&o.t, NOM_PARTOUT, CLASSE_PARTOUT);
-        if fait_attr && araignees.iter().all(|&r| a_classe(&o.t, r, CLASSE_POLY)) {
+        let a_forcer = o
+            .t
+            .parcours(None)
+            .into_iter()
+            .any(|r| o.t.liaison(r, "Binding").unwrap_or_default().to_lowercase() == "polygonselected");
+        if fait_attr && !a_forcer && araignees.iter().all(|&r| a_classe(&o.t, r, CLASSE_POLY)) {
             continue;
         }
         neutraliser(&mut o.f);
@@ -2618,6 +2698,11 @@ fn partout_appliquer(l: &Lecture) -> Result<Etape> {
                 ajouter(&mut o.t, r, &[CLASSE_MASQUE, CLASSE_POLY]);
             }
             res.push(format!("{} polygone(s) masqué(s)", araignees.len()));
+        }
+        // v15 (le joueur : « certains ont toujours le polygone ») : vue liste forcée quel que soit leur choix dans FM
+        let forces = forcer_liste(&mut o.t);
+        if forces > 0 {
+            res.push(format!("vue liste forcée ({forces} liaison(s) polygonselected)"));
         }
         msgs.extend(prefixe(nom, res));
         ecrire(&mut o, &mut ecrits);
