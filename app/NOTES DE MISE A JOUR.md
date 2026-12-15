@@ -6,6 +6,11 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 
 ## Français
 
+### v2.33 (15 décembre 2026)
+
+**Mise à jour de FM**
+- **Compatible avec la mise à jour de FM du 15 décembre** : toutes les fonctions du skin ont été vérifiées sur les nouveaux fichiers du jeu, rien n'a bougé. L'app reconnaît les nouveaux fichiers d'origine : après la mise à jour de FM, il suffit de réinstaller le skin depuis l'app (FM fermé).
+
 ### v2.32 (15 décembre 2026)
 
 **Mode Moneyball et fiche joueur**
@@ -1440,6 +1445,11 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 ---
 
 ## English
+
+### v2.33 (15 December 2026)
+
+**FM update**
+- **Compatible with the FM update of 15 December**: every function of the skin was checked against the new game files, nothing moved. The app recognises the new original files: after the FM update, just reinstall the skin from the app (FM closed).
 
 ### v2.32 (15 December 2026)
 
