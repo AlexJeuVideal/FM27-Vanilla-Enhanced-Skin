@@ -179,6 +179,98 @@ const POSTES: [Poste; 11] = [
              ("pasp", 80.0), ("rec", 6.0), ("spr", 28.0)]),
 ];
 
+/// Textes affichés (fr, en), comme `mb_fiche.TRAD` : les tables gardent le français, `texte_fixe` traduit en posant
+/// (aussi en MAJUSCULES et sans « /90 »). Le serveur règle la langue par [`regler_langue`] avant de poser.
+pub const TEXTES: [(&str, &str); 54] = [
+    ("Attaque", "Attack"),
+    ("Création", "Creation"),
+    ("Défense", "Defence"),
+    ("Physique", "Physical"),
+    ("Gardien", "Goalkeeper"),
+    ("Possession", "Possession"),
+    ("xG hors pén./90", "Non-penalty xG/90"),
+    ("Tirs cadrés/90", "Shots on target/90"),
+    ("% tirs cadrés", "% shots on target"),
+    ("Dribbles réussis/90", "Dribbles completed/90"),
+    ("Passes progressives/90", "Progressive passes/90"),
+    ("Passes réussies/90", "Passes completed/90"),
+    ("% passes réussies", "% passes completed"),
+    ("% centres réussis", "% crosses completed"),
+    ("Ballons récupérés/90", "Possession won/90"),
+    ("Tacles réussis/90", "Tackles completed/90"),
+    ("% tacles réussis", "% tackles completed"),
+    ("Interceptions/90", "Interceptions/90"),
+    ("Têtes clés/90", "Key headers/90"),
+    ("Sprints/90", "Sprints/90"),
+    ("xG évités/90", "xG prevented/90"),
+    ("Arrêts/90", "Saves/90"),
+    ("% arrêts", "% saves"),
+    ("Possession perdue/90", "Possession lost/90"),
+    ("Distance/90", "Distance/90"),
+    ("% têtes gagnées", "% headers won"),
+    ("Buts encaissés/90", "Goals conceded/90"),
+    ("Buts/90", "Goals/90"),
+    ("Tirs/90", "Shots/90"),
+    ("Passes décisives/90", "Assists/90"),
+    ("Passes clés/90", "Key passes/90"),
+    ("Occasions créées/90", "Chances created/90"),
+    ("Pressings tentés/90", "Pressures attempted/90"),
+    ("Pressings réussis/90", "Pressures completed/90"),
+    ("Tacles décisifs/90", "Key tackles/90"),
+    ("Dégagements/90", "Clearances/90"),
+    ("Tirs contrés/90", "Shots blocked/90"),
+    ("Contres/90", "Blocks/90"),
+    ("Tous", "All"),
+    ("GB", "GK"),
+    ("D (C)", "D (C)"),
+    ("D (D/G)", "D (R/L)"),
+    ("DL (D/G)", "WB (R/L)"),
+    ("MD", "DM"),
+    ("M (C)", "M (C)"),
+    ("M (D/G)", "M (R/L)"),
+    ("MO (C)", "AM (C)"),
+    ("MO (D/G)", "AM (R/L)"),
+    ("BT", "ST"),
+    ("Efficacité tactique", "Tactical effectiveness"),
+    ("Entraînement individuel", "Individual training"),
+    (TEXTE_VIDE, "Moneyball mode: no attributes. The player's per-90 stats are on their profile."),
+    ("Pizza", "Pizza"),
+    ("Stats /90", "Stats /90"),
+];
+
+/// (suffixe de langue, [(fr, traduit)]) réglés par le serveur ; vide = français
+static LANGUE: std::sync::RwLock<(String, Vec<(String, String)>)> = std::sync::RwLock::new((String::new(), Vec::new()));
+
+/// Langue du skin pour les textes posés : `suffixe` = `langue.SUFFIXE` (vide en français), `traduire(fr, en)`.
+pub fn regler_langue(suffixe: &str, traduire: impl Fn(&str, &str) -> String) {
+    let v = TEXTES.iter().map(|(fr, en)| (fr.to_string(), traduire(fr, en))).collect();
+    if let Ok(mut l) = LANGUE.write() {
+        *l = (suffixe.to_string(), v);
+    }
+}
+
+fn traduit(texte: &str) -> String {
+    let Ok(l) = LANGUE.read() else { return texte.to_string() };
+    if let Some((_, tr)) = l.1.iter().find(|(fr, _)| fr == texte) {
+        return tr.clone();
+    }
+    for (fr, tr) in &l.1 {
+        if fr.to_uppercase() == texte {
+            return tr.to_uppercase();
+        }
+        if fr.contains("/90") && fr.replace("/90", "") == texte {
+            return tr.replace("/90", "");
+        }
+    }
+    texte.to_string()
+}
+
+/// classe de version + suffixe de langue (autre langue : la pose est refaite, textes traduits)
+fn sx(classe: &str) -> String {
+    let s = LANGUE.read().map(|l| l.0.clone()).unwrap_or_default();
+    format!("{classe}{s}")
+}
+
 // liste Stats /90
 const VAR_VUE: &str = "uipickermbvue";
 const NOM_BOUTON_VUE: &str = "UIPickerMbBoutonVue";
@@ -756,6 +848,8 @@ struct Ctx<'a> {
 }
 
 fn texte_fixe(t: &mut Modele, src: &Src, parent: i64, texte: &str, classes: &[&str]) -> Result<i64> {
+    let texte = traduit(texte);
+    let texte = texte.as_str();
     let r = copie(t, src, parent, None, false, false)?;
     if let Some(sd) = t.sd_mut(r) {
         if let Some(tb) = sd.get_mut("TextBinding") {
@@ -1903,7 +1997,7 @@ fn construire_fiche(l: &Lecture, t: &mut Modele, f: &mut Feuille) -> Result<Vec<
     let c = Ctx { g: geo(d, rx, ry, ll, hl), sujet: "person.".into(), src: &src };
     bandes(f, c.g.d)?;
     let pieds = premier(t, Some(vue), |t, r| t.nom(r) == PIEDS);
-    let racine = plain(t, vue, None, &[CLASSE], NOM)?;
+    let racine = plain(t, vue, None, &[sx(CLASSE).as_str()], NOM)?;
     attacher(t, racine);
     regle(
         f,
@@ -1973,7 +2067,7 @@ type Etape = (Vec<String>, Vec<Ecrit>);
 
 fn fiche_appliquer(l: &Lecture) -> Result<Etape> {
     let Some(mut o) = l.ouvrir(MODELE, false)? else { return Ok((vec![format!("{MODELE} introuvable")], vec![])) };
-    if a_nom_classe(&o.t, NOM, CLASSE) {
+    if a_nom_classe(&o.t, NOM, &sx(CLASSE)) {
         return Ok((vec![], vec![]));
     }
     let m = construire_fiche(l, &mut o.t, &mut o.f)?;
@@ -2128,7 +2222,7 @@ fn construire_bulle(l: &Lecture, t: &mut Modele, f: &mut Feuille) -> Result<Vec<
         }
     }
     bandes(f, c.g.d)?;
-    let racine = plain(t, contenu, index_de(t, contenu, bloc), &[CLASSE_BULLE], NOM_BULLE)?;
+    let racine = plain(t, contenu, index_de(t, contenu, bloc), &[sx(CLASSE_BULLE).as_str()], NOM_BULLE)?;
     attacher(t, racine);
     regle(f, t, racine, &[("flex-grow", fl(1.0)), ("flex-direction", mot("column"))])?;
     let erreurs = pizza_postes(&c, t, f, racine, None, true, 1.0, false, false)?;
@@ -2166,7 +2260,7 @@ fn construire_bulle(l: &Lecture, t: &mut Modele, f: &mut Feuille) -> Result<Vec<
 
 fn bulle_appliquer(l: &Lecture) -> Result<Etape> {
     let Some(mut o) = l.ouvrir(BULLE, false)? else { return Ok((vec![format!("{BULLE} introuvable")], vec![])) };
-    if a_nom_classe(&o.t, NOM_BULLE, CLASSE_BULLE) {
+    if a_nom_classe(&o.t, NOM_BULLE, &sx(CLASSE_BULLE)) {
         return Ok((vec![], vec![]));
     }
     let m = construire_bulle(l, &mut o.t, &mut o.f)?;
@@ -2577,7 +2671,7 @@ fn vider(c: &Ctx, t: &mut Modele, f: &mut Feuille, panneau_nom: &str) -> Result<
         attacher(t, k);
         ajouter(t, k, &[CLASSE_MASQUE]);
     }
-    let boite = plain(t, panneau, None, &[CLASSE_PARTOUT], NOM_PARTOUT)?;
+    let boite = plain(t, panneau, None, &[sx(CLASSE_PARTOUT).as_str()], NOM_PARTOUT)?;
     regle(
         f,
         t,
@@ -2616,7 +2710,7 @@ fn construire_partout(src: &Sources, t: &mut Modele, f: &mut Feuille, nom: &str)
             masques += 1;
         }
         attacher(t, parent);
-        let racine = plain(t, parent, Some(index), &[CLASSE_PARTOUT], NOM_PARTOUT)?;
+        let racine = plain(t, parent, Some(index), &[sx(CLASSE_PARTOUT).as_str()], NOM_PARTOUT)?;
         attacher(t, racine);
         regle(f, t, racine, &[("flex-direction", mot("column")), ("flex-shrink", fl(0.0)), ("align-items", mot("center"))])?;
         if GRANDS.contains(&nom) {
@@ -2668,7 +2762,7 @@ fn partout_appliquer(l: &Lecture) -> Result<Etape> {
             vec![]
         };
         let vide = VIDES.iter().find(|v| v.0 == nom).map(|v| v.1);
-        let fait_attr = (!MODELES_PARTOUT.contains(&nom) && vide.is_none()) || a_nom_classe(&o.t, NOM_PARTOUT, CLASSE_PARTOUT);
+        let fait_attr = (!MODELES_PARTOUT.contains(&nom) && vide.is_none()) || a_nom_classe(&o.t, NOM_PARTOUT, &sx(CLASSE_PARTOUT));
         let a_forcer = o
             .t
             .parcours(None)
@@ -2784,7 +2878,7 @@ fn onglet(t: &mut Modele) -> Result<Vec<String>> {
         return Ok(vec!["#is-left-player-goalkeeper introuvable".into()]);
     };
     let pa = t.parent_de(gauche).ok_or_else(|| Error("sans parent".into()))?;
-    plain(t, pa, None, &[CLASSE_COMP], NOM_COMP)?;
+    plain(t, pa, None, &[sx(CLASSE_COMP).as_str()], NOM_COMP)?;
     Ok(vec![format!("onglet Attributs : {n} blocs d'attributs masqués (pied / taille gardés)")])
 }
 
@@ -2797,7 +2891,7 @@ fn bouton_sur_le_cote(src: &Sources, t: &mut Modele, f: &mut Feuille, fr: i64, r
     sd_set(t, env, "ValueVariables_UxmlAttributeFlags", Value::Int(1));
     sd_set(t, env, "BindFunction", Value::List(vec![]));
     sd_set(t, env, "BindFunction_UxmlAttributeFlags", Value::Int(1));
-    t.set_classes(env, vec![CLASSE_COMP.into()]);
+    t.set_classes(env, vec![sx(CLASSE_COMP)]);
     regle(f, t, env, &[("flex-direction", mot("row")), ("flex-grow", fl(1.0)), ("flex-shrink", fl(1.0)), ("min-width", fl(0.0))])?;
     for k in [gauche, rangee, droite] {
         t.deplacer(k, env, None)?;
@@ -2854,7 +2948,7 @@ fn ensemble(src: &Sources, t: &mut Modele, f: &mut Feuille) -> Result<Vec<String
         (Some(fr), Some(dr)) => {
             regle_classe(f, CLASSE_GRANDIT, vec![p(pid("flex-grow"), 2, fl(1.0))])?;
             ajouter(t, fr, &[CLASSE_GRANDIT]);
-            let rangee = plain(t, fr, index_de(t, fr, dr), &[CLASSE_COMP], NOM_COMP)?;
+            let rangee = plain(t, fr, index_de(t, fr, dr), &[sx(CLASSE_COMP).as_str()], NOM_COMP)?;
             attacher(t, fr);
             regle(
                 f,
@@ -2871,7 +2965,7 @@ fn ensemble(src: &Sources, t: &mut Modele, f: &mut Feuille) -> Result<Vec<String
             rangee
         }
         _ => {
-            let rangee = plain(t, cadre, None, &[CLASSE_COMP], NOM_COMP)?;
+            let rangee = plain(t, cadre, None, &[sx(CLASSE_COMP).as_str()], NOM_COMP)?;
             regle(
                 f,
                 t,
@@ -2926,7 +3020,7 @@ fn comparaison_appliquer(l: &Lecture) -> Result<Etape> {
             msgs.push(format!("{nom} introuvable"));
             continue;
         };
-        if a_nom_classe(&o.t, NOM_COMP, CLASSE_COMP) {
+        if a_nom_classe(&o.t, NOM_COMP, &sx(CLASSE_COMP)) {
             continue;
         }
         neutraliser(&mut o.f);

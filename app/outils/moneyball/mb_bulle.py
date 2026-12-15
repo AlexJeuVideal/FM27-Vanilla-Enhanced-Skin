@@ -40,6 +40,7 @@ import UnityPy
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mb_fiche as m  # noqa: E402  (briques de la pizza ; importe aussi chemins / commun)
+import langue  # noqa: E402
 import notes_au_lieu_des_libelles as nb  # noqa: E402
 import feliciter_coches as fc  # noqa: E402
 import sauvegarde_originaux as backup  # noqa: E402
@@ -52,7 +53,7 @@ NOM = "UIPickerMoneyballBulle"
 CLASSE_INFOS = "uipicker-mb-infos-aere"   # v13 : marge sous chaque ligne de la colonne Infos
 NOM_TRAIT = "UIPickerMoneyballTraitPiedsBulle"   # v13 : trait entre pieds et caractéristiques
 NOM_PIEDS = "UIPickerMoneyballPiedsBulle"   # v9 : pieds de tous les joueurs dans Infos, au-dessus des caractéristiques
-CLASSE = f"uipicker-essai-moneyball-bulle-v{VERSION}"
+CLASSE = f"uipicker-essai-moneyball-bulle-v{VERSION}{langue.SUFFIXE}"   # autre langue : refait (textes traduits)
 VAR_RACINE = "{uipickermbarc}{Int|%d|}"      # ajoutée aux value-vars de la racine (BindingVariablesComponent)
 POSTE = 0                                     # préréglage de essai_moneyball_fiche.POSTES : 0 = Tous
 

@@ -196,7 +196,7 @@ fn enveloppe(c: &Ctx, t: &mut Modele, f: &mut Feuille, exp: i64) -> Result<i64> 
     }
     sd_set(t, env, "BindFunction", Value::List(fns));
     sd_set(t, env, "BindFunction_UxmlAttributeFlags", Value::Int(1));
-    t.set_classes(env, vec!["flex-grow-class".into(), "align-self-stretch".into(), CLASSE_S90.into()]);
+    t.set_classes(env, vec!["flex-grow-class".into(), "align-self-stretch".into(), sx(CLASSE_S90)]);
     regle(f, t, env, &[("flex-grow", fl(1.0)), ("flex-direction", mot("column")), ("min-width", fl(0.0)), ("min-height", fl(0.0))])?;
     t.deplacer(exp, env, None)?;
     Ok(env)
@@ -724,7 +724,7 @@ fn construire(l: &Lecture, t: &mut Modele, f: &mut Feuille) -> Result<Vec<String
 fn s90_appliquer(l: &Lecture) -> Result<Etape> {
     let Some(mut o) = l.ouvrir(MODELE, false)? else { return Ok((vec![format!("{MODELE} introuvable")], vec![])) };
     let mut ecrits = Vec::new();
-    if a_nom_classe(&o.t, NOM_S90, CLASSE_S90) {
+    if a_nom_classe(&o.t, NOM_S90, &sx(CLASSE_S90)) {
         // fiche_joueur_plus refaite après nous : Infos de nouveau sous le polygone, gabarits d'une vue d'avant
         let mut msgs = Vec::new();
         if infos_devant(&mut o.f, &mut o.t)? {

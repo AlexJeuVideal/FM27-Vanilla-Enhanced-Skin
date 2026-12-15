@@ -102,7 +102,8 @@ VARIABLE_POLYGONE_V1 =",{polygonselected}{Bool|0|(Session&#44;Implicit&#44;{}&#4
 OPTION_STATS90 = "infobulle_stats90"          # sous-option (options.OPTIONS, script infobulle_pieds) : « avec » = 3 choix
 MARKER_STATS90 = os.path.join(backup.BACKUP_DIR, "infobulle_stats90.actif")   # sinon : fonction facultative (marqueur)
 MARKER_MONEYBALL = os.path.join(backup.BACKUP_DIR, "moneyball.actif")          # mode Moneyball : passe par-dessus
-VERSION_TROIS_CHOIX = "uipicker-infobulle-polygone-v23"
+import langue  # noqa: E402
+VERSION_TROIS_CHOIX = "uipicker-infobulle-polygone-v23" + langue.SUFFIXE   # liste Stats /90 traduite (mb_fiche.TRAD)
 VAR_CHOIX = "uipickerbullechoix"              # 0 Attributs, 1 Polygone, 2 Stats /90
 CLASSE_VARS_CHOIX = "uipicker-infobulle-choix-vars"   # repère de « Content » devenu BindingSetter (rendu au retrait)
 NOM_CHOIX = "UIPickerChoixInfobulle"

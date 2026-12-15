@@ -6,6 +6,11 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 
 ## Français
 
+### v2.32 (15 décembre 2026)
+
+**Mode Moneyball et fiche joueur**
+- **Mode Moneyball et Stats /90 traduits** : les libellés de la pizza et de la liste de stats, les postes, les titres et le texte « pas d'attributs » suivent maintenant la langue de l'app (10 langues), au lieu de rester en français.
+
 ### v2.31 (13 décembre 2026)
 
 **Mode Moneyball**
@@ -1435,6 +1440,11 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 ---
 
 ## English
+
+### v2.32 (15 December 2026)
+
+**Moneyball mode and player profile**
+- **Moneyball mode and Stats /90 translated**: the labels of the pizza and of the stats list, the positions, the titles and the "no attributes" text now follow the app's language (10 languages) instead of staying in French.
 
 ### v2.31 (13 December 2026)
 

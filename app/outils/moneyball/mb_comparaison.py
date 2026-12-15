@@ -18,6 +18,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mb_fiche as m  # noqa: E402  (briques de la pizza ; importe aussi chemins / commun)
+import langue  # noqa: E402
 import notes_au_lieu_des_libelles as nb  # noqa: E402
 import feliciter_coches as fc  # noqa: E402
 from arbre import Styles  # noqa: E402
@@ -26,7 +27,7 @@ from elements import typ, plain  # noqa: E402
 VERSION = 13   # v13 : curseur de FM sur les boutons (mb_fiche v40) ; v12 : bouton Pizza / Stats en icônes (mb_fiche v39) ; v11 : libellés coupés = texte entier au survol (mb_fiche v38) ; v10 : Grand, boutons Pizza / Stats l'un sur l'autre ; liste Stats /90 resserrée, moitiés qui coupent
 NOM = "UIPickerMoneyballComparaison"
 NOM_ENVELOPPE = "UIPickerMoneyballComparaisonVue"
-CLASSE = f"uipicker-essai-moneyball-comparaison-v{VERSION}"
+CLASSE = f"uipicker-essai-moneyball-comparaison-v{VERSION}{langue.SUFFIXE}"   # autre langue : refait (textes traduits)
 ONGLET = "OnThePitchComparisonAttributesTab"
 ENSEMBLE = "PlayerAttributesComparison"
 MODELES = [ONGLET, ENSEMBLE]

@@ -29,6 +29,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "commun"))
 import chemins  # noqa: E402,F401  (dossiers des catégories : les scripts s'importent entre eux)
 import mb_fiche as mb  # noqa: E402  (briques de la liste Stats /90, jamais modifiées ici)
+import langue  # noqa: E402
 import notes_au_lieu_des_libelles as nb  # noqa: E402
 import sauvegarde_originaux as backup  # noqa: E402
 from arbre import Styles, polygon_visible, polygon_button  # noqa: E402
@@ -38,7 +39,7 @@ from notes_installations import decode_args, encode_args  # noqa: E402
 MODELE = mb.MODELE                       # PlayerAttributesLargeBlock
 VERSION = 8   # v8 : curseur de FM sur les boutons ; v7 : Infos par-dessus le polygone de droite en Large ; v6 : bouton de FM caché aussi sur la fiche de l'app (Rust) ; v2 : libellés coupés = texte entier au survol ; v3 : + Pizza, boutons à icône ; v4 : pizza (feuille
 # attachée), panneau de la pizza qui prend la souris ; v5 : gabarit = taille des attributs, boutons de nouveau à droite
-CLASSE = f"uipicker-fiche-stats90-v{VERSION}"
+CLASSE = f"uipicker-fiche-stats90-v{VERSION}{langue.SUFFIXE}"   # autre langue : refait (textes traduits)
 NOM = "UIPickerStats90"                  # BindingSetter autour de l'ExpandableContentElement (variables)
 NOM_VUE = "UIPickerStats90Vue"           # dernier enfant de l'aiguillage (Stats /90)
 NOM_PIZZA = "UIPickerStats90Pizza"       # v3 : 2e enfant de l'aiguillage (Pizza)

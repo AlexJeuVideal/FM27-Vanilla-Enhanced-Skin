@@ -4128,6 +4128,7 @@ impl Serveur {
     /// étapes, grille de l'infobulle, marqueur ; retirer = étapes à l'envers, grille d'origine.
     fn action_moneyball(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
         use fm27_core::{moneyball as mb, separateur, Atelier};
+        mb::regler_langue(&self.suffixe_langue(), |fr, en| self.texte_skin(fr, en));
         let mut avant = Vec::new();
         let fichier_coupees = self.backups().join(mb::FICHIER_COUPEES);
         if appliquer {
@@ -4278,6 +4279,7 @@ impl Serveur {
     /// pas avec le mode Moneyball (coupée par lui).
     fn action_stats90(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
         use fm27_core::{moneyball::stats90 as s90, separateur, Atelier};
+        fm27_core::moneyball::regler_langue(&self.suffixe_langue(), |fr, en| self.texte_skin(fr, en));
         if appliquer && self.actif("moneyball") {
             return (200, json!({"message": "ok", "details": ["fiche_stats90 : coupée par le mode Moneyball, rien à faire"]}));
         }

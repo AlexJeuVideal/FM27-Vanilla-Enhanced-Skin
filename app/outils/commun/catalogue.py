@@ -119,7 +119,7 @@ FONCTIONS = {
                                "duration)",
                             aide=RESET_DISPOSITIONS),
     # 2026-12-12, le joueur ; validé 2026-12-13 ; de base le 2026-12-13 (le joueur : « ça DOIT être dans la fiche de base »)
-    "fiche_stats90": dict(cat="joueur_fiche",
+    "fiche_stats90": dict(cat="joueur_fiche", textes=True,   # textes : libellés de la liste (2026-12-13)
                           fr="Fiche joueur : 3 choix Attributs / Pizza / Stats /90 (stats de la saison par 90 "
                              "minutes à la place des attributs)",
                           en="Player profile: 3 choices Attributes / Pizza / Stats /90 (season per-90 stats "
@@ -586,7 +586,7 @@ FONCTIONS = {
     ),
     # --- Mode Moneyball (2026-12-10) : posé en dernier, par-dessus les autres affichages ; coupe BLOQUES_MONEYBALL ---
     "moneyball": dict(
-        cat="moneyball", facultatif=True,
+        cat="moneyball", facultatif=True, textes=True,   # textes : pizza, liste, postes (2026-12-13)
         fr=("Mode Moneyball : les stats /90 du joueur au lieu des attributs, partout (fiche, survol, rapports, "
             "comparaisons, entraînement individuel) : pizza par poste et liste Stats /90"),
         en=("Moneyball mode: the player's per-90 stats instead of attributes, everywhere (profile, hover, reports, "

@@ -65,6 +65,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "commun"))
 import chemins  # noqa: E402,F401  (dossiers des catégories : les scripts s'importent entre eux)
+import langue  # noqa: E402
 import notes_au_lieu_des_libelles as nb  # noqa: E402
 import feliciter_coches as fc  # noqa: E402  (ouvrir, enregistrer)
 from arbre import Styles, no_styles  # noqa: E402
@@ -77,7 +78,7 @@ ALIGN_CONTENT = 131072   # StylePropertyId.AlignContent
 FLEX_WRAP = 131086   # StylePropertyId.FlexWrap (mot-clé « wrap », type 7)
 VISIBILITE = 65551   # StylePropertyId.Visibility (valeur mot-clé « hidden », type 7)
 NOM = "UIPickerMoneyball"
-CLASSE = f"uipicker-essai-moneyball-fiche-v{VERSION}"
+CLASSE = f"uipicker-essai-moneyball-fiche-v{VERSION}{langue.SUFFIXE}"   # autre langue : refait (textes traduits)
 REPERE = "--uipicker-moneyball"          # propriété perso de nos règles à sélecteurs (les retrouver)
 VAR_POSTE = "uipickermbposte"
 VAR_ARC = "uipickermbarc"
@@ -217,6 +218,82 @@ POSTES = [
     ("BT", [("xg", .75), ("tc", 2.2), ("tcp", 60), ("xa", .25), ("dri", 2.5), ("tet", 5), ("pas", 30), ("pasp", 80),
             ("rec", 6), ("spr", 28)]),
 ]
+
+# 2026-12-13 (le joueur : « il faut traduire tout le Moneyball ») : textes affichés dans la langue du skin. Les tables
+# ci-dessus gardent le français (clés, comparaisons) ; texte_fixe traduit au moment de poser (aussi en MAJUSCULES et
+# sans « /90 », comme les titres et libellés de la liste). Même table en Rust (moneyball.rs, TEXTES).
+TRAD = {}
+
+
+def T(fr, en):
+    TRAD[fr] = langue.texte(fr, en)
+
+
+T("Attaque", "Attack")
+T("Création", "Creation")
+T("Défense", "Defence")
+T("Physique", "Physical")
+T("Gardien", "Goalkeeper")
+T("Possession", "Possession")
+T("xG hors pén./90", "Non-penalty xG/90")
+T("Tirs cadrés/90", "Shots on target/90")
+T("% tirs cadrés", "% shots on target")
+T("Dribbles réussis/90", "Dribbles completed/90")
+T("Passes progressives/90", "Progressive passes/90")
+T("Passes réussies/90", "Passes completed/90")
+T("% passes réussies", "% passes completed")
+T("% centres réussis", "% crosses completed")
+T("Ballons récupérés/90", "Possession won/90")
+T("Tacles réussis/90", "Tackles completed/90")
+T("% tacles réussis", "% tackles completed")
+T("Interceptions/90", "Interceptions/90")
+T("Têtes clés/90", "Key headers/90")
+T("Sprints/90", "Sprints/90")
+T("xG évités/90", "xG prevented/90")
+T("Arrêts/90", "Saves/90")
+T("% arrêts", "% saves")
+T("Possession perdue/90", "Possession lost/90")
+T("Distance/90", "Distance/90")
+T("% têtes gagnées", "% headers won")
+T("Buts encaissés/90", "Goals conceded/90")
+T("Buts/90", "Goals/90")
+T("Tirs/90", "Shots/90")
+T("Passes décisives/90", "Assists/90")
+T("Passes clés/90", "Key passes/90")
+T("Occasions créées/90", "Chances created/90")
+T("Pressings tentés/90", "Pressures attempted/90")
+T("Pressings réussis/90", "Pressures completed/90")
+T("Tacles décisifs/90", "Key tackles/90")
+T("Dégagements/90", "Clearances/90")
+T("Tirs contrés/90", "Shots blocked/90")
+T("Contres/90", "Blocks/90")
+T("Tous", "All")
+T("GB", "GK")
+T("D (C)", "D (C)")
+T("D (D/G)", "D (R/L)")
+T("DL (D/G)", "WB (R/L)")
+T("MD", "DM")
+T("M (C)", "M (C)")
+T("M (D/G)", "M (R/L)")
+T("MO (C)", "AM (C)")
+T("MO (D/G)", "AM (R/L)")
+T("BT", "ST")
+T("Efficacité tactique", "Tactical effectiveness")
+T("Entraînement individuel", "Individual training")
+T("Mode Moneyball : pas d'attributs. Les stats /90 du joueur sont sur sa fiche.",
+  "Moneyball mode: no attributes. The player's per-90 stats are on their profile.")
+
+
+def traduit(texte):
+    """texte posé en jeu dans la langue du skin (TRAD ; aussi en majuscules ou sans « /90 »)"""
+    if texte in TRAD:
+        return TRAD[texte]
+    for fr, tr in TRAD.items():
+        if fr.upper() == texte:
+            return tr.upper()
+        if "/90" in fr and fr.replace("/90", "") == texte:
+            return tr.replace("/90", "")
+    return texte
 
 # StylePropertyId d'Unity (types : 1 mot-clé, 2 nombre, 3 dimension, 4 couleur, 7 énumération)
 P = {"position": (131102, 7), "left": (131089, 3), "top": (131104, 3), "right": (131103, 3), "bottom": (131080, 3),
@@ -418,6 +495,7 @@ def survol_entier(t, r):
 
 
 def texte_fixe(t, src, parent, texte, classes):
+    texte = traduit(texte)
     r = copie(t, src, parent)
     sd = t.sd(r)
     sd["TextBinding"] = copy.deepcopy(sd["TextBinding"])

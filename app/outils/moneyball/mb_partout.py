@@ -1,4 +1,4 @@
-﻿"""ESSAI Moneyball : la pizza des stats /90 + sélecteur de postes à la place des attributs, sur les autres écrans.
+"""ESSAI Moneyball : la pizza des stats /90 + sélecteur de postes à la place des attributs, sur les autres écrans.
 
 Le joueur (2026-12-10) : « partout où il y a le bloc des attributs, faut mettre le graph à la place, faut qu'on masque
 les attributs partout » ; garder les pieds et les caractéristiques ; plus de polygone.
@@ -20,6 +20,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mb_fiche as m  # noqa: E402  (briques de la pizza ; importe aussi chemins / commun)
+import langue  # noqa: E402
 import notes_au_lieu_des_libelles as nb  # noqa: E402
 import feliciter_coches as fc  # noqa: E402
 from arbre import Styles  # noqa: E402
@@ -27,7 +28,7 @@ from elements import typ, plain  # noqa: E402
 
 VERSION = 19   # v19 : PortalAbilityTablesTemplate (mail d'entraînement) dans VIDES ; v18 : curseur de FM sur les boutons (mb_fiche v40) ; v17 : bouton Pizza / Stats en icônes (mb_fiche v39) ; v16 : libellés coupés de la liste = texte entier au survol (mb_fiche v38)
 NOM = "UIPickerMoneyballPartout"
-CLASSE = f"uipicker-essai-moneyball-partout-v{VERSION}"
+CLASSE = f"uipicker-essai-moneyball-partout-v{VERSION}{langue.SUFFIXE}"   # autre langue : refait (textes traduits)
 MODELES = [
     "AttributesTableTemplateIndividualTraining",    # Entraînement individuel (vue d'ensemble + écran du joueur)
     "ScoutingReportBlock_Large", "ScoutingReportBlock_Small",   # rapport du recruteur (dans un message)
