@@ -296,6 +296,14 @@ FONCTIONS = {
                                         "Responsibilities; often U19 / U23 teams), players on holiday, a player "
                                         "travelling to his national team (FM then blocks rest for the whole squad "
                                         "until he leaves). Injured players are skipped.")),
+    # 2026-12-15 : en Rust seulement (pas de script Python : app seule) ; essai essai_retirer_selection v3 validé
+    "selections_retirer": dict(cat="effectif",
+                               fr="Sélections nationales : bouton « Retirer de l'équipe » au bout de chaque ligne, "
+                                  "un clic retire le joueur de sa sélection",
+                               en="National teams: « Withdraw from squad » button at the end of each row, one click "
+                                  "withdraws the player from his national team",
+                               aide=("Pas de bouton quand FM ne le permet pas (consignes « N/A »).",
+                                     "No button when FM does not allow it (instructions « N/A »).")),
     "hierarchie_pyramide": dict(cat="effectif",
                                 fr="Hiérarchie en pyramide : nom = fiche, clic sur une carte = qui t'aime / son groupe en couleur",
                                 en="Hierarchy as a pyramid: name = profile, click a card = who likes you / their group in colour"),
@@ -633,6 +641,7 @@ OU = {
     "effectif_equipes": ("Effectif > Vue d'ensemble", "Squad > Overview"),
     "effectif_repos_equipe": ("Effectif (chaque équipe), Effectif > Vue d'ensemble", "Squad (each team), Squad > Overview"),
     "hierarchie_pyramide": ("Effectif > Dynamique > Hiérarchie", "Squad > Dynamics > Hierarchy"),
+    "selections_retirer": ("Effectif > Sélections", "Squad > Internationals"),
     "cercles_amis_cartes": ("Effectif > Dynamique > Cercles d'amis", "Squad > Dynamics > Social Groups"),
     "dynamique_vue_ensemble": ("Effectif > Dynamique > Vue d'ensemble", "Squad > Dynamics > Overview"),
     "etat_esprit_fm24": ("Effectif > Dynamique > État d'esprit", "Squad > Dynamics > Happiness"),
@@ -714,6 +723,7 @@ ORDRE_SKIN = [
     "tuile_forme", "fiche_ordre_tuiles", "tuile_carriere", "fiche_contexte_equipe",
     "moral_icone_seule",
     "etoiles_staff",   # Rust seulement : après moral_icone_seule (qui refait ui-tablefactories ; il la rappelle aussi)
+    "selections_retirer",   # Rust seulement, 2026-12-15 : idem (sa colonne dans PlayerTableFactory)
     "recruteurs_colonnes",   # v3 : après moral_icone_seule (qui refait ui-tablefactories depuis l'original : sa
     # fabrique) ; seul sur RecruitmentFocusAssignScoutAnalystDialog, ses 2 vues et ses 2 collections
     "rencontres_place_championnat",
@@ -818,9 +828,10 @@ SUIVANTS = {
     #   PlayerIndividualTrainingTableCollection-PhoneLandscape (ui-tableviews) ; remise d'origine, l'écran la citerait
     #   avec les vues du téléphone
     # + etoiles_staff (2026-11-26) : son groupe au menu de la recherche de staff (ui-tableviews)
+    # + selections_retirer (2026-12-15) : sa colonne dans la vue des sélections (ui-tableviews)
     "colonne_personnalite": ["colonne_temperament", "recruteurs_colonnes",
-                             "entrainement_individuel_equipes", "etoiles_staff"],
-    "recherches_ciblees": ["colonne_temperament", "etoiles_staff"],
+                             "entrainement_individuel_equipes", "etoiles_staff", "selections_retirer"],
+    "recherches_ciblees": ["colonne_temperament", "etoiles_staff", "selections_retirer"],
     # la tuile unique réécrit FinanceOverviewGraphsBlock depuis l'original : les points des courbes sont refaits dessus
     "finances_tuile_unique": ["graphes_finances"],
     # infobulle du joueur remise d'origine par infobulle_pieds : logos de Taille (tuile_forme) refaits dessus
@@ -888,6 +899,8 @@ ESSAIS = ["essai_noms_installations", "essai_retour_entrainement", "essai_ids_at
           "essai_traits_fiche",   # 2026-12-10 : caractéristiques de la fiche à leur hauteur (Grand)
           "essai_lueur_club",     # 2026-12-10 : lueur du club sous la 2e barre (SecondaryNavigationBar)
           ]
+# (essai_retirer_selection v1-v3 : devenu la fonction selections_retirer le 2026-12-15, en Rust seulement ; script
+#  rangé dans archives\ ; la fonction réécrit par-dessus la cellule, le gabarit et la colonne de l'essai)
 # (essai_photo_bord : devenu une partie de fiche_joueur_plus le 2026-11-29 (photo_bord, modèle PersonPicture) ; script
 #  supprimé ; fiche_joueur_plus reprend la marque de l'essai)
 # (essai_etoiles_staff v1-v10 : devenu la fonction etoiles_staff le 2026-11-26, en Rust seulement ; script supprimé ;

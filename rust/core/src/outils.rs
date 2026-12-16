@@ -337,7 +337,7 @@ pub fn moral_icone_colonnes(a: &mut Atelier) -> Result<Vec<(String, String, Vec<
 
 /// Fonctions dont des colonnes vivent dans ui-tablefactories, dans l'ordre où moral_icone_seule (propriétaire du
 /// bundle, qui repart de l'original) les réapplique (`colonnes_etat_esprit` puis `colonne_staff` du Python).
-pub const MORAL_AUTRES: [&str; 10] = [
+pub const MORAL_AUTRES: [&str; 11] = [
     "etat_esprit_fm24",
     "entrainement_pouces",
     "tactiques_forme_valeur",
@@ -348,6 +348,7 @@ pub const MORAL_AUTRES: [&str; 10] = [
     "colonne_temperament",
     "etoiles_staff", // Rust seulement (2026-11-26)
     "staff_fm24",
+    "selections_retirer", // Rust seulement (2026-12-15)
 ];
 
 /// Réapplique dans la fabrique `a` les colonnes des fonctions actives (`actif(nom)`) ; vrai si changé.
@@ -372,6 +373,7 @@ pub fn moral_reappliquer_autres(
             "etat_esprit_fm24" => crate::etat_esprit::fabrique_appliquer(a)?,
             "entrainement_pouces" => crate::pouces::fabrique_appliquer(a)?.unwrap_or(false),
             "staff_fm24" => crate::staff::fabrique_appliquer(a)?,
+            "selections_retirer" => crate::selections_retirer::fabrique_appliquer(a, false)?,
             autre => {
                 return Err(Error(format!(
                     "{autre} est active mais pas encore portée en Rust : moral_icone_seule ne peut pas refaire ses \

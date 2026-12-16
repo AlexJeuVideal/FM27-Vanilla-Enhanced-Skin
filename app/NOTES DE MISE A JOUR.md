@@ -6,6 +6,11 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 
 ## Français
 
+### v2.34 (16 décembre 2026)
+
+**Effectif**
+- **Retirer un joueur de sa sélection en un clic** : sur l'écran Effectif > Sélections, un bouton « Retirer de l'équipe » au bout de chaque ligne, au lieu de passer par la fiche du joueur > Actions > Consignes en sélection. Pas de bouton quand FM ne le permet pas.
+
 ### v2.33 (15 décembre 2026)
 
 **Mise à jour de FM**
@@ -1445,6 +1450,11 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 ---
 
 ## English
+
+### v2.34 (16 December 2026)
+
+**Squad**
+- **Withdraw a player from his national team in one click**: on the Squad > Internationals screen, a « Withdraw from squad » button at the end of each row, instead of going through the player's profile > Actions > International instructions. No button when FM does not allow it.
 
 ### v2.33 (15 December 2026)
 

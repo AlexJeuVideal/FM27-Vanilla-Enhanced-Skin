@@ -149,6 +149,10 @@
   background: rgba(242, 181, 28, .10); margin-top: 6px; }
 .nav-el.nav-mb:hover { background: rgba(242, 181, 28, .20); color: #f2b51c; }
 .mb-avert { border-color: rgba(242, 181, 28, .6); }
+/* Kinito : mis en avant en rouge, comme Moneyball (2026-12-15, le joueur) */
+.nav-el.nav-kin { color: #e5564e; font-weight: 700; letter-spacing: .06em; border: 1px solid rgba(229, 86, 78, .55);
+  background: rgba(229, 86, 78, .10); margin-top: 6px; }
+.nav-el.nav-kin:hover { background: rgba(229, 86, 78, .20); color: #e5564e; }
   .nav-el.choisi { background: var(--survol); color: var(--texte); box-shadow: inset 3px 0 0 var(--violet); }
   .nav-el .txt { flex: 1; min-width: 0; }
   .nav-el .compte { font-size: 12px; color: var(--texte-3); font-variant-numeric: tabular-nums; }
@@ -2090,6 +2094,7 @@ function dessiner() {
   else if (vue.page === "cat") mettre(...pageCategorie(vue.cat));
   else if (vue.page === "joueur") mettre(...pageJoueur());
   else if (vue.page === "options") mettre(...pageOptions());
+  else if (vue.page === "kinito") mettre(...pageKinito());
   else if (vue.page === "moneyball") mettre(...pageMoneyball());
   else if (vue.page === "fond") mettre(...pageFond());
   else if (vue.page === "notes") mettre(...pageNotes());
@@ -2146,14 +2151,18 @@ function dessinerNav() {
     n.append(lien(tr([c.fr, c.en]), { page: "cat", cat: c.id }, `${fs.filter(f => f.actif && !f.bloqueGuru).length}/${fs.length}`, ecartsCat(c.id).length > 0, aMaj(c.id)));
   }
   n.append(el("div", { class: "nav-titre" }, t("reglages")));
-  n.append(lien(t("couleursTitre"), { page: "fond" }, null, ecartsCat("theme").length > 0, aMaj("theme")));
-  n.append(lien(t("pageOptions"), { page: "options" }, null, ecarts().some(x => x.o?.kinito || x.o?.fmguru || x.cat === "kinito" || x.cat === "vues"),
-    aMaj("kinito", "vues") || E.options.some(o => o.fmguru && o.reinstaller)));
+  // 2026-12-15 (le joueur) : Features additionnelles, Kinito (sa page à part), Moneyball, puis le reste
+  n.append(lien(t("pageOptions"), { page: "options" }, null, ecarts().some(x => x.o?.fmguru || x.cat === "vues"),
+    aMaj("vues") || E.options.some(o => o.fmguru && o.reinstaller)));
+  const kin = lien(t("kinito"), { page: "kinito" }, null, ecarts().some(x => x.o?.kinito || x.cat === "kinito"), aMaj("kinito"));
+  kin.classList.add("nav-kin");   // en rouge, comme Moneyball (le joueur)
+  n.append(kin);
   if (fonction("moneyball")) {   // mode Moneyball : mis en avant, sa page à part
     const mb = lien(t("pageMb"), { page: "moneyball" }, fonction("moneyball").actif ? "ON" : null, false, aMaj("moneyball"));
     mb.classList.add("nav-mb");
     n.append(mb);
   }
+  n.append(lien(t("couleursTitre"), { page: "fond" }, null, ecartsCat("theme").length > 0, aMaj("theme")));
   n.append(lien(t("jeuTitre"), { page: "jeu" }, null, false));
   n.append(el("button", { class: "nav-el", onclick: () => { assistant = true; etape = 0; dessiner(); } }, el("span", { class: "txt" }, t("refaireAssistant"))));
   n.append(el("div", { class: "nav-titre" }, t("retrouver")));
@@ -2355,12 +2364,12 @@ function blocRetrouver() {
 function ligneEcart(x) {
   let ou, actuel, base, bouton;
   if (x.type === "fonction") {
-    const kin = x.cat === "kinito" || x.cat === "vues";   // leurs fonctions : sections de la page Options
-    ou = kin ? `${t("pageOptions")} · ${t(x.cat === "vues" ? "vuesTitre" : "kinito")}` : titreCat(x.cat);
+    const vues = x.cat === "vues", kin = x.cat === "kinito";   // vues : section de Features additionnelles ; Kinito : sa page
+    ou = vues ? `${t("pageOptions")} · ${t("vuesTitre")}` : kin ? t("kinito") : titreCat(x.cat);
     actuel = el("span", { class: "badge ambre" }, t("desactivee"));
     base = t("activeeBase");
     bouton = el("button", { class: "bouton", disabled: bloque(), onclick: () => faire({ type: "appliquer", nom: x.f.nom }) }, t("activer"));
-    return ecartEl(ou, tr([x.f.fr, x.f.en]), actuel, base, bouton, kin ? { page: "options" } : { page: "cat", cat: x.cat });
+    return ecartEl(ou, tr([x.f.fr, x.f.en]), actuel, base, bouton, vues ? { page: "options" } : kin ? { page: "kinito" } : { page: "cat", cat: x.cat });
   }
   if (x.type === "fond") {
     actuel = el("span", { class: "badge ambre" }, el("span", { style: `width:10px;height:10px;border-radius:3px;background:${E.fond?.couleur || "#888"}` }), `${t("taCouleur")} ${E.fond?.couleur || ""}`);
@@ -2378,7 +2387,8 @@ function ligneEcart(x) {
   const o = x.o, f = fonction(o.script);
   actuel = el("span", { class: "badge ambre" }, libelleValeur(o, o.actuelle));
   bouton = el("button", { class: "bouton", disabled: bloque(), onclick: () => faire({ type: "option", nom: o.nom, valeur: o.defaut }) }, t("remettre"));
-  if (o.kinito || o.fmguru) return ecartEl(`${t("pageOptions")} · ${t(o.kinito ? "kinito" : "fmguru")}`, tr(o.titre), actuel, libelleValeur(o, o.defaut), bouton, { page: "options" });
+  if (o.kinito) return ecartEl(t("kinito"), tr(o.titre), actuel, libelleValeur(o, o.defaut), bouton, { page: "kinito" });
+  if (o.fmguru) return ecartEl(`${t("pageOptions")} · ${t("fmguru")}`, tr(o.titre), actuel, libelleValeur(o, o.defaut), bouton, { page: "options" });
   return ecartEl(f ? `${titreCat(f.cat)} · ${t("options")}` : t("options"), tr(o.titre), actuel, libelleValeur(o, o.defaut), bouton,
     !f ? { page: "accueil" } : f.cat === "theme" || o.nom === "entete_couleur_club" ? { page: "fond" } : { page: "cat", cat: f.cat });
 }
@@ -2480,20 +2490,24 @@ function blocOption(o, fonctionActive) {
 }
 
 function pageOptions() {
-  // les options du skin sont sous leur fonction (pages des catégories, Couleurs) ; ici seulement Kinito
+  // les options du skin sont sous leur fonction (pages des catégories, Couleurs) ; Kinito : sa page (2026-12-15)
   return [el("h1", {}, t("pageOptions")), el("p", { class: "sous-titre" }, t("optionsSous")),
     el("p", { class: "option-aide" }, t("largeursInfo")),
     // vues d'AlexJeuVideal : dans « Vues et colonnes des tableaux » depuis le 2026-11-09 (CAT_APP) ; section si jamais il en reste
     ...(fonctionsDe("vues").length ? [el("h2", {}, t("vuesTitre")), el("p", { class: "sous-titre" }, t("vuesSous")),
       el("div", { class: "liste" }, ...fonctionsDe("vues").map(carteFonction))] : []),
-    el("h2", {}, el("button", {
-      class: "pseudo", title: E.liens?.kinito || "", onclick: async () => { try { await api("/api/action", { type: "lien", nom: "kinito" }); } catch (e) { avis(e.message); } },
-    }, t("kinito"))), el("p", { class: "sous-titre" }, t("kinitoSous")), ...kinitoOptions(),
     el("h2", {}, t("fmguru")), el("p", { class: "sous-titre" }, t("fmguruSous")),
     el("div", { class: "liste" }, ...E.options.filter(o => o.fmguru).map(o => o.bloque ? carteMode(o) : (() => {
       const f = fonction(o.script);
       return el("div", { class: "carte" + (o.actuelle !== o.defaut ? " ecart" : "") }, blocOption(o, f ? f.actif : true));
     })()))];
+}
+
+// 2026-12-15 (le joueur) : les ajouts de Kinito sur leur page, à part de Features additionnelles (même contenu qu'avant)
+function pageKinito() {
+  return [el("h1", {}, el("button", {
+      class: "pseudo", title: E.liens?.kinito || "", onclick: async () => { try { await api("/api/action", { type: "lien", nom: "kinito" }); } catch (e) { avis(e.message); } },
+    }, t("kinito"))), el("p", { class: "sous-titre" }, t("kinitoSous")), ...kinitoOptions()];
 }
 
 // ---------- section Joueur (2026-11-11, le joueur) : toute la fiche joueur en un endroit ----------
@@ -2680,11 +2694,11 @@ function pageJoueur() {
   jProposerBase();
   const nb = Object.keys(brJ.f).length + Object.keys(brJ.o).length + (brJ.ordre ? 1 : 0);
   const pa = presetActuel();
-  // Guru / Kinito : réglés ailleurs, juste dits ici (bouton vers Features additionnelles)
-  const ailleurs = [jGuru() ? ["Mode FM Guru actif : ici, seulement ce que sa vue garde. Il se règle dans Features additionnelles.", "FM Guru mode on: only what its view keeps can be set here. It is set in Additional features."] : null,
-    jActuelF("kinito_entete_large") ? ["Fiche de Kinito active : elle remplace cette fiche (Grand, Moyen et Petit ; une fenêtre plus petite que 1080p garde celle-ci). Elle se règle dans Features additionnelles.", "Kinito's profile on: it replaces this profile (Large, Medium and Small; a window smaller than 1080p keeps this one). It is set in Additional features."] : null].filter(Boolean)
-    .map(x => el("div", { class: "jr-barre", style: "border-color:var(--violet)" }, el("span", { class: "txt" }, tr(x)),
-      el("button", { class: "bouton discret", onclick: () => aller({ page: "options" }) }, t("pageOptions"))));
+  // Guru / Kinito : réglés ailleurs, juste dits ici (bouton vers leur page : Features additionnelles / Kinito)
+  const ailleurs = [jGuru() ? [["Mode FM Guru actif : ici, seulement ce que sa vue garde. Il se règle dans Features additionnelles.", "FM Guru mode on: only what its view keeps can be set here. It is set in Additional features."], "options", t("pageOptions")] : null,
+    jActuelF("kinito_entete_large") ? [["Fiche de Kinito active : elle remplace cette fiche (Grand, Moyen et Petit ; une fenêtre plus petite que 1080p garde celle-ci). Elle se règle dans Kinito.", "Kinito's profile on: it replaces this profile (Large, Medium and Small; a window smaller than 1080p keeps this one). It is set in Kinito."], "kinito", t("kinito")] : null].filter(Boolean)
+    .map(([x, p, b]) => el("div", { class: "jr-barre", style: "border-color:var(--violet)" }, el("span", { class: "txt" }, tr(x)),
+      el("button", { class: "bouton discret", onclick: () => aller({ page: p }) }, b)));
   // 2026-11-19 (le joueur : l'interrupteur « Fiche du skin de base » tout en haut) : les 2 grandes cartes = l'option
   // fiche_skin_base (oui : la fiche du skin ; non : tes réglages, gardés en dessous)
   // (le joueur : « beaucoup plus clair, en haut, vraiment ÉVIDENT ; tant que c'est coché, pas de custom ») : grand

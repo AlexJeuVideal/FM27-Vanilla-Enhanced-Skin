@@ -1,8 +1,8 @@
-//! Serveur local du skin, en Rust : remplace `serveur.py` (mêmes routes, mêmes principes).
+//! Serveur local du skin, en Rust : remplace `serveur.py` (mÃªmes routes, mÃªmes principes).
 //!
-//! Première tranche : `/api/etat` (version, langue, fonctions, catégories, installation), `/api/notes`,
+//! PremiÃ¨re tranche : `/api/etat` (version, langue, fonctions, catÃ©gories, installation), `/api/notes`,
 //! `/api/traduction`, et un refus explicite pour `/api/action` (les actions arrivent avec les outils).
-//! Le jeton est exigé, comme dans le skin.
+//! Le jeton est exigÃ©, comme dans le skin.
 
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -31,14 +31,15 @@ pub mod trophees;
 
 /// Noms des langues du skin (`langue.NOMS`).
 pub(crate) const LANGUES_NOMS: [(&str, &str); 12] = [
-    ("fr", "Français"), ("en", "English"), ("de", "Deutsch"), ("es", "Español"), ("it", "Italiano"),
-    ("pt", "Português"), ("tr", "Türkçe"), ("pl", "Polski"), ("el", "Ελληνικά"), ("ko", "한국어"),
-    ("ja", "日本語"), ("zh", "简体中文"),
+    ("fr", "FranÃ§ais"), ("en", "English"), ("de", "Deutsch"), ("es", "EspaÃ±ol"), ("it", "Italiano"),
+    ("pt", "PortuguÃªs"), ("tr", "TÃ¼rkÃ§e"), ("pl", "Polski"), ("el", "Î•Î»Î»Î·Î½Î¹ÎºÎ¬"), ("ko", "í•œêµ­ì–´"),
+    ("ja", "æ—¥æœ¬èªž"), ("zh", "ç®€ä½“ä¸­æ–‡"),
 ];
 
-/// Fonctions dont le script est porté en Rust (servies par ce serveur).
-const PORTES: [&str; 87] = [
+/// Fonctions dont le script est portÃ© en Rust (servies par ce serveur).
+const PORTES: [&str; 88] = [
     "moneyball",
+    "selections_retirer", // Rust seulement (2026-12-15)
     "fiche_stats90", // 2026-12-13 (fiche_stats90.py v8)
     "etoiles_staff", // Rust seulement (2026-11-26)
     "kinito_cartes_jeunes",
@@ -127,7 +128,7 @@ const PORTES: [&str; 87] = [
     "kinito_consignes_essai_b",
 ];
 
-/// Nom du catalogue -> nom porté (marqueur) : `couleurs_staff_comme_joueurs` a le marqueur `couleurs_staff`.
+/// Nom du catalogue -> nom portÃ© (marqueur) : `couleurs_staff_comme_joueurs` a le marqueur `couleurs_staff`.
 fn nom_porte(nom: &str) -> &str {
     if nom == "couleurs_staff_comme_joueurs" { "couleurs_staff" } else { nom }
 }
@@ -221,25 +222,25 @@ pub struct Serveur {
     pub fm_force: Option<bool>,
     cache_fm: Mutex<Option<(Instant, bool)>>,
     pub tache: Mutex<TacheEtat>,
-    /// envoi vers le fil de travail des tâches (posé par `ecouter`) ; absent : tâches faites tout de suite
+    /// envoi vers le fil de travail des tÃ¢ches (posÃ© par `ecouter`) ; absent : tÃ¢ches faites tout de suite
     pub(crate) travaux: Mutex<Option<std::sync::mpsc::Sender<taches::Travail>>>,
-    /// `serveur.detecte` : dossier du jeu trouvé par la recherche (une fois)
+    /// `serveur.detecte` : dossier du jeu trouvÃ© par la recherche (une fois)
     detecte: Mutex<Option<Option<PathBuf>>>,
-    /// `serveur.LANCE` : heure de démarrage (la page se recharge quand elle change)
+    /// `serveur.LANCE` : heure de dÃ©marrage (la page se recharge quand elle change)
     pub lance: f64,
-    /// `serveur.VU` : (dernière requête de la page, fenêtre fermée à) ; 0 = pas fermée
+    /// `serveur.VU` : (derniÃ¨re requÃªte de la page, fenÃªtre fermÃ©e Ã ) ; 0 = pas fermÃ©e
     vu: Mutex<(f64, f64)>,
     /// bouton Quitter de la page
     quitter: std::sync::atomic::AtomicBool,
-    /// exécutable seul (pas les tests ni Tauri) : arrêt à la fermeture de la page, comme serveur.py
+    /// exÃ©cutable seul (pas les tests ni Tauri) : arrÃªt Ã  la fermeture de la page, comme serveur.py
     pub arret_auto: bool,
-    /// `serveur.MAJ["info"]` : résultat de `maj::verifier` (None : pas encore vérifié)
+    /// `serveur.MAJ["info"]` : rÃ©sultat de `maj::verifier` (None : pas encore vÃ©rifiÃ©)
     pub(crate) maj: Mutex<Option<Value>>,
-    /// port d'écoute (redémarrage après une mise à jour : même port)
+    /// port d'Ã©coute (redÃ©marrage aprÃ¨s une mise Ã  jour : mÃªme port)
     port: std::sync::atomic::AtomicU16,
 }
 
-/// `serveur.TEXTES_MAC` : textes de page.html propres à Windows, remplacés sur Mac.
+/// `serveur.TEXTES_MAC` : textes de page.html propres Ã  Windows, remplacÃ©s sur Mac.
 fn textes_mac(page: String) -> String {
     if !cfg!(target_os = "macos") {
         return page;
@@ -249,12 +250,12 @@ fn textes_mac(page: String) -> String {
          "\"Le dossier de Football Manager 27 : celui qui contient fm.app (Steam : ~/Library/Application Support/Steam/steamapps/common/Football Manager 27).\""),
         ("\"The Football Manager 27 folder: the one containing fm.exe and fm_Data.\"",
          "\"The Football Manager 27 folder: the one containing fm.app (Steam: ~/Library/Application Support/Steam/steamapps/common/Football Manager 27).\""),
-        ("placeholder: \"C:\\\\…\\\\steamapps\\\\common\\\\Football Manager 27\"",
+        ("placeholder: \"C:\\\\â€¦\\\\steamapps\\\\common\\\\Football Manager 27\"",
          "placeholder: \"~/Library/Application Support/Steam/steamapps/common/Football Manager 27\""),
-        ("(fenêtre du .bat fermée ?)", "(fenêtre du Terminal fermée ?)"),
+        ("(fenÃªtre du .bat fermÃ©e ?)", "(fenÃªtre du Terminal fermÃ©e ?)"),
         ("(.bat window closed?)", "(Terminal window closed?)"),
-        ("FM écrit les siens dans AppData\\\\LocalLow\\\\Sports Interactive\\\\Football Manager 27 :",
-         "FM écrit les siens dans ~/Library/Logs/Sports Interactive/Football Manager 27 :"),
+        ("FM Ã©crit les siens dans AppData\\\\LocalLow\\\\Sports Interactive\\\\Football Manager 27 :",
+         "FM Ã©crit les siens dans ~/Library/Logs/Sports Interactive/Football Manager 27 :"),
         ("FM writes its own in AppData\\\\LocalLow\\\\Sports Interactive\\\\Football Manager 27:",
          "FM writes its own in ~/Library/Logs/Sports Interactive/Football Manager 27:"),
         ("Si Windows ou ton antivirus bloque l'app ou Python", "Si macOS bloque l'app ou Python"),
@@ -262,7 +263,7 @@ fn textes_mac(page: String) -> String {
     T.iter().fold(page, |p, (a, b)| p.replace(a, b))
 }
 
-/// Position d'un motif dans un tampon (petites requêtes HTTP).
+/// Position d'un motif dans un tampon (petites requÃªtes HTTP).
 fn trouve(tampon: &[u8], motif: &[u8]) -> Option<usize> {
     tampon.windows(motif.len()).position(|w| w == motif)
 }
@@ -298,7 +299,7 @@ impl Serveur {
         }
     }
 
-    /// `maj_verifier` : une requête à GitHub (10 s max côté page)
+    /// `maj_verifier` : une requÃªte Ã  GitHub (10 s max cÃ´tÃ© page)
     pub(crate) fn maj_verifier(&self) {
         let v = self.maj_ctx().verifier();
         *self.maj.lock().unwrap() = Some(v);
@@ -308,7 +309,7 @@ impl Serveur {
         maj::Maj { skin: self.skin.clone(), fr: self.langue() == "fr", guru: self.guru() }
     }
 
-    /// `/api/redemarrer` : lance la nouvelle app (elle attend que ce port se libère), puis s'arrête
+    /// `/api/redemarrer` : lance la nouvelle app (elle attend que ce port se libÃ¨re), puis s'arrÃªte
     fn redemarrer(&self) {
         let exe = Some(self.skin.join("outils").join("app").join(maj::NOM_APP))
             .filter(|p| p.is_file())
@@ -339,7 +340,7 @@ impl Serveur {
         });
     }
 
-    /// `serveur.py` : arrêt sur Quitter, fenêtre fermée (FERME_DELAI) ou page muette (ARRET_SANS_PAGE)
+    /// `serveur.py` : arrÃªt sur Quitter, fenÃªtre fermÃ©e (FERME_DELAI) ou page muette (ARRET_SANS_PAGE)
     pub fn avec_arret_auto(mut self) -> Self {
         self.arret_auto = true;
         self
@@ -351,13 +352,13 @@ impl Serveur {
         loop {
             std::thread::sleep(std::time::Duration::from_millis(300));
             if !self.tache.lock().unwrap().fini {
-                continue; // jamais pendant qu'un script écrit dans le jeu
+                continue; // jamais pendant qu'un script Ã©crit dans le jeu
             }
             let (t, ferme) = *self.vu.lock().unwrap();
             let now = taches::maintenant();
             let q = self.quitter.load(std::sync::atomic::Ordering::SeqCst);
             if q || (ferme > 0.0 && now - ferme > FERME_DELAI) || now - t > ARRET_SANS_PAGE {
-                println!("page fermée : arrêt de l'app / page closed: app stopped");
+                println!("page fermÃ©e : arrÃªt de l'app / page closed: app stopped");
                 std::process::exit(0);
             }
         }
@@ -408,11 +409,11 @@ impl Serveur {
         self.skin.join("backups")
     }
 
-    /// Dossier du jeu (`serveur.jeu()`, relu à chaque fois : l'assistant peut le changer) : celui donné au serveur
-    /// (`--jeu` = dossier des bundles), sinon `UIPICKER_JEU`, sinon `backups/chemin_jeu.txt` ou Steam par défaut.
+    /// Dossier du jeu (`serveur.jeu()`, relu Ã  chaque fois : l'assistant peut le changer) : celui donnÃ© au serveur
+    /// (`--jeu` = dossier des bundles), sinon `UIPICKER_JEU`, sinon `backups/chemin_jeu.txt` ou Steam par dÃ©faut.
     pub fn racine_jeu(&self) -> Option<PathBuf> {
         if let Some(j) = &self.jeu {
-            // `--jeu` : dossier des bundles (…/aa/StandaloneWindows64), ou le dossier du jeu lui-même
+            // `--jeu` : dossier des bundles (â€¦/aa/StandaloneWindows64), ou le dossier du jeu lui-mÃªme
             if j.join(chemin_jeu::PROGRAMME).exists() || j.join(chemin_jeu::donnees_jeu()).is_dir() {
                 return Some(j.clone());
             }
@@ -422,7 +423,7 @@ impl Serveur {
         if let Some(j) = std::env::var_os("UIPICKER_JEU").filter(|j| !j.is_empty()) {
             return Some(PathBuf::from(j));
         }
-        // tests : jamais le vrai jeu de la machine (dossiers Steam par défaut)
+        // tests : jamais le vrai jeu de la machine (dossiers Steam par dÃ©faut)
         if cfg!(test) {
             let c = PathBuf::from(chemin_jeu::nettoyer(&std::fs::read_to_string(chemin_jeu::fichier(&self.backups())).ok()?));
             return chemin_jeu::valide(&c).then_some(c);
@@ -473,7 +474,7 @@ impl Serveur {
     }
 
     pub fn notes(&self) -> Value {
-        // comme serveur.py : notes de mise à jour (partage\ chez nous d'abord, sinon racine de l'app installée)
+        // comme serveur.py : notes de mise Ã  jour (partage\ chez nous d'abord, sinon racine de l'app installÃ©e)
         let texte = [self.skin.join("partage/NOTES DE MISE A JOUR.md"), self.skin.join("NOTES DE MISE A JOUR.md")]
             .iter()
             .find_map(|c| std::fs::read_to_string(c).ok())
@@ -481,7 +482,7 @@ impl Serveur {
         json!({ "texte": texte })
     }
 
-    /// Répond à une requête HTTP brute (une seule requête par connexion).
+    /// RÃ©pond Ã  une requÃªte HTTP brute (une seule requÃªte par connexion).
     pub fn repondre(&self, requete: &str) -> (u16, String, String) {
         let (entetes, corps) = requete.split_once("\r\n\r\n").unwrap_or((requete, ""));
         let mut lignes = entetes.split("\r\n");
@@ -490,7 +491,7 @@ impl Serveur {
         let methode = parts.next().unwrap_or("");
         let chemin = parts.next().unwrap_or("/");
         let (route, requete_q) = chemin.split_once('?').unwrap_or((chemin, ""));
-        // serveur.VU : la page est là (GET : fenêtre (r)ouverte, annule un signal de fermeture)
+        // serveur.VU : la page est lÃ  (GET : fenÃªtre (r)ouverte, annule un signal de fermeture)
         {
             let mut vu = self.vu.lock().unwrap();
             vu.0 = taches::maintenant();
@@ -520,11 +521,11 @@ impl Serveur {
                 json!({"chemin": detecte}).to_string(),
             );
         }
-        // notre page (serveur.py) : logo / icône servis à côté de page.html
+        // notre page (serveur.py) : logo / icÃ´ne servis Ã  cÃ´tÃ© de page.html
         if methode == "GET" && (route == "/logo.png" || route == "/icone.ico") {
             let (nom, typ) = if route == "/logo.png" { ("logo.png", "image/png") } else { ("icone.ico", "image/x-icon") };
             return match std::fs::read(self.skin.join("outils/app").join(nom)) {
-                // octets bruts : latin1 1 octet = 1 char, réécrit à l'identique par ecrire_reponse_octets
+                // octets bruts : latin1 1 octet = 1 char, rÃ©Ã©crit Ã  l'identique par ecrire_reponse_octets
                 Ok(o) => (200, typ.into(), o.iter().map(|&b| b as char).collect()),
                 Err(_) => (404, "application/json".into(), json!({"erreur": "introuvable"}).to_string()),
             };
@@ -535,8 +536,8 @@ impl Serveur {
                 k.eq_ignore_ascii_case("x-jeton").then(|| v.trim().to_string())
             })
             .unwrap_or_default();
-        // comme serveur.py : jeton exigé pour les POST seulement (la page n'en met pas sur ses GET)
-        // (/api/fermee = sendBeacon de la page, sans en-tête possible)
+        // comme serveur.py : jeton exigÃ© pour les POST seulement (la page n'en met pas sur ses GET)
+        // (/api/fermee = sendBeacon de la page, sans en-tÃªte possible)
         if methode != "GET" && route != "/api/fermee" && jeton != self.jeton {
             return (403, "application/json".into(), json!({"message": "jeton invalide"}).to_string());
         }
@@ -577,7 +578,7 @@ impl Serveur {
                         json!({"message": msg}).to_string(),
                     );
                 }
-                // actions sans tâche (liens, vrais noms, sigles, packs…) : possibles pendant une tâche, comme serveur.py
+                // actions sans tÃ¢che (liens, vrais noms, sigles, packsâ€¦) : possibles pendant une tÃ¢che, comme serveur.py
                 if let Some((code, v)) = self.action_divers(typ, &demande) {
                     return (code, "application/json; charset=utf-8".into(), v.to_string());
                 }
@@ -585,7 +586,7 @@ impl Serveur {
                     let msg = if self.langue() == "en" {
                         "A task is already running."
                     } else {
-                        "Une tâche est déjà en cours."
+                        "Une tÃ¢che est dÃ©jÃ  en cours."
                     };
                     return (
                         409,
@@ -626,7 +627,7 @@ impl Serveur {
         (reponse.0, "application/json; charset=utf-8".into(), reponse.1.to_string())
     }
 
-    /// Actions déjà portées, faites tout de suite (réponse de l'outil) ; en tâche : voir `actions.rs`.
+    /// Actions dÃ©jÃ  portÃ©es, faites tout de suite (rÃ©ponse de l'outil) ; en tÃ¢che : voir `actions.rs`.
     pub(crate) fn action_directe(&self, typ: &str, demande: &Value) -> (u16, Value) {
         let demande = demande.clone();
         {
@@ -652,7 +653,7 @@ impl Serveur {
                     "autre_maj_accepter" => self.action_autre_maj_accepter(),
                     "joueur_lot" => self.action_joueur_lot(&demande),
                     "couleurs" => {
-                        // accent changé et fond en couleur : l'image des chargements (bandes = accent) est refaite
+                        // accent changÃ© et fond en couleur : l'image des chargements (bandes = accent) est refaite
                         let accent = || fm27_core::couleurs_modeles::config(&self.skin).get("accent").unwrap_or("").to_lowercase();
                         let avant = accent();
                         let r = self.action_couleurs(&demande, false);
@@ -666,7 +667,7 @@ impl Serveur {
                     "fond" => self.action_fond(&demande, None),
                     "fond_retirer" => self.action_fond(&json!({}), None),
                     "theme" => {
-                        // thème complet (v2.11) : couleurs de l'interface d'abord (leur marqueur porte l'accent, lu
+                        // thÃ¨me complet (v2.11) : couleurs de l'interface d'abord (leur marqueur porte l'accent, lu
                         // pour l'image des chargements), puis le fond (ou celui de FM s'il est vide)
                         if let Some(e) = self.fond_invalide(&demande) {
                             e
@@ -677,14 +678,14 @@ impl Serveur {
                     }
                     t if t.starts_with("stades_") || t.starts_with("trophees_") => self
                         .action_page_photos(t, &demande)
-                        .unwrap_or_else(|| (501, json!({"message": "action pas encore portée"}))),
-                    _ => (501, json!({"message": "action pas encore portée"})),
+                        .unwrap_or_else(|| (501, json!({"message": "action pas encore portÃ©e"}))),
+                    _ => (501, json!({"message": "action pas encore portÃ©e"})),
                 }
             }
         }
     }
 
-    /// `statut` : compte les bundles du jeu identiques à ce que le skin a écrit.
+    /// `statut` : compte les bundles du jeu identiques Ã  ce que le skin a Ã©crit.
     pub fn action_statut(&self) -> Value {
         let mut a_jour = 0;
         let mut differents = 0;
@@ -707,7 +708,7 @@ impl Serveur {
         json!({"message": "ok", "a_jour": a_jour, "differents": differents})
     }
 
-    /// `etat_fonction` : état d'un outil déjà porté (marqueur).
+    /// `etat_fonction` : Ã©tat d'un outil dÃ©jÃ  portÃ© (marqueur).
     /// Dossier des vues de FM : `vues` du payload, sinon `FM27_VUES`, sinon le profil de l'utilisateur.
     fn cible_vues(&self, demande: &Value) -> PathBuf {
         if let Some(p) = demande["vues"].as_str() {
@@ -727,11 +728,11 @@ impl Serveur {
         profil.join("AppData/LocalLow/Sports Interactive/Football Manager 27")
     }
 
-    /// `chemin_jeu.profil()` sous Linux : utilisateur du préfixe Proton du jeu (compatdata/<id>/pfx/drive_c/users/
-    /// steamuser) : celui de l'appmanifest dont installdir = le dossier du jeu, sinon tout préfixe qui a déjà un
-    /// dossier LocalLow de FM 27. shortcut: seule la bibliothèque Steam qui contient le jeu est fouillée.
+    /// `chemin_jeu.profil()` sous Linux : utilisateur du prÃ©fixe Proton du jeu (compatdata/<id>/pfx/drive_c/users/
+    /// steamuser) : celui de l'appmanifest dont installdir = le dossier du jeu, sinon tout prÃ©fixe qui a dÃ©jÃ  un
+    /// dossier LocalLow de FM 27. shortcut: seule la bibliothÃ¨que Steam qui contient le jeu est fouillÃ©e.
     fn profil_proton(&self) -> Option<PathBuf> {
-        // <bibliothèque>/steamapps/common/<jeu>/fm_Data/StreamingAssets/aa/StandaloneWindows64
+        // <bibliothÃ¨que>/steamapps/common/<jeu>/fm_Data/StreamingAssets/aa/StandaloneWindows64
         let racine = self.racine_jeu()?;
         let nom = racine.file_name()?.to_string_lossy().to_string();
         let common = racine.parent()?;
@@ -762,10 +763,10 @@ impl Serveur {
     }
 
     /// `vues_alexjeuvideal` : copie de fichiers, sans bundle.
-    /// `couleurs_polygone` : la fonction source est lue dans `global`, les étiquettes sont dans `gameworld`
-    /// (bundle partagé : retrait en place depuis la sauvegarde, jamais de restauration en bloc).
-    /// `couleurs_staff` : sources dans `global`, cibles réparties entre `global` (1 modèle) et `gameworld`
-    /// (3 modèles) — bundles partagés, retrait en place depuis les sauvegardes.
+    /// `couleurs_polygone` : la fonction source est lue dans `global`, les Ã©tiquettes sont dans `gameworld`
+    /// (bundle partagÃ© : retrait en place depuis la sauvegarde, jamais de restauration en bloc).
+    /// `couleurs_staff` : sources dans `global`, cibles rÃ©parties entre `global` (1 modÃ¨le) et `gameworld`
+    /// (3 modÃ¨les) â€” bundles partagÃ©s, retrait en place depuis les sauvegardes.
     pub fn action_staff(&self, type_action: &str) -> (u16, Value) {
         let Some(jeu) = self.jeu_aa() else {
             return (400, json!({"message": "dossier du jeu inconnu"}));
@@ -789,7 +790,7 @@ impl Serveur {
             Ok(s) => {
                 return (
                     400,
-                    json!({"message": format!("couleurs des joueurs incomplètes : {}", s.len())}),
+                    json!({"message": format!("couleurs des joueurs incomplÃ¨tes : {}", s.len())}),
                 )
             }
             Err(e) => return (400, json!({"message": e})),
@@ -864,7 +865,7 @@ impl Serveur {
         }
     }
 
-    /// `kinito_vacances_jour` : partir en vacances jusqu'à un jour précis depuis la case de ce jour.
+    /// `kinito_vacances_jour` : partir en vacances jusqu'Ã  un jour prÃ©cis depuis la case de ce jour.
     pub fn action_kinito_vacances(&self, type_action: &str) -> (u16, Value) {
         let Some(jeu) = self.jeu_aa() else {
             return (400, json!({"message": "dossier du jeu inconnu"}));
@@ -996,7 +997,7 @@ impl Serveur {
         if !PORTES.contains(&nom) {
             return (
                 501,
-                json!({"message": format!("outil pas encore porté : {nom}")}),
+                json!({"message": format!("outil pas encore portÃ© : {nom}")}),
             );
         }
         let actif = self.backups().join(format!("{nom}.actif")).is_file();
@@ -1006,12 +1007,12 @@ impl Serveur {
                 "message": "ok",
                 "actif": actif,
                 "portable": true,
-                "texte": if actif { "activé" } else { "pas activé" },
+                "texte": if actif { "activÃ©" } else { "pas activÃ©" },
             }),
         )
     }
 
-    /// `appliquer` / `retirer` sur un outil déjà porté en Rust.
+    /// `appliquer` / `retirer` sur un outil dÃ©jÃ  portÃ© en Rust.
     pub fn action_outil(&self, type_action: &str, nom: &str, demande: &Value) -> (u16, Value) {
         let nom = nom_porte(nom);
         if nom == "vues_alexjeuvideal" {
@@ -1034,7 +1035,7 @@ impl Serveur {
         };
         if nom == "fiche_ordre_tuiles" {
             // skin v1.81 : l'ordre choisi dans l'app (options.json) part avec l'outil
-            // skin v2.11 (script v14) : tout est recalculé depuis l'original sauvegardé, comme le Python
+            // skin v2.11 (script v14) : tout est recalculÃ© depuis l'original sauvegardÃ©, comme le Python
             let ordre = fm27_core::options::ordre_tuiles(&self.skin);
             let guru = fm27_core::options::get(&self.skin, "fiche_fmguru").as_deref() == Some("guru");
             let essai_rangee = std::env::var("UIPICKER_ESSAI_RANGEE").as_deref() == Ok("1");
@@ -1077,6 +1078,9 @@ impl Serveur {
         }
         if nom == "etoiles_staff" {
             return self.action_etoiles_staff(&jeu, type_action == "appliquer");
+        }
+        if nom == "selections_retirer" {
+            return self.action_selections_retirer(&jeu, type_action == "appliquer");
         }
         if nom == "saison_presentation" {
             return self.action_saison(&jeu, type_action == "appliquer");
@@ -1355,7 +1359,7 @@ impl Serveur {
             return self.action_graphes_finances(&jeu, type_action == "appliquer");
         }
         if nom == "recherches_ciblees" {
-            // script v2 : collection et vues recalculées depuis l'original sauvegardé (bundle partagé)
+            // script v2 : collection et vues recalculÃ©es depuis l'original sauvegardÃ© (bundle partagÃ©)
             const VUES: &str = "ui-tableviews_assets_all.bundle";
             let bundle = jeu.join(VUES);
             let sauvegarde = fm27_core::Outil::nouveau(&self.skin, &jeu, nom, nom, &[]).gardien.backup_path(&bundle);
@@ -1368,7 +1372,7 @@ impl Serveur {
             return self.executer_outil(&jeu, nom, type_action, &[VUES], &[], |a| faire(a, false), |a| faire(a, true));
         }
         if nom == "match_haut" {
-            // skin v1.84 : temps et score sur « Tableau de score : cases » de l'app (couleurs_interface.actif)
+            // skin v1.84 : temps et score sur Â« Tableau de score : cases Â» de l'app (couleurs_interface.actif)
             let score_fond = std::fs::read_to_string(self.backups().join("couleurs_interface.actif"))
                 .ok()
                 .and_then(|s| serde_json::from_str::<Value>(&s).ok())
@@ -1463,15 +1467,15 @@ impl Serveur {
             _ => {
                 return (
                     501,
-                    json!({"message": format!("outil pas encore porté : {nom}")}),
+                    json!({"message": format!("outil pas encore portÃ© : {nom}")}),
                 )
             }
         };
         self.executer_outil(&jeu, nom, type_action, bundles, possedes, appliquer_outil, retirer_outil)
     }
 
-    /// Couleurs de l'interface (`couleurs` / `couleurs_retirer`) : réglages envoyés par la page fusionnés avec ceux
-    /// du marqueur ("" = couleur de FM), puis styles et modèles posés depuis les originaux.
+    /// Couleurs de l'interface (`couleurs` / `couleurs_retirer`) : rÃ©glages envoyÃ©s par la page fusionnÃ©s avec ceux
+    /// du marqueur ("" = couleur de FM), puis styles et modÃ¨les posÃ©s depuis les originaux.
     pub fn action_couleurs(&self, demande: &Value, retirer: bool) -> (u16, Value) {
         let Some(jeu) = self.jeu_aa() else {
             return (400, json!({"message": "dossier du jeu inconnu"}));
@@ -1495,17 +1499,17 @@ impl Serveur {
                     || (*k == "tuiles" && v == "panneau");
                 let bas = v.to_lowercase();
                 if *k == "ombrage" {
-                    // % (0 à 100) ; fm = celui de FM
+                    // % (0 Ã  100) ; fm = celui de FM
                     if matches!(bas.as_str(), "" | "fm" | "auto" | "base") {
                         cfg.0.remove(*k);
                     } else if v.bytes().all(|b| b.is_ascii_digit()) && v.parse::<u32>().is_ok_and(|n| n <= 100) {
                         cfg.0.insert(k.to_string(), v.parse::<u32>().unwrap().to_string());
                     } else {
-                        return (400, json!({"message": format!("ombrage : {v:?} pas compris (0 à 100, en %, ou fm)")}));
+                        return (400, json!({"message": format!("ombrage : {v:?} pas compris (0 Ã  100, en %, ou fm)")}));
                     }
                     continue;
                 }
-                // "" / auto = FM ; fm = couleur de FM, sauf pour continuer et liseret où c'est un choix
+                // "" / auto = FM ; fm = couleur de FM, sauf pour continuer et liseret oÃ¹ c'est un choix
                 if v.is_empty()
                     || bas == "auto"
                     || (bas == "fm" && !matches!(*k, "continuer" | "liseret"))
@@ -1530,9 +1534,9 @@ impl Serveur {
         }
     }
 
-    /// Fond des pages (`fond`, `fond_retirer`, et la première moitié de `theme`) : `couleur` vide = fond de FM remis ;
-    /// `lisse` absent dans un thème (`theme` = Some) = celui déjà posé.
-    /// Couleurs du fond pas comprises : la réponse d'erreur (rien n'est posé).
+    /// Fond des pages (`fond`, `fond_retirer`, et la premiÃ¨re moitiÃ© de `theme`) : `couleur` vide = fond de FM remis ;
+    /// `lisse` absent dans un thÃ¨me (`theme` = Some) = celui dÃ©jÃ  posÃ©.
+    /// Couleurs du fond pas comprises : la rÃ©ponse d'erreur (rien n'est posÃ©).
     fn fond_invalide(&self, demande: &Value) -> Option<(u16, Value)> {
         let couleur = demande["couleur"].as_str().unwrap_or("").trim().to_string();
         let info = demande["infobulle"].as_str().unwrap_or("").trim().to_string();
@@ -1544,7 +1548,7 @@ impl Serveur {
         None
     }
 
-    /// `theme_fond.py si-actif` : fond reposé avec la couleur, les infobulles et le lissé de son marqueur.
+    /// `theme_fond.py si-actif` : fond reposÃ© avec la couleur, les infobulles et le lissÃ© de son marqueur.
     fn fond_si_actif(&self) -> (u16, Value) {
         let m: Value = std::fs::read_to_string(self.backups().join("theme_fond.actif"))
             .ok()
@@ -1564,7 +1568,7 @@ impl Serveur {
         let couleur = demande["couleur"].as_str().unwrap_or("").trim().to_string();
         let info = demande["infobulle"].as_str().unwrap_or("").trim().to_string();
         let marqueur = self.backups().join("theme_fond.actif");
-        // lisse / lueur (2026-12-10) : absent dans un thème = celui déjà posé
+        // lisse / lueur (2026-12-10) : absent dans un thÃ¨me = celui dÃ©jÃ  posÃ©
         let cle = |k: &str| match (demande[k].as_bool(), theme) {
             (Some(b), _) => b,
             (None, Some(_)) => std::fs::read_to_string(&marqueur)
@@ -1582,12 +1586,12 @@ impl Serveur {
         }
     }
 
-    /// Section Fiche joueur du skin (`joueur_lot`, v1.81) : seul l'ordre des tuiles du bas est porté ;
-    /// il est enregistré puis réappliqué si `fiche_ordre_tuiles` est active (comme `options.py ordre_tuiles`).
+    /// Section Fiche joueur du skin (`joueur_lot`, v1.81) : seul l'ordre des tuiles du bas est portÃ© ;
+    /// il est enregistrÃ© puis rÃ©appliquÃ© si `fiche_ordre_tuiles` est active (comme `options.py ordre_tuiles`).
     pub fn action_joueur_lot(&self, demande: &Value) -> (u16, Value) {
         let vide = |v: &Value| v.is_null() || v.as_object().is_some_and(|o| o.is_empty());
         if !vide(&demande["fonctions"]) || !vide(&demande["options"]) {
-            return (501, json!({"message": "fonctions et options de la fiche pas encore portées"}));
+            return (501, json!({"message": "fonctions et options de la fiche pas encore portÃ©es"}));
         }
         let valeur = match &demande["ordre_tuiles"] {
             Value::String(s) if s == "skin" => "skin".to_string(),
@@ -1602,7 +1606,7 @@ impl Serveur {
                 }
                 liste
             }
-            _ => return (400, json!({"message": "Rien à appliquer : la fiche est déjà comme ça."})),
+            _ => return (400, json!({"message": "Rien Ã  appliquer : la fiche est dÃ©jÃ  comme Ã§a."})),
         };
         if let Err(e) = fm27_core::options::choisir_ordre(&self.skin, &valeur) {
             return (400, json!({"message": e.to_string()}));
@@ -1619,8 +1623,8 @@ impl Serveur {
         fm27_core::nation::Modes { nat: get("nationalite"), nat2: get("nationalite_2") }
     }
 
-    /// `nation_drapeau_seul` (script v2.11) : appliquer = cellule « grand logo » (WageCashCell, depuis l'original),
-    /// puis colonnes Nationalité refaites depuis l'origine selon les options ; retirer = colonnes d'origine, puis
+    /// `nation_drapeau_seul` (script v2.11) : appliquer = cellule Â« grand logo Â» (WageCashCell, depuis l'original),
+    /// puis colonnes NationalitÃ© refaites depuis l'origine selon les options ; retirer = colonnes d'origine, puis
     /// cellule d'origine.
     fn action_nation(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
         use fm27_core::{nation, separateur, Atelier};
@@ -1640,7 +1644,7 @@ impl Serveur {
                 .collect();
             let mut msgs = Vec::new();
             if appliquer {
-                // la cellule d'abord : une colonne ne doit jamais pointer vers une cellule pas réécrite
+                // la cellule d'abord : une colonne ne doit jamais pointer vers une cellule pas rÃ©Ã©crite
                 let (ok, m) = nation::cellule_appliquer(&mut ateliers, &originaux)?;
                 msgs.push(m);
                 if !ok {
@@ -1652,15 +1656,15 @@ impl Serveur {
                 let orig = Atelier::ouvrir(if sauvegarde.is_file() { &sauvegarde } else { &fab })?;
                 if nation::origine_colonnes(&orig).is_empty() {
                     return Err(fm27_core::typetree::Error(
-                        "nationalités : aucune colonne trouvée (le jeu a changé ?), rien fait".into(),
+                        "nationalitÃ©s : aucune colonne trouvÃ©e (le jeu a changÃ© ?), rien fait".into(),
                     ));
                 }
                 let mut a = Atelier::ouvrir(&fab)?;
                 if nation::fabrique_appliquer(&mut a, &orig, &self.modes_nation())? {
                     a.sauver_dans(&fab, g)?;
-                    msgs.push("nationalités refaites selon les options".into());
+                    msgs.push("nationalitÃ©s refaites selon les options".into());
                 } else {
-                    msgs.push("nationalités : colonnes déjà comme les options le demandent".into());
+                    msgs.push("nationalitÃ©s : colonnes dÃ©jÃ  comme les options le demandent".into());
                 }
                 outil.marquer()?;
             } else {
@@ -1673,7 +1677,7 @@ impl Serveur {
                         msgs.push("colonnes d'origine remises".into());
                     }
                 }
-                // après les colonnes : plus aucune ne pointe vers la cellule
+                // aprÃ¨s les colonnes : plus aucune ne pointe vers la cellule
                 if let Some(m) = nation::cellule_retirer(&mut ateliers, &originaux)? {
                     msgs.push(m);
                 }
@@ -1689,7 +1693,7 @@ impl Serveur {
         }
     }
 
-    /// Langue des noms affichés par le skin : "fr", sinon "en" (comme `lg()` des scripts).
+    /// Langue des noms affichÃ©s par le skin : "fr", sinon "en" (comme `lg()` des scripts).
     fn lg(&self) -> &'static str {
         let lg = self.langue().to_lowercase();
         if lg == "fr" || !LANGUES_SKIN.contains(&lg.as_str()) {
@@ -1699,8 +1703,8 @@ impl Serveur {
         }
     }
 
-    /// `saison_presentation` (script v2.11) : colonne Cotes (par moral_icone_seule s'il est actif, propriétaire des
-    /// fabriques), vue, grilles recalculées depuis l'original ; retirer = l'inverse.
+    /// `saison_presentation` (script v2.11) : colonne Cotes (par moral_icone_seule s'il est actif, propriÃ©taire des
+    /// fabriques), vue, grilles recalculÃ©es depuis l'original ; retirer = l'inverse.
     fn action_saison(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
         use fm27_core::{saison, Atelier};
         const FABRIQUES: &str = "ui-tablefactories_assets_all.bundle";
@@ -1711,12 +1715,12 @@ impl Serveur {
         let g = &outil.gardien;
         let mut msgs = Vec::new();
         if appliquer && self.backups().join("moral_icone_seule.actif").is_file() {
-            // le propriétaire repart de l'original et refait la colonne (EN_COURS du Python)
+            // le propriÃ©taire repart de l'original et refait la colonne (EN_COURS du Python)
             let (code, corps) = self.action_moral(jeu, true, Some(nom));
             if code != 200 {
                 return (code, corps);
             }
-            msgs.push("colonne Cotes posée par moral_icone_seule".to_string());
+            msgs.push("colonne Cotes posÃ©e par moral_icone_seule".to_string());
         }
         let faire = || -> fm27_core::typetree::Result<Vec<String>> {
             let tableau = |b: &str, f: &dyn Fn(&mut Atelier) -> fm27_core::typetree::Result<bool>| {
@@ -1729,22 +1733,22 @@ impl Serveur {
             let mut msgs = Vec::new();
             if appliquer {
                 if !self.backups().join("moral_icone_seule.actif").is_file() && tableau(FABRIQUES, &saison::fabrique_appliquer)? {
-                    msgs.push(format!("{} : colonne Cotes ajoutée", saison::FABRIQUE));
+                    msgs.push(format!("{} : colonne Cotes ajoutÃ©e", saison::FABRIQUE));
                 }
             } else {
                 outil.desmarquer()?;
                 if tableau(FABRIQUES, &saison::fabrique_retirer)? {
-                    msgs.push(format!("{} : colonne Cotes retirée", saison::FABRIQUE));
+                    msgs.push(format!("{} : colonne Cotes retirÃ©e", saison::FABRIQUE));
                 }
             }
             if tableau(VUES, &|a| saison::vue(a, !appliquer))? {
-                msgs.push(format!("{} : colonne Cotes {}", saison::VUE, if appliquer { "ajoutée" } else { "retirée" }));
+                msgs.push(format!("{} : colonne Cotes {}", saison::VUE, if appliquer { "ajoutÃ©e" } else { "retirÃ©e" }));
             }
             let tuiles = jeu.join(TUILES);
             let sauvegarde = g.backup_path(&tuiles);
             let orig = Atelier::ouvrir(if sauvegarde.is_file() { &sauvegarde } else { &tuiles })?;
             if tableau(TUILES, &|a| saison::grilles(a, &orig, !appliquer))? {
-                msgs.push("grilles de la présentation de saison refaites".into());
+                msgs.push("grilles de la prÃ©sentation de saison refaites".into());
             }
             if appliquer {
                 outil.marquer()?;
@@ -1760,10 +1764,10 @@ impl Serveur {
         }
     }
 
-    /// `staff_fm24` (script v2.11, VERSION 40) : modèles (tout ou rien, depuis les originaux), vue de la mini-liste,
-    /// colonne de sélection invisible, grilles ; retirer = l'inverse.
-    /// `listes_pour_contre` / `infobulle_pour_contre` (skin v2.11, pastilles_pour_contre v15) : appliquer = modèles
-    /// refaits depuis leurs originaux, marqueur ; retirer = marqueur, modèles et feuilles d'origine.
+    /// `staff_fm24` (script v2.11, VERSION 40) : modÃ¨les (tout ou rien, depuis les originaux), vue de la mini-liste,
+    /// colonne de sÃ©lection invisible, grilles ; retirer = l'inverse.
+    /// `listes_pour_contre` / `infobulle_pour_contre` (skin v2.11, pastilles_pour_contre v15) : appliquer = modÃ¨les
+    /// refaits depuis leurs originaux, marqueur ; retirer = marqueur, modÃ¨les et feuilles d'origine.
     fn action_pastilles(&self, jeu: &std::path::Path, nom: &str, appliquer: bool) -> (u16, Value) {
         use fm27_core::pastilles;
         let modeles: &[&str] =
@@ -1773,7 +1777,7 @@ impl Serveur {
 
     /// `photos_tactiques` / `photos_match` (skin v2.11, moteur_photos) : appliquer = cartes refaites depuis leurs
     /// originaux, marqueur ; retirer = marqueur, cartes et feuilles d'origine.
-    /// `selection_top50` (script v3) : bouton FM « Ajouter à la sélection » sous chaque joueur des messages top 50.
+    /// `selection_top50` (script v3) : bouton FM Â« Ajouter Ã  la sÃ©lection Â» sous chaque joueur des messages top 50.
     fn action_selection_top50(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
         use fm27_core::{selection, staff::Lecture};
         self.passe_vta(jeu, "selection_top50", appliquer, selection::appliquer, |a, o| {
@@ -1785,8 +1789,8 @@ impl Serveur {
         })
     }
 
-    /// `staff_fiche` : médias + réputation sur la fiche et l'infobulle staff ; retirer = modèles d'origine remis
-    /// (`lancer.retirer_par_restauration`, sans refaire le reste du skin : pas encore porté).
+    /// `staff_fiche` : mÃ©dias + rÃ©putation sur la fiche et l'infobulle staff ; retirer = modÃ¨les d'origine remis
+    /// (`lancer.retirer_par_restauration`, sans refaire le reste du skin : pas encore portÃ©).
     fn action_staff_fiche(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
         use fm27_core::{separateur, staff_fiche};
         let nom = "staff_fiche";
@@ -1795,13 +1799,13 @@ impl Serveur {
         }
         let outil = fm27_core::Outil::nouveau(&self.skin, jeu, nom, nom, &separateur::VTA).avec_possedes(&separateur::VTA);
         match outil.retirer() {
-            Ok(n) => (200, json!({"message": "ok", "details": [format!("{n} bundle(s) de modèles d'origine remis")]})),
+            Ok(n) => (200, json!({"message": "ok", "details": [format!("{n} bundle(s) de modÃ¨les d'origine remis")]})),
             Err(e) => (400, json!({"message": e.to_string()})),
         }
     }
 
-    /// `entrainement_individuel_boutons` : boutons et légende de l'entraînement individuel, puis le terrain des
-    /// postes de Kinito 26.16 (son marqueur à lui) ; retirer = marqueur Kinito, modèles d'origine remis.
+    /// `entrainement_individuel_boutons` : boutons et lÃ©gende de l'entraÃ®nement individuel, puis le terrain des
+    /// postes de Kinito 26.16 (son marqueur Ã  lui) ; retirer = marqueur Kinito, modÃ¨les d'origine remis.
     fn action_entrainement_boutons(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
         use fm27_core::{entrainement_boutons as eb, separateur};
         let nom = "entrainement_individuel_boutons";
@@ -1824,19 +1828,19 @@ impl Serveur {
         let kinito = fm27_core::Outil::nouveau(&self.skin, jeu, eb::kinito::MARQUEUR, eb::kinito::MARQUEUR, &[]);
         let outil = fm27_core::Outil::nouveau(&self.skin, jeu, nom, nom, &separateur::VTA).avec_possedes(&separateur::VTA);
         match kinito.desmarquer().and_then(|_| outil.retirer()) {
-            Ok(n) => (200, json!({"message": "ok", "details": [format!("{n} bundle(s) de modèles d'origine remis")]})),
+            Ok(n) => (200, json!({"message": "ok", "details": [format!("{n} bundle(s) de modÃ¨les d'origine remis")]})),
             Err(e) => (400, json!({"message": e.to_string()})),
         }
     }
 
-    /// `club_page_bas` (v35) : panneau du bas en 3 colonnes dans ClubSiteBlock + stade générique dans les fonds.
+    /// `club_page_bas` (v35) : panneau du bas en 3 colonnes dans ClubSiteBlock + stade gÃ©nÃ©rique dans les fonds.
     fn action_club_page_bas(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
         use fm27_core::{club_page_bas as cpb, separateur, staff::Lecture, theme_fond, Atelier};
         let tx = cpb::Textes {
             suffixe: self.suffixe_langue(),
             titre_budgets: self.texte_skin("Budgets", "Budgets"),
             stade_places: self.texte_skin(" places", " seats"),
-            onglet_a_propos: self.texte_skin("À propos", "About"),
+            onglet_a_propos: self.texte_skin("Ã€ propos", "About"),
             onglet_budgets: self.texte_skin("Budgets", "Budgets"),
             onglet_finances: self.texte_skin("Finances", "Finances"),
             onglet_direction: self.texte_skin("Direction", "Board"),
@@ -1887,15 +1891,15 @@ impl Serveur {
         }
     }
 
-    /// `club_histoire` (v8) : histoire du club sur un écran (ClubSiteFacilitiesCard) + grille ClubHistoryCardGridComposition.
+    /// `club_histoire` (v8) : histoire du club sur un Ã©cran (ClubSiteFacilitiesCard) + grille ClubHistoryCardGridComposition.
     fn action_club_histoire(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
         use fm27_core::{club_histoire as ch, separateur, staff::Lecture, Atelier};
         let tx = ch::Textes {
             suffixe: self.suffixe_langue(),
             titre_records: self.texte_skin("Records", "Records"),
             titre_onze: self.texte_skin("Meilleur onze", "Best XI"),
-            titre_evenements: self.texte_skin("Événements marquants", "Club landmarks"),
-            titre_entraineurs: self.texte_skin("Entraîneurs", "Managers"),
+            titre_evenements: self.texte_skin("Ã‰vÃ©nements marquants", "Club landmarks"),
+            titre_entraineurs: self.texte_skin("EntraÃ®neurs", "Managers"),
         };
         let outil = fm27_core::Outil::nouveau(&self.skin, jeu, ch::NOM_FONCTION, ch::MARQUEUR, &[]);
         let g = &outil.gardien;
@@ -1960,7 +1964,7 @@ impl Serveur {
         use fm27_core::{club_vue_ensemble as cve, separateur, staff::Lecture, Atelier};
         let tx = cve::Textes {
             suffixe: self.suffixe_langue(),
-            titre_onze: self.texte_skin("Onze de légende", "Legends XI"),
+            titre_onze: self.texte_skin("Onze de lÃ©gende", "Legends XI"),
         };
         let outil = fm27_core::Outil::nouveau(&self.skin, jeu, cve::MARQUEUR, cve::MARQUEUR, &[]);
         let g = &outil.gardien;
@@ -2024,7 +2028,7 @@ impl Serveur {
         use fm27_core::club_bandeau_installations as cbi;
         let tx = cbi::Textes {
             suffixe: self.suffixe_langue(),
-            entrainement: self.texte_skin("Centre d'entraînement", "Training Facilities"),
+            entrainement: self.texte_skin("Centre d'entraÃ®nement", "Training Facilities"),
             formation: self.texte_skin("Structures de formation", "Youth Facilities"),
             encadrement: self.texte_skin("Encadrement des jeunes", "Junior Coaching"),
             recrutement: self.texte_skin("Recrutement des jeunes", "Youth Recruitment"),
@@ -2035,17 +2039,17 @@ impl Serveur {
         self.passe_vta(jeu, cbi::MARQUEUR, appliquer, |l| cbi::appliquer(l, &tx, avec_inst), cbi::retirer)
     }
 
-    /// `club_infobulle_offres` (v31) : « i » + bulle du club / division sur 5 modèles.
+    /// `club_infobulle_offres` (v31) : Â« i Â» + bulle du club / division sur 5 modÃ¨les.
     fn action_club_infobulle(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
         use fm27_core::club_infobulle_offres as cio;
         let tx = cio::Textes {
             suffixe: self.suffixe_langue(),
             niveau_div: self.texte_skin("Niveau de la division", "Division level"),
             statut: self.texte_skin("Statut", "Status"),
-            reputation: self.texte_skin("Réputation", "Reputation"),
+            reputation: self.texte_skin("RÃ©putation", "Reputation"),
             finances: self.texte_skin("Finances", "Finances"),
             titre_installations: self.texte_skin("Installations", "Facilities"),
-            entrainement: self.texte_skin("Centre d'entraînement", "Training Facilities"),
+            entrainement: self.texte_skin("Centre d'entraÃ®nement", "Training Facilities"),
             formation: self.texte_skin("Structures de formation", "Youth Facilities"),
             encadrement: self.texte_skin("Encadrement des jeunes", "Junior Coaching"),
             recrutement: self.texte_skin("Recrutement des jeunes", "Youth Recruitment"),
@@ -2124,17 +2128,17 @@ impl Serveur {
         }
     }
 
-    /// `salle_trophees` (v7) : bandeau des trophées dans ClubSiteBlock + carte CareerMilestoneYearRow.
+    /// `salle_trophees` (v7) : bandeau des trophÃ©es dans ClubSiteBlock + carte CareerMilestoneYearRow.
     fn action_salle_trophees(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
         use fm27_core::{club_page_bas as cpb, salle_trophees as st};
         let tx = st::Textes {
             suffixe: self.suffixe_langue(),
-            titre: self.texte_skin("Salle des trophées", "Trophy Room"),
+            titre: self.texte_skin("Salle des trophÃ©es", "Trophy Room"),
             bas: cpb::Textes {
                 suffixe: self.suffixe_langue(),
                 titre_budgets: self.texte_skin("Budgets", "Budgets"),
                 stade_places: self.texte_skin(" places", " seats"),
-                onglet_a_propos: self.texte_skin("À propos", "About"),
+                onglet_a_propos: self.texte_skin("Ã€ propos", "About"),
                 onglet_budgets: self.texte_skin("Budgets", "Budgets"),
                 onglet_finances: self.texte_skin("Finances", "Finances"),
                 onglet_direction: self.texte_skin("Direction", "Board"),
@@ -2150,7 +2154,7 @@ impl Serveur {
         )
     }
 
-    /// `club_amical` (v43) : bouton « Organiser amical » dans ClubInfoReportBlock + table équipes + fonction « a - b ».
+    /// `club_amical` (v43) : bouton Â« Organiser amical Â» dans ClubInfoReportBlock + table Ã©quipes + fonction Â« a - b Â».
     fn action_club_amical(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
         use fm27_core::{club_amical as ca, separateur, staff::Lecture, Atelier};
         let outil = fm27_core::Outil::nouveau(&self.skin, jeu, ca::MARQUEUR, ca::MARQUEUR, &[]);
@@ -2250,7 +2254,7 @@ impl Serveur {
         }
     }
 
-    /// `prochain_match_domicile` (v2) : (D) / (E) après l'adversaire de la prochaine rencontre ; retirer = modèle
+    /// `prochain_match_domicile` (v2) : (D) / (E) aprÃ¨s l'adversaire de la prochaine rencontre ; retirer = modÃ¨le
     /// d'origine.
     fn action_domicile(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
         use fm27_core::{domicile, staff::Lecture};
@@ -2268,7 +2272,7 @@ impl Serveur {
         })
     }
 
-    /// `match_camera_limites` (v9) : limites hauteur / zoom des modes de caméra ; anciens réglages du menu retirés.
+    /// `match_camera_limites` (v9) : limites hauteur / zoom des modes de camÃ©ra ; anciens rÃ©glages du menu retirÃ©s.
     fn action_camera(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
         use fm27_core::{camera, separateur, staff::Lecture, Atelier};
         let nom = "match_camera_limites";
@@ -2302,7 +2306,7 @@ impl Serveur {
         }
     }
 
-    /// `hors_defaut` : options d'entraînement sous les attributs du gros bloc, pas en mode Défaut.
+    /// `hors_defaut` : options d'entraÃ®nement sous les attributs du gros bloc, pas en mode DÃ©faut.
     fn action_hors_defaut(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
         use fm27_core::{hors_defaut, staff::Lecture, Atelier};
         let guid = if appliquer {
@@ -2323,8 +2327,8 @@ impl Serveur {
         })
     }
 
-    /// `style_mediatique` : Style médiatique sous Personnalité, Réputation en bas, pieds écartés ; retirer = modèles
-    /// d'origine remis (sans refaire le reste du skin : pas encore porté).
+    /// `style_mediatique` : Style mÃ©diatique sous PersonnalitÃ©, RÃ©putation en bas, pieds Ã©cartÃ©s ; retirer = modÃ¨les
+    /// d'origine remis (sans refaire le reste du skin : pas encore portÃ©).
     fn action_style_mediatique(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
         use fm27_core::{separateur, style_mediatique as sm};
         if appliquer {
@@ -2333,12 +2337,12 @@ impl Serveur {
         let outil = fm27_core::Outil::nouveau(&self.skin, jeu, sm::MARQUEUR, sm::MARQUEUR, &separateur::VTA)
             .avec_possedes(&separateur::VTA);
         match outil.retirer() {
-            Ok(n) => (200, json!({"message": "ok", "details": [format!("{n} bundle(s) de modèles d'origine remis")]})),
+            Ok(n) => (200, json!({"message": "ok", "details": [format!("{n} bundle(s) de modÃ¨les d'origine remis")]})),
             Err(e) => (400, json!({"message": e.to_string()})),
         }
     }
 
-    /// `tuile_carriere` (v7) : tuile Stats carrière en tableau (toutes tailles) ; retrait = modèles d'origine.
+    /// `tuile_carriere` (v7) : tuile Stats carriÃ¨re en tableau (toutes tailles) ; retrait = modÃ¨les d'origine.
     fn action_tuile_carriere(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
         use fm27_core::tuile_carriere as tc;
         let tx = tc::Textes {
@@ -2376,14 +2380,14 @@ impl Serveur {
         self.passe_vta(jeu, rr::MARQUEUR, appliquer, |l| rr::appliquer(l, &mots), |a, o| rr::retirer(a, o, &mots))
     }
 
-    /// `entete_fiche` (bannières + `entete_tuile` + `maillot_dos` + `ProConRow` + `rapport_diminutif`).
+    /// `entete_fiche` (banniÃ¨res + `entete_tuile` + `maillot_dos` + `ProConRow` + `rapport_diminutif`).
     fn action_entete_fiche(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
         use fm27_core::{entete_fiche as ef, entete_tuile as et, options, separateur, Atelier};
         if !appliquer {
             let outil = fm27_core::Outil::nouveau(&self.skin, jeu, ef::MARQUEUR, ef::MARQUEUR, &separateur::VTA)
                 .avec_possedes(&separateur::VTA);
             return match outil.retirer() {
-                Ok(n) => (200, json!({"message": "ok", "details": [format!("{n} bundle(s) de modèles d'origine remis")]})),
+                Ok(n) => (200, json!({"message": "ok", "details": [format!("{n} bundle(s) de modÃ¨les d'origine remis")]})),
                 Err(e) => (400, json!({"message": e.to_string()})),
             };
         }
@@ -2409,10 +2413,10 @@ impl Serveur {
             recrutement: self.texte_skin("Recrutement", "Recruitment"),
             attentes: self.texte_skin("Attentes", "Expectations"),
             progression: self.texte_skin("Progression", "Progression"),
-            efficacite_tactique: self.texte_skin("Efficacité tactique", "Tactical Effectiveness"),
+            efficacite_tactique: self.texte_skin("EfficacitÃ© tactique", "Tactical Effectiveness"),
             interroger_agent: self.texte_skin("Interroger agent", "Ask agent"),
             faire_une_offre: self.texte_skin("Faire une offre", "Make an offer"),
-            ajouter_shortlist: self.texte_skin("Ajouter à la shortlist", "Add to shortlist"),
+            ajouter_shortlist: self.texte_skin("Ajouter Ã  la shortlist", "Add to shortlist"),
         };
         let outil = fm27_core::Outil::nouveau(&self.skin, jeu, ef::MARQUEUR, ef::MARQUEUR, &[]);
         let g = &outil.gardien;
@@ -2441,14 +2445,14 @@ impl Serveur {
         }
     }
 
-    /// `fiche_joueur_plus` : Pour / Contre, polygone Large / Medium / Small, Projets, Entraînement rapide, etc.
+    /// `fiche_joueur_plus` : Pour / Contre, polygone Large / Medium / Small, Projets, EntraÃ®nement rapide, etc.
     fn action_fiche_joueur_plus(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
         use fm27_core::{fiche_joueur_plus as fjp, options, separateur, Atelier};
         if !appliquer {
             let outil = fm27_core::Outil::nouveau(&self.skin, jeu, fjp::MARQUEUR, fjp::MARQUEUR, &separateur::VTA)
                 .avec_possedes(&separateur::VTA);
             return match outil.retirer() {
-                Ok(n) => (200, json!({"message": "ok", "details": [format!("{n} bundle(s) de modèles d'origine remis")]})),
+                Ok(n) => (200, json!({"message": "ok", "details": [format!("{n} bundle(s) de modÃ¨les d'origine remis")]})),
                 Err(e) => (400, json!({"message": e.to_string()})),
             };
         }
@@ -2465,11 +2469,11 @@ impl Serveur {
         let tx = fjp::TextesFiche {
             suffixe: self.suffixe_langue(),
             projets: self.texte_skin("Projets", "Plans"),
-            efficacite: self.texte_skin("Efficacité tactique", "Tactical effectiveness"),
-            eligibilite: self.texte_skin("Éligibilité", "Eligibility"),
-            entrainement: self.texte_skin("Entraînement", "Training"),
+            efficacite: self.texte_skin("EfficacitÃ© tactique", "Tactical effectiveness"),
+            eligibilite: self.texte_skin("Ã‰ligibilitÃ©", "Eligibility"),
+            entrainement: self.texte_skin("EntraÃ®nement", "Training"),
             desactivee_guru: self.texte_skin(
-                "désactivée : pas compatible avec l'affichage fiche joueur de FM Guru (choisi dans Features additionnelles, il prend le dessus)",
+                "dÃ©sactivÃ©e : pas compatible avec l'affichage fiche joueur de FM Guru (choisi dans Features additionnelles, il prend le dessus)",
                 "disabled: not compatible with the FM Guru player profile display (chosen in Additional features, it takes over)",
             ),
         };
@@ -2502,23 +2506,23 @@ impl Serveur {
         }
     }
 
-    /// `tuile_forme` (v6 / grille-v11 / logos-taille-v2) : État du joueur, tuiles État d'esprit et Condition, logos Taille.
+    /// `tuile_forme` (v6 / grille-v11 / logos-taille-v2) : Ã‰tat du joueur, tuiles Ã‰tat d'esprit et Condition, logos Taille.
     fn action_tuile_forme(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
         use fm27_core::tuile_forme as tf;
         let tx = tf::Textes {
-            titre: self.texte_skin("État du joueur", "Player status"),
+            titre: self.texte_skin("Ã‰tat du joueur", "Player status"),
         };
         self.passe_vta(jeu, tf::MARQUEUR, appliquer, |l| tf::appliquer(l, &tx), tf::retirer)
     }
 
-    /// `jeunes_candidats_fm24` (v10) : Jeunes à l'essai façon FM24 (modèles VTA + vue YouthCandidatesPortalTable).
+    /// `jeunes_candidats_fm24` (v10) : Jeunes Ã  l'essai faÃ§on FM24 (modÃ¨les VTA + vue YouthCandidatesPortalTable).
     fn action_jeunes_candidats(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
         use fm27_core::{jeunes_candidats as jc, separateur, staff::Lecture, Atelier};
         let outil = fm27_core::Outil::nouveau(&self.skin, jeu, jc::MARQUEUR, jc::MARQUEUR, &[]);
         let g = &outil.gardien;
         let tx = jc::Textes {
             titre_potentiel: self.texte_skin("Potentiel des nouveaux jeunes", "Youth intake potential"),
-            sous_titre_potentiel: self.texte_skin("Poste de prédilection", "Preferred position"),
+            sous_titre_potentiel: self.texte_skin("Poste de prÃ©dilection", "Preferred position"),
             suffixe: self.suffixe_langue(),
         };
         let faire = || -> fm27_core::typetree::Result<Vec<String>> {
@@ -2546,7 +2550,7 @@ impl Serveur {
                     msgs.push(m);
                     vues.sauver_dans(&vues_c, g)?;
                 } else {
-                    msgs.push("YouthCandidatesPortalTable : déjà appliqué".into());
+                    msgs.push("YouthCandidatesPortalTable : dÃ©jÃ  appliquÃ©".into());
                 }
                 outil.marquer()?;
             } else {
@@ -2560,7 +2564,7 @@ impl Serveur {
                     vues.sauver_dans(&vues_c, g)?;
                 }
                 if msgs.is_empty() {
-                    msgs.push("rien à retirer".into());
+                    msgs.push("rien Ã  retirer".into());
                 }
             }
             Ok(msgs)
@@ -2576,9 +2580,9 @@ impl Serveur {
         use fm27_core::{attributs_tout_cocher as atc, Atelier};
         let tx = atc::Textes {
             tout_cocher: self.texte_skin("Tout cocher", "Select all"),
-            tout_decocher: self.texte_skin("Tout décocher", "Deselect all"),
-            bulle_colonne: self.texte_skin("Cocher / décocher toute la colonne", "Select / deselect the whole column"),
-            bulle_tout: self.texte_skin("Cocher / décocher tous les attributs", "Select / deselect all attributes"),
+            tout_decocher: self.texte_skin("Tout dÃ©cocher", "Deselect all"),
+            bulle_colonne: self.texte_skin("Cocher / dÃ©cocher toute la colonne", "Select / deselect the whole column"),
+            bulle_tout: self.texte_skin("Cocher / dÃ©cocher tous les attributs", "Select / deselect all attributes"),
             suffixe: self.suffixe_langue(),
         };
         if appliquer {
@@ -2642,7 +2646,7 @@ impl Serveur {
         }
     }
 
-    /// `fiche_contexte_equipe` (v5) : fiche complète de tes joueurs partout ; retrait = modèles d'origine remis.
+    /// `fiche_contexte_equipe` (v5) : fiche complÃ¨te de tes joueurs partout ; retrait = modÃ¨les d'origine remis.
     fn action_fiche_contexte_equipe(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
         use fm27_core::{fiche_contexte_equipe as fce, separateur};
         if appliquer {
@@ -2651,12 +2655,12 @@ impl Serveur {
         let outil = fm27_core::Outil::nouveau(&self.skin, jeu, fce::MARQUEUR, fce::MARQUEUR, &separateur::VTA)
             .avec_possedes(&separateur::VTA);
         match outil.retirer() {
-            Ok(n) => (200, json!({"message": "ok", "details": [format!("{n} bundle(s) de modèles d'origine remis")]})),
+            Ok(n) => (200, json!({"message": "ok", "details": [format!("{n} bundle(s) de modÃ¨les d'origine remis")]})),
             Err(e) => (400, json!({"message": e.to_string()})),
         }
     }
 
-    /// `infobulle_pieds` : style médiatique, pieds, polygone de l'infobulle ; retrait = modèles d'origine remis.
+    /// `infobulle_pieds` : style mÃ©diatique, pieds, polygone de l'infobulle ; retrait = modÃ¨les d'origine remis.
     fn action_infobulle_pieds(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
         use fm27_core::{infobulle_pieds as ip, separateur};
         if appliquer {
@@ -2665,13 +2669,13 @@ impl Serveur {
         let outil = fm27_core::Outil::nouveau(&self.skin, jeu, ip::MARQUEUR, ip::MARQUEUR, &separateur::VTA)
             .avec_possedes(&separateur::VTA);
         match outil.retirer() {
-            Ok(n) => (200, json!({"message": "ok", "details": [format!("{n} bundle(s) de modèles d'origine remis")]})),
+            Ok(n) => (200, json!({"message": "ok", "details": [format!("{n} bundle(s) de modÃ¨les d'origine remis")]})),
             Err(e) => (400, json!({"message": e.to_string()})),
         }
     }
 
-    /// `kinito_cartes_jeunes` (v38) et sa révélation (`kinito_revelation_jeunes` v23) : cartes, fonction du drapeau,
-    /// puis la révélation sur les bundles écrits (originaux : sauvegardes, sinon l'état d'avant les cartes).
+    /// `kinito_cartes_jeunes` (v38) et sa rÃ©vÃ©lation (`kinito_revelation_jeunes` v23) : cartes, fonction du drapeau,
+    /// puis la rÃ©vÃ©lation sur les bundles Ã©crits (originaux : sauvegardes, sinon l'Ã©tat d'avant les cartes).
     fn action_kinito_cartes_jeunes(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
         use fm27_core::{kinito_cartes_jeunes as kcj, kinito_revelation_jeunes as krj, separateur, staff::Lecture, Atelier};
         let nom = kcj::MARQUEUR;
@@ -2704,7 +2708,7 @@ impl Serveur {
                 for (i, pid, v) in ecrits {
                     vta[i].poser(pid, v);
                 }
-                // la révélation voit les cartes posées ; ses originaux : les sauvegardes, sinon le jeu d'avant les cartes
+                // la rÃ©vÃ©lation voit les cartes posÃ©es ; ses originaux : les sauvegardes, sinon le jeu d'avant les cartes
                 let rev_orig: Vec<Option<Atelier>> = chemins
                     .iter()
                     .zip(&vta_orig)
@@ -2760,7 +2764,7 @@ impl Serveur {
         }
     }
 
-    /// `kinito_consignes_essai_b` (v99) : consignes d'équipe façon FM24, vue FM24, écran plein, miroir ; options de l'app.
+    /// `kinito_consignes_essai_b` (v99) : consignes d'Ã©quipe faÃ§on FM24, vue FM24, Ã©cran plein, miroir ; options de l'app.
     fn action_kinito_consignes_essai_b(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
         use fm27_core::{kinito_consignes as kc, staff::Lecture};
         let lg = kc::base::Lg { francais: self.texte_skin("a", "b") == "a", suffixe: self.suffixe_langue() };
@@ -2787,7 +2791,7 @@ impl Serveur {
         r
     }
 
-    /// `kinito_pays_formation` (v11) : note de formation et arrivée des jeunes, pages Pays et Sélection ; marqueur versionné.
+    /// `kinito_pays_formation` (v11) : note de formation et arrivÃ©e des jeunes, pages Pays et SÃ©lection ; marqueur versionnÃ©.
     fn action_kinito_pays_formation(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
         use fm27_core::{kinito_pays_formation as kp, staff::Lecture};
         let (code, v) = self.passe_vta(jeu, kp::MARQUEUR, appliquer, kp::appliquer, |a, o| {
@@ -2806,7 +2810,7 @@ impl Serveur {
         (code, v)
     }
 
-    /// `temperament_infos` (v7) : logo du Tempérament à droite de Personnalité (fiche, infobulle) ; retrait en place.
+    /// `temperament_infos` (v7) : logo du TempÃ©rament Ã  droite de PersonnalitÃ© (fiche, infobulle) ; retrait en place.
     fn action_temperament_infos(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
         use fm27_core::{staff::Lecture, temperament_infos as ti};
         let (code, v) = self.passe_vta(jeu, ti::MARQUEUR, appliquer, ti::appliquer, |a, o| {
@@ -2831,14 +2835,14 @@ impl Serveur {
         self.passe_vta(jeu, nom, appliquer, |l| photos::appliquer(l, fo), |a, o| photos::retirer(a, o, fo))
     }
 
-    /// `effectif_repos_equipe` (v2) : bouton repos après le calendrier ; écrit les gabarits même si les écrans
-    /// n'ont pas encore les boutons calendrier (marqueur posé seulement si tout est trouvé, comme Python).
+    /// `effectif_repos_equipe` (v2) : bouton repos aprÃ¨s le calendrier ; Ã©crit les gabarits mÃªme si les Ã©crans
+    /// n'ont pas encore les boutons calendrier (marqueur posÃ© seulement si tout est trouvÃ©, comme Python).
     fn action_effectif_repos(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
         use fm27_core::{effectif_repos as er, separateur, staff::Lecture, Atelier};
         let outil = fm27_core::Outil::nouveau(&self.skin, jeu, er::MARQUEUR, er::MARQUEUR, &[]);
         let g = &outil.gardien;
         let tx = er::Textes {
-            bouton: self.texte_skin("Reposer l'équipe", "Rest the team"),
+            bouton: self.texte_skin("Reposer l'Ã©quipe", "Rest the team"),
             suffixe: self.suffixe_langue(),
         };
         let faire = || -> fm27_core::typetree::Result<Vec<String>> {
@@ -2877,7 +2881,7 @@ impl Serveur {
         }
     }
 
-    /// `effectif_equipes` (v4) : Kinito 26.10 (`kinito_effectif_vue`, son marqueur à lui) + barre des postes.
+    /// `effectif_equipes` (v4) : Kinito 26.10 (`kinito_effectif_vue`, son marqueur Ã  lui) + barre des postes.
     fn action_effectif_equipes(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
         use fm27_core::{effectif_equipes as eq, separateur, staff::Lecture, Atelier};
         let icones = fm27_core::options::get(&self.skin, "boutons_effectif").as_deref() != Some("texte");
@@ -2929,9 +2933,9 @@ impl Serveur {
 
     fn kinito_largeur_liste_exec(&self, jeu: &std::path::Path, appliquer: bool) -> fm27_core::typetree::Result<Vec<String>> {
         use fm27_core::{kinito_largeur_liste as kl, separateur, staff::Lecture, Atelier};
-        // v17 (skin v2.15) : option medias_entrainement retirée (Rapports médias : par Insérer colonne des vues perso)
+        // v17 (skin v2.15) : option medias_entrainement retirÃ©e (Rapports mÃ©dias : par InsÃ©rer colonne des vues perso)
         let avec_medias = false;
-        // colonnes_separateur actif : son menu Séparateur aussi dans la collection des vues perso (langue du skin)
+        // colonnes_separateur actif : son menu SÃ©parateur aussi dans la collection des vues perso (langue du skin)
         let separateur = self.skin.join("backups/colonnes_separateur.actif").is_file().then(|| self.lg() != "fr");
         let outil = fm27_core::Outil::nouveau(&self.skin, jeu, kl::MARQUEUR, kl::MARQUEUR, &[]);
         let g = &outil.gardien;
@@ -2989,7 +2993,7 @@ impl Serveur {
         Ok(msgs)
     }
 
-    /// `tactiques_efficacite_small` (script v4, skin v2.16) : seul écrivain de TacticalPlannerCollapsablePitchesDouble.
+    /// `tactiques_efficacite_small` (script v4, skin v2.16) : seul Ã©crivain de TacticalPlannerCollapsablePitchesDouble.
     fn action_efficacite_small(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
         use fm27_core::{separateur, staff::Lecture, tactiques_efficacite_small as te, Atelier};
         let outil = fm27_core::Outil::nouveau(&self.skin, jeu, te::MARQUEUR, te::MARQUEUR, &[]);
@@ -3031,7 +3035,7 @@ impl Serveur {
         }
     }
 
-    /// `recruteurs_colonnes` (script v7, skin v2.15) : modèle (depuis l'original), vues, collections, fabrique ; marqueur.
+    /// `recruteurs_colonnes` (script v7, skin v2.15) : modÃ¨le (depuis l'original), vues, collections, fabrique ; marqueur.
     fn action_recruteurs(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
         use fm27_core::{recruteurs_colonnes as rc, separateur, staff::Lecture, Atelier};
         let outil = fm27_core::Outil::nouveau(&self.skin, jeu, rc::MARQUEUR, rc::MARQUEUR, &[]);
@@ -3190,8 +3194,8 @@ impl Serveur {
                         .map(|c| Some(g.backup_path(c)).filter(|p| p.is_file()).and_then(|p| Atelier::ouvrir(&p).ok()))
                         .collect();
                     let textes = feliciter::Textes {
-                        armer: self.texte_skin("Féliciter les cochés", "Praise selected"),
-                        en_cours: self.texte_skin("En cours… (arrêter)", "Running… (stop)"),
+                        armer: self.texte_skin("FÃ©liciter les cochÃ©s", "Praise selected"),
+                        en_cours: self.texte_skin("En coursâ€¦ (arrÃªter)", "Runningâ€¦ (stop)"),
                         suffixe: self.suffixe_langue(),
                     };
                     let mut ecrits = Vec::new();
@@ -3423,7 +3427,7 @@ impl Serveur {
                 let b_actif = self.backups().join(format!("{}.actif", krb::MARQUEUR)).is_file();
                 let v_actif = self.backups().join(format!("{}.actif", krv::MARQUEUR)).is_file();
                 if b_actif || v_actif {
-                    msgs.push("Rencontres : retour à la version du skin (ajouts Kinito retirés)".into());
+                    msgs.push("Rencontres : retour Ã  la version du skin (ajouts Kinito retirÃ©s)".into());
                     msgs.extend(self.kinito_rencontres_vues_exec(jeu, false)?);
                     msgs.extend(self.kinito_rencontres_boutons_exec(jeu, false)?);
                     if ee_actif {
@@ -3439,8 +3443,8 @@ impl Serveur {
         }
     }
 
-    /// Passage sur les deux bundles de modèles : appliquer rend (marqueur à poser, messages, écritures) ; retirer
-    /// enlève le marqueur puis remet les modèles.
+    /// Passage sur les deux bundles de modÃ¨les : appliquer rend (marqueur Ã  poser, messages, Ã©critures) ; retirer
+    /// enlÃ¨ve le marqueur puis remet les modÃ¨les.
     #[allow(clippy::type_complexity)]
     fn passe_vta(
         &self,
@@ -3586,7 +3590,7 @@ impl Serveur {
         }
     }
 
-    /// `kinito_enregistrement` (v5) : composition Large, fabrique, vues, et modèles VTA.
+    /// `kinito_enregistrement` (v5) : composition Large, fabrique, vues, et modÃ¨les VTA.
     fn action_kinito_enregistrement(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
         use fm27_core::{kinito_enregistrement as ke, separateur, staff::Lecture, Atelier};
         let nom = ke::MARQUEUR;
@@ -3608,10 +3612,10 @@ impl Serveur {
             let oc = ouvrir_orig(&cc)?;
             if appliquer {
                 match ke::composition_poser(&mut ac, &oc)? {
-                    None => msgs.push("composition introuvable ou changée".into()),
+                    None => msgs.push("composition introuvable ou changÃ©e".into()),
                     Some(true) => {
                         ac.sauver_dans(&cc, g)?;
-                        fait.push("affichage Large : règles sur 5 colonnes".into());
+                        fait.push("affichage Large : rÃ¨gles sur 5 colonnes".into());
                     }
                     Some(false) => {}
                 }
@@ -3628,7 +3632,7 @@ impl Serveur {
                     None => msgs.push("colonne squad-registration-selection introuvable".into()),
                     Some(true) => {
                         af.sauver_dans(&cf, g)?;
-                        fait.push("colonne « Enr. » réglée".into());
+                        fait.push("colonne Â« Enr. Â» rÃ©glÃ©e".into());
                     }
                     Some(false) => {}
                 }
@@ -3644,13 +3648,13 @@ impl Serveur {
                 let (chg, n) = ke::vues_poser(&mut av, &ov)?;
                 if chg {
                     av.sauver_dans(&cv, g)?;
-                    fait.push(format!("{n} vues : colonne « Enr. » réglée"));
+                    fait.push(format!("{n} vues : colonne Â« Enr. Â» rÃ©glÃ©e"));
                 }
             } else if ke::vues_retirer(&mut av, &ov)? {
                 av.sauver_dans(&cv, g)?;
-                fait.push("vues : largeur de la colonne « Enr. » rendue".into());
+                fait.push("vues : largeur de la colonne Â« Enr. Â» rendue".into());
             }
-            // 4. modèles VTA
+            // 4. modÃ¨les VTA
             let chemins: Vec<std::path::PathBuf> = separateur::VTA.iter().map(|b| jeu.join(b)).collect();
             let mut ateliers =
                 chemins.iter().map(|c| Atelier::ouvrir(c)).collect::<fm27_core::typetree::Result<Vec<_>>>()?;
@@ -3676,11 +3680,11 @@ impl Serveur {
             }
             if appliquer {
                 if fait.is_empty() && msgs.is_empty() {
-                    msgs.push("[Kinito] Enregistrement : déjà appliqué".into());
+                    msgs.push("[Kinito] Enregistrement : dÃ©jÃ  appliquÃ©".into());
                 }
                 outil.marquer()?;
             } else if fait.is_empty() {
-                msgs.push("rien à retirer".into());
+                msgs.push("rien Ã  retirer".into());
             }
             fait.extend(msgs);
             Ok(fait)
@@ -3691,7 +3695,7 @@ impl Serveur {
         }
     }
 
-    /// `kinito_capitaines_vues` (v2) et `kinito_rapports_vues` (v6) : modèles VTA + collection dans `ui-tableviews`.
+    /// `kinito_capitaines_vues` (v2) et `kinito_rapports_vues` (v6) : modÃ¨les VTA + collection dans `ui-tableviews`.
     fn action_kinito_vues(&self, jeu: &std::path::Path, nom: &str, appliquer: bool) -> (u16, Value) {
         use fm27_core::{kinito_vues as kv, separateur, staff::Lecture, Atelier};
         let outil = fm27_core::Outil::nouveau(&self.skin, jeu, nom, nom, &[]);
@@ -3745,7 +3749,7 @@ impl Serveur {
         }
     }
 
-    /// `match_tuile_banc` : Banc de touche en tuile à choix, carte de passes domicile d'office ; calculé depuis
+    /// `match_tuile_banc` : Banc de touche en tuile Ã  choix, carte de passes domicile d'office ; calculÃ© depuis
     /// l'original, retirer remet les valeurs d'origine.
     fn action_tuile_banc(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
         use fm27_core::{tuile_banc, Atelier};
@@ -3785,7 +3789,7 @@ impl Serveur {
                 let c = jeu.join(b);
                 if !c.is_file() {
                     if !menu {
-                        msgs.push(format!("{} introuvable (mise à jour du jeu ?)", vitesses::MATCH.1));
+                        msgs.push(format!("{} introuvable (mise Ã  jour du jeu ?)", vitesses::MATCH.1));
                     }
                     continue;
                 }
@@ -3806,7 +3810,7 @@ impl Serveur {
     }
 
     /// `graphes_finances` (skin v2.11, moteur_graphes v4) : appliquer = point FinancesReportLineChartPoint sur les
-    /// courbes financières, point rapetissé + zone de survol, marqueur ; retirer = marqueur, courbes et point d'origine.
+    /// courbes financiÃ¨res, point rapetissÃ© + zone de survol, marqueur ; retirer = marqueur, courbes et point d'origine.
     fn action_graphes_finances(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
         use fm27_core::{graphes, separateur, Atelier};
         let nom = "graphes_finances";
@@ -3857,9 +3861,9 @@ impl Serveur {
                 self.texte_skin("Plus faible de la ligue", "Weakest in league"),
             ],
             titres_courts: [
-                self.texte_skin("Préparateurs", "Coaching"),
+                self.texte_skin("PrÃ©parateurs", "Coaching"),
                 self.texte_skin("Recrutement", "Recruitment"),
-                self.texte_skin("Médical", "Medical"),
+                self.texte_skin("MÃ©dical", "Medical"),
             ],
         };
         let faire = || -> fm27_core::typetree::Result<Vec<String>> {
@@ -3907,19 +3911,19 @@ impl Serveur {
             let mut a = Atelier::ouvrir(&fab)?;
             if if appliquer { staff::fabrique_appliquer(&mut a)? } else { staff::fabrique_retirer(&mut a)? } {
                 a.sauver_dans(&fab, g)?;
-                msgs.push("NonPlayerTableFactory : colonne de sélection invisible".into());
+                msgs.push("NonPlayerTableFactory : colonne de sÃ©lection invisible".into());
             }
             let orig_tuiles = match ouvrir_orig(&tuiles)? {
                 Some(o) => o,
                 None => Atelier::ouvrir(&tuiles)?,
             };
             match staff::tuiles(&mut a_tuiles, &orig_tuiles, !appliquer)? {
-                Ok(0) => msgs.push("grilles : déjà faites".into()),
+                Ok(0) => msgs.push("grilles : dÃ©jÃ  faites".into()),
                 Ok(n) => {
                     a_tuiles.sauver_dans(&tuiles, g)?;
-                    msgs.push(format!("grilles : {n} objet(s) changé(s)"));
+                    msgs.push(format!("grilles : {n} objet(s) changÃ©(s)"));
                 }
-                Err(e) => msgs.push(format!("grilles : {e} - grilles non touchées")),
+                Err(e) => msgs.push(format!("grilles : {e} - grilles non touchÃ©es")),
             }
             if appliquer {
                 outil.marquer()?;
@@ -3952,14 +3956,14 @@ impl Serveur {
         }
     }
 
-    /// Suffixe de langue des marques (`langue.SUFFIXE`) : vide en français.
+    /// Suffixe de langue des marques (`langue.SUFFIXE`) : vide en franÃ§ais.
     fn suffixe_langue(&self) -> String {
         let lg = self.langue().to_lowercase();
         if lg == "fr" || !LANGUES_SKIN.contains(&lg.as_str()) { String::new() } else { format!("-{lg}") }
     }
 
-    /// `entrainement_pouces` (script v2.11) : colonnes pouce (fabrique puis vues), puis réponse automatique,
-    /// « Féliciter les cochés » et pouces du Rapport d'entraînement (modèles) ; retirer = l'inverse.
+    /// `entrainement_pouces` (script v2.11) : colonnes pouce (fabrique puis vues), puis rÃ©ponse automatique,
+    /// Â« FÃ©liciter les cochÃ©s Â» et pouces du Rapport d'entraÃ®nement (modÃ¨les) ; retirer = l'inverse.
     fn action_pouces(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
         use fm27_core::pouces::{self, feliciter, rapport, reponse_auto, Modeles};
         use fm27_core::{separateur, Atelier};
@@ -3969,8 +3973,8 @@ impl Serveur {
         let outil = fm27_core::Outil::nouveau(&self.skin, jeu, nom, nom, &[]);
         let g = &outil.gardien;
         let textes = feliciter::Textes {
-            armer: self.texte_skin("Féliciter les cochés", "Praise selected"),
-            en_cours: self.texte_skin("En cours… (arrêter)", "Running… (stop)"),
+            armer: self.texte_skin("FÃ©liciter les cochÃ©s", "Praise selected"),
+            en_cours: self.texte_skin("En coursâ€¦ (arrÃªter)", "Runningâ€¦ (stop)"),
             suffixe: self.suffixe_langue(),
         };
         let faire = || -> fm27_core::typetree::Result<Vec<String>> {
@@ -3991,13 +3995,13 @@ impl Serveur {
                 let mut a = Atelier::ouvrir(&fab)?;
                 if pouces::fabrique_appliquer(&mut a)? == Some(true) {
                     a.sauver_dans(&fab, g)?;
-                    msgs.push(format!("{} : colonnes pouce recopiées", pouces::FABRIQUE));
+                    msgs.push(format!("{} : colonnes pouce recopiÃ©es", pouces::FABRIQUE));
                 } else if !pouces::fabrique_presente(&a)? {
                     return Err(fm27_core::typetree::Error(
-                        "colonnes pouce introuvables (le jeu a changé ?) : rien fait".into(),
+                        "colonnes pouce introuvables (le jeu a changÃ© ?) : rien fait".into(),
                     ));
                 } else {
-                    msgs.push(format!("{} : colonnes déjà là", pouces::FABRIQUE));
+                    msgs.push(format!("{} : colonnes dÃ©jÃ  lÃ ", pouces::FABRIQUE));
                 }
                 let mut a = Atelier::ouvrir(&vues)?;
                 let (change, n, m) = pouces::vues_appliquer(&mut a, orig_vues.as_ref())?;
@@ -4023,7 +4027,7 @@ impl Serveur {
                 let mut a = Atelier::ouvrir(&fab)?;
                 if pouces::fabrique_retirer(&mut a)? {
                     a.sauver_dans(&fab, g)?;
-                    msgs.push(format!("{} : colonnes pouce retirées", pouces::FABRIQUE));
+                    msgs.push(format!("{} : colonnes pouce retirÃ©es", pouces::FABRIQUE));
                 }
                 let m = Modeles { lecture: &ateliers, originaux: &originaux };
                 for (ms, ec) in [reponse_auto::retirer(&m)?, feliciter::retirer(&m)?, rapport::retirer(&m)?] {
@@ -4045,7 +4049,7 @@ impl Serveur {
         }
     }
 
-    /// `etat_esprit_fm24` (script v2.17) : appliquer = cases colorées (5 cellules, depuis l'original, tout ou rien),
+    /// `etat_esprit_fm24` (script v2.17) : appliquer = cases colorÃ©es (5 cellules, depuis l'original, tout ou rien),
     /// colonnes de PlayerTableFactory, vue ClubSquadHappinessTable, marqueur ; retirer = marqueur, vue, colonnes,
     /// cases.
     fn action_etat_esprit(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
@@ -4080,18 +4084,18 @@ impl Serveur {
                 let mut a = Atelier::ouvrir(&fab)?;
                 if ee::fabrique_appliquer(&mut a)? {
                     a.sauver_dans(&fab, g)?;
-                    msgs.push(format!("{} : colonnes créées", ee::FABRIQUE));
+                    msgs.push(format!("{} : colonnes crÃ©Ã©es", ee::FABRIQUE));
                 } else {
-                    msgs.push(format!("{} : colonnes déjà là", ee::FABRIQUE));
+                    msgs.push(format!("{} : colonnes dÃ©jÃ  lÃ ", ee::FABRIQUE));
                 }
                 let mut a = Atelier::ouvrir(&vues)?;
                 if ee::vue_appliquer(&mut a, orig_vues.as_ref())? {
                     a.sauver_dans(&vues, g)?;
-                    msgs.push(format!("{} : colonnes FM24 posées", ee::VUE));
+                    msgs.push(format!("{} : colonnes FM24 posÃ©es", ee::VUE));
                 } else {
-                    msgs.push(format!("{} : déjà appliqué", ee::VUE));
+                    msgs.push(format!("{} : dÃ©jÃ  appliquÃ©", ee::VUE));
                 }
-                // 4. (v2.14) le tableau : largeur des colonnes réglable à la main
+                // 4. (v2.14) le tableau : largeur des colonnes rÃ©glable Ã  la main
                 msgs.push(ee::bloc_appliquer(&mut ateliers, &originaux)?);
                 for (a, c) in ateliers.iter_mut().zip(&chemins) {
                     a.sauver_dans(c, g)?;
@@ -4112,7 +4116,7 @@ impl Serveur {
                 for (a, c) in ateliers.iter_mut().zip(&chemins) {
                     a.sauver_dans(c, g)?;
                 }
-                msgs.push("Vue État d'esprit d'origine remise, nos colonnes et cases retirées.".into());
+                msgs.push("Vue Ã‰tat d'esprit d'origine remise, nos colonnes et cases retirÃ©es.".into());
             }
             Ok(msgs)
         };
@@ -4123,9 +4127,9 @@ impl Serveur {
     }
 
     /// `colonne_temperament` (script v2.11) : appliquer = cellule logo seul (depuis l'original), colonnes logo des
-    /// fabriques, entrées des menus, marqueur ; retirer = menus, fabriques, cellule.
-    /// `moneyball` (outils/moneyball/moneyball.py) : appliquer = tempéraments coupés (BLOQUES_MONEYBALL), les 6
-    /// étapes, grille de l'infobulle, marqueur ; retirer = étapes à l'envers, grille d'origine.
+    /// fabriques, entrÃ©es des menus, marqueur ; retirer = menus, fabriques, cellule.
+    /// `moneyball` (outils/moneyball/moneyball.py) : appliquer = tempÃ©raments coupÃ©s (BLOQUES_MONEYBALL), les 6
+    /// Ã©tapes, grille de l'infobulle, marqueur ; retirer = Ã©tapes Ã  l'envers, grille d'origine.
     fn action_moneyball(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
         use fm27_core::{moneyball as mb, separateur, Atelier};
         mb::regler_langue(&self.suffixe_langue(), |fr, en| self.texte_skin(fr, en));
@@ -4150,12 +4154,12 @@ impl Serveur {
                     if !coupees.iter().any(|c| c == n) {
                         coupees.push(n.to_string());
                     }
-                    avant.push(format!("{n} : retirée (mode Moneyball, reposée en le retirant)"));
+                    avant.push(format!("{n} : retirÃ©e (mode Moneyball, reposÃ©e en le retirant)"));
                 }
             }
             let _ = std::fs::write(&fichier_coupees, serde_json::to_string(&coupees).unwrap_or_default());
-            // fiche imposée (le joueur, 2026-12-12 : « la fiche doit toujours être la même ») : options de la fiche =
-            // celles de la fiche du skin de base ; ses fonctions refaites si ça change quelque chose
+            // fiche imposÃ©e (le joueur, 2026-12-12 : Â« la fiche doit toujours Ãªtre la mÃªme Â») : options de la fiche =
+            // celles de la fiche du skin de base ; ses fonctions refaites si Ã§a change quelque chose
             if let Err(r) = self.refaire_fiche_moneyball(true, &mut avant) {
                 return r;
             }
@@ -4181,7 +4185,7 @@ impl Serveur {
                 Atelier::ouvrir(if s.is_file() { &s } else { &tuiles })?
             };
             let mut a_t = Atelier::ouvrir(&tuiles)?;
-            // mb_grille : grille de la fiche imposée (compositions + PlayerReport non personnalisable)
+            // mb_grille : grille de la fiche imposÃ©e (compositions + PlayerReport non personnalisable)
             let (chg_f, mf) = mb::grille_fiche::executer(&mut a_t, &orig_tuiles, &mut ateliers, &originaux, !appliquer)?;
             msgs.extend(mf);
             for (a, c) in ateliers.iter_mut().zip(&chemins) {
@@ -4201,7 +4205,7 @@ impl Serveur {
         match faire() {
             Ok(mut msgs) => {
                 if !appliquer {
-                    // mb_grille retirée : compositions de FM remises, celles du skin recalculées
+                    // mb_grille retirÃ©e : compositions de FM remises, celles du skin recalculÃ©es
                     if self.actif("fiche_ordre_tuiles") {
                         let (code, v) = self.action_outil("appliquer", "fiche_ordre_tuiles", &json!({}));
                         if code != 200 {
@@ -4212,7 +4216,7 @@ impl Serveur {
                     if let Err(r) = self.refaire_fiche_moneyball(false, &mut msgs) {
                         return r;
                     }
-                    // fonctions coupées par le mode : reposées (avant, le retrait ne les remettait pas)
+                    // fonctions coupÃ©es par le mode : reposÃ©es (avant, le retrait ne les remettait pas)
                     let coupees: Vec<String> = std::fs::read_to_string(&fichier_coupees)
                         .ok()
                         .and_then(|t| serde_json::from_str(&t).ok())
@@ -4230,7 +4234,7 @@ impl Serveur {
                         if code != 200 {
                             return (code, v);
                         }
-                        msgs.push(format!("{n} : reposée (coupée par le mode Moneyball)"));
+                        msgs.push(format!("{n} : reposÃ©e (coupÃ©e par le mode Moneyball)"));
                     }
                     let _ = std::fs::remove_file(&fichier_coupees);
                 }
@@ -4241,8 +4245,8 @@ impl Serveur {
     }
 
     /// `moneyball.refaire_fiche` : les fonctions de la fiche qui lisent `options::FICHE_BASE` (entete_fiche,
-    /// fiche_joueur_plus) refaites avec les options du mode (`avec`) ou celles du joueur, si elles diffèrent.
-    /// `UIPICKER_MONEYBALL` force le mode pendant ce temps (le marqueur n'est pas encore posé / déjà retiré).
+    /// fiche_joueur_plus) refaites avec les options du mode (`avec`) ou celles du joueur, si elles diffÃ¨rent.
+    /// `UIPICKER_MONEYBALL` force le mode pendant ce temps (le marqueur n'est pas encore posÃ© / dÃ©jÃ  retirÃ©).
     fn refaire_fiche_moneyball(&self, avec: bool, msgs: &mut Vec<String>) -> Result<(), (u16, Value)> {
         use fm27_core::options;
         let valeurs = |force: bool| -> Vec<Option<String>> {
@@ -4276,12 +4280,12 @@ impl Serveur {
     }
 
     /// `fiche_stats90` (outils/joueur_fiche/fiche_stats90.py v8) : choix Attributs / Pizza / Stats /90 de la fiche ;
-    /// pas avec le mode Moneyball (coupée par lui).
+    /// pas avec le mode Moneyball (coupÃ©e par lui).
     fn action_stats90(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
         use fm27_core::{moneyball::stats90 as s90, separateur, Atelier};
         fm27_core::moneyball::regler_langue(&self.suffixe_langue(), |fr, en| self.texte_skin(fr, en));
         if appliquer && self.actif("moneyball") {
-            return (200, json!({"message": "ok", "details": ["fiche_stats90 : coupée par le mode Moneyball, rien à faire"]}));
+            return (200, json!({"message": "ok", "details": ["fiche_stats90 : coupÃ©e par le mode Moneyball, rien Ã  faire"]}));
         }
         let outil = fm27_core::Outil::nouveau(&self.skin, jeu, s90::NOM_FONCTION, s90::MARQUEUR, &[]);
         let g = &outil.gardien;
@@ -4345,14 +4349,14 @@ impl Serveur {
                     a.sauver_dans(c, g)?;
                 }
                 let n = tableau(FABRIQUES, &|a| Ok(usize::from(temperament::fabrique_appliquer(a, false)?)))?;
-                msgs.push(format!("Tempérament (logo) : fabriques {}", if n > 0 { "mises à jour" } else { "déjà en place" }));
+                msgs.push(format!("TempÃ©rament (logo) : fabriques {}", if n > 0 { "mises Ã  jour" } else { "dÃ©jÃ  en place" }));
                 let n = tableau(VUES, &|a| temperament::menus_appliquer(a, lg))?;
-                msgs.push(format!("{n} menu(s) de colonnes mis à jour"));
+                msgs.push(format!("{n} menu(s) de colonnes mis Ã  jour"));
                 outil.marquer()?;
             } else {
                 outil.desmarquer()?;
                 let n = tableau(VUES, &|a| temperament::menus_retirer(a))?;
-                msgs.push(format!("{n} menu(s) : Tempérament retiré"));
+                msgs.push(format!("{n} menu(s) : TempÃ©rament retirÃ©"));
                 tableau(FABRIQUES, &|a| Ok(usize::from(temperament::fabrique_appliquer(a, true)?)))?;
                 if let Some(m) = temperament::cellule_retirer(&mut ateliers, &originaux)? {
                     msgs.push(m);
@@ -4407,17 +4411,17 @@ impl Serveur {
                     a.sauver_dans(c, g)?;
                 }
                 let f = tableau(FABRIQUES, &|a| es::fabrique_appliquer(a, false))?;
-                msgs.push(format!("{} : {}", es::FABRIQUE, if f { "9 colonnes étoiles posées" } else { "colonnes déjà en place" }));
+                msgs.push(format!("{} : {}", es::FABRIQUE, if f { "9 colonnes Ã©toiles posÃ©es" } else { "colonnes dÃ©jÃ  en place" }));
                 let m = tableau(VUES, &|a| es::menu_appliquer(a, Some(&groupe)))?;
-                msgs.push(format!("{} : {}", es::MENU, if m { "groupe ajouté" } else { "groupe déjà en place" }));
+                msgs.push(format!("{} : {}", es::MENU, if m { "groupe ajoutÃ©" } else { "groupe dÃ©jÃ  en place" }));
                 outil.marquer()?;
             } else {
                 outil.desmarquer()?;
                 if tableau(VUES, &|a| es::menu_appliquer(a, None))? {
-                    msgs.push(format!("{} : groupe retiré", es::MENU));
+                    msgs.push(format!("{} : groupe retirÃ©", es::MENU));
                 }
                 if tableau(FABRIQUES, &|a| es::fabrique_appliquer(a, true))? {
-                    msgs.push(format!("{} : colonnes retirées", es::FABRIQUE));
+                    msgs.push(format!("{} : colonnes retirÃ©es", es::FABRIQUE));
                 }
                 if let Some(m) = es::cellule_retirer(&mut ateliers, &originaux)? {
                     msgs.push(m);
@@ -4434,9 +4438,74 @@ impl Serveur {
         }
     }
 
-    /// `moral_icone_seule` (script v2.11), propriétaire de ui-tablefactories. Appliquer : départ de l'original si le
-    /// jeu contient encore notre dernière écriture (sinon du bundle actuel), colonnes des autres fonctions actives
-    /// refaites, puis Moral / Satisfaction en icône seule ; texte de PlayerHappinessCell caché. Retirer : original
+    /// `selections_retirer` (Rust seulement) : appliquer = gabarit + cellule (depuis l'original), colonne de
+    /// PlayerTableFactory, colonne de la vue des sÃ©lections, marqueur ; retirer = vue, colonne, cellule + gabarit
+    /// (aussi ceux de l'essai essai_retirer_selection).
+    fn action_selections_retirer(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
+        use fm27_core::{selections_retirer as sr, separateur, Atelier};
+        const FABRIQUES: &str = "ui-tablefactories_assets_all.bundle";
+        const VUES: &str = "ui-tableviews_assets_all.bundle";
+        let outil = fm27_core::Outil::nouveau(&self.skin, jeu, sr::MARQUEUR, sr::MARQUEUR, &[]);
+        let g = &outil.gardien;
+        let faire = || -> fm27_core::typetree::Result<Vec<String>> {
+            let chemins: Vec<std::path::PathBuf> = separateur::VTA.iter().map(|b| jeu.join(b)).collect();
+            let mut ateliers =
+                chemins.iter().map(|c| Atelier::ouvrir(c)).collect::<fm27_core::typetree::Result<Vec<_>>>()?;
+            let originaux: Vec<Option<Atelier>> = chemins
+                .iter()
+                .map(|c| Some(g.backup_path(c)).filter(|p| p.is_file()).and_then(|p| Atelier::ouvrir(&p).ok()))
+                .collect();
+            let tableau = |b: &str, f: &dyn Fn(&mut Atelier) -> fm27_core::typetree::Result<bool>| {
+                let c = jeu.join(b);
+                let mut a = Atelier::ouvrir(&c)?;
+                let n = f(&mut a)?;
+                if n {
+                    a.sauver_dans(&c, g)?;
+                }
+                Ok::<bool, fm27_core::typetree::Error>(n)
+            };
+            let mut msgs = Vec::new();
+            if appliquer {
+                let (ig, ic) = sr::modeles_appliquer(&mut ateliers, &originaux)?;
+                msgs.push(ig.message(sr::GABARIT));
+                if ig.ok() {
+                    msgs.push(ic.message(sr::CELLULE));
+                }
+                if !(ig.ok() && ic.ok()) {
+                    return Err(fm27_core::typetree::Error(msgs.join(" ; ")));
+                }
+                for (a, c) in ateliers.iter_mut().zip(&chemins) {
+                    a.sauver_dans(c, g)?;
+                }
+                let f = tableau(FABRIQUES, &|a| sr::fabrique_appliquer(a, false))?;
+                msgs.push(format!("{} : {}", sr::FABRIQUE, if f { "colonne posÃ©e" } else { "colonne dÃ©jÃ  en place" }));
+                let v = tableau(VUES, &|a| sr::vue_appliquer(a, false))?;
+                msgs.push(format!("{} : {}", sr::VUE, if v { "colonne ajoutÃ©e" } else { "colonne dÃ©jÃ  en place" }));
+                outil.marquer()?;
+            } else {
+                outil.desmarquer()?;
+                if tableau(VUES, &|a| sr::vue_appliquer(a, true))? {
+                    msgs.push(format!("{} : colonne retirÃ©e", sr::VUE));
+                }
+                if tableau(FABRIQUES, &|a| sr::fabrique_appliquer(a, true))? {
+                    msgs.push(format!("{} : colonne retirÃ©e", sr::FABRIQUE));
+                }
+                msgs.extend(sr::modeles_retirer(&mut ateliers, &originaux)?);
+                for (a, c) in ateliers.iter_mut().zip(&chemins) {
+                    a.sauver_dans(c, g)?;
+                }
+            }
+            Ok(msgs)
+        };
+        match faire() {
+            Ok(msgs) => (200, json!({"message": "ok", "details": msgs})),
+            Err(e) => (400, json!({"message": e.to_string()})),
+        }
+    }
+
+    /// `moral_icone_seule` (script v2.11), propriÃ©taire de ui-tablefactories. Appliquer : dÃ©part de l'original si le
+    /// jeu contient encore notre derniÃ¨re Ã©criture (sinon du bundle actuel), colonnes des autres fonctions actives
+    /// refaites, puis Moral / Satisfaction en icÃ´ne seule ; texte de PlayerHappinessCell cachÃ©. Retirer : original
     /// remis, colonnes des autres fonctions actives refaites, texte remis.
     fn action_moral(&self, jeu: &std::path::Path, appliquer: bool, en_cours: Option<&str>) -> (u16, Value) {
         use fm27_core::{outils, separateur, Atelier};
@@ -4475,14 +4544,14 @@ impl Serveur {
                     a.sauver_dans(&fab, g)?;
                 }
             }
-            // texte de la cellule satisfaction : premier bundle de modèles qui la contient (find_vta)
+            // texte de la cellule satisfaction : premier bundle de modÃ¨les qui la contient (find_vta)
             let chemins: Vec<std::path::PathBuf> = separateur::VTA.iter().map(|b| jeu.join(b)).collect();
             let mut ateliers =
                 chemins.iter().map(|c| Atelier::ouvrir(c)).collect::<fm27_core::typetree::Result<Vec<_>>>()?;
             if let Some((i, _)) = separateur::trouver(&ateliers, "PlayerHappinessCell") {
                 if outils::texte_satisfaction(&mut ateliers[i], appliquer)? {
                     ateliers[i].sauver_dans(&chemins[i], g)?;
-                    msgs.push(format!("PlayerHappinessCell : texte {}", if appliquer { "caché" } else { "remis" }));
+                    msgs.push(format!("PlayerHappinessCell : texte {}", if appliquer { "cachÃ©" } else { "remis" }));
                 }
             }
             if appliquer {
@@ -4499,9 +4568,9 @@ impl Serveur {
     }
 
     #[allow(clippy::too_many_arguments)]
-    /// `colonnes_separateur` (script v2.11) : appliquer = cellules (bundles de modèles, depuis les originaux), puis
-    /// colonnes des fabriques, puis menus « Insérer colonne », puis marqueur ; retirer = l'inverse. Les deux bundles
-    /// de tableaux sont partagés : seules nos entrées sont posées ou enlevées.
+    /// `colonnes_separateur` (script v2.11) : appliquer = cellules (bundles de modÃ¨les, depuis les originaux), puis
+    /// colonnes des fabriques, puis menus Â« InsÃ©rer colonne Â», puis marqueur ; retirer = l'inverse. Les deux bundles
+    /// de tableaux sont partagÃ©s : seules nos entrÃ©es sont posÃ©es ou enlevÃ©es.
     fn action_separateur(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
         use fm27_core::{separateur, Atelier};
         const FABRIQUES: &str = "ui-tablefactories_assets_all.bundle";
@@ -4536,7 +4605,7 @@ impl Serveur {
             };
             let mut msgs = Vec::new();
             if appliquer {
-                // la cellule d'abord : une colonne ne doit jamais pointer vers une cellule pas réécrite
+                // la cellule d'abord : une colonne ne doit jamais pointer vers une cellule pas rÃ©Ã©crite
                 let (ok, m) = separateur::cellules_appliquer(&mut ateliers, &originaux())?;
                 msgs.extend(m);
                 if !ok {
@@ -4544,17 +4613,17 @@ impl Serveur {
                 }
                 sauver(&mut ateliers)?;
                 let n = tableau(FABRIQUES, &|a| Ok(fm27_core::outils::separateur_fabriques_appliquer(a)?.len()))?;
-                msgs.push(format!("séparateurs : {n} fabrique(s) de colonnes mises à jour"));
+                msgs.push(format!("sÃ©parateurs : {n} fabrique(s) de colonnes mises Ã  jour"));
                 let n = tableau(VUES, &|a| Ok(fm27_core::outils::separateur_menus_appliquer(a, lg)?.len()))?;
-                msgs.push(format!("séparateurs : {n} menu(s) Insérer colonne mis à jour"));
+                msgs.push(format!("sÃ©parateurs : {n} menu(s) InsÃ©rer colonne mis Ã  jour"));
                 outil.marquer()?;
             } else {
                 outil.desmarquer()?;
-                // les menus d'abord : plus d'entrée vers une colonne absente ; les cellules en dernier
+                // les menus d'abord : plus d'entrÃ©e vers une colonne absente ; les cellules en dernier
                 let n = tableau(VUES, &|a| Ok(fm27_core::outils::separateur_menus_retirer(a)?.len()))?;
-                msgs.push(format!("séparateurs : {n} menu(s) Insérer colonne remis"));
+                msgs.push(format!("sÃ©parateurs : {n} menu(s) InsÃ©rer colonne remis"));
                 let n = tableau(FABRIQUES, &|a| Ok(fm27_core::outils::separateur_fabriques_retirer(a)?.len()))?;
-                msgs.push(format!("séparateurs : {n} fabrique(s) de colonnes remises"));
+                msgs.push(format!("sÃ©parateurs : {n} fabrique(s) de colonnes remises"));
                 msgs.extend(separateur::cellules_retirer(&mut ateliers, &originaux())?);
                 sauver(&mut ateliers)?;
             }
@@ -4595,8 +4664,8 @@ impl Serveur {
     }
 
 
-    /// Empreintes du catalogue d'accord avec les bundles du jeu (contrôle CRC de FM27 depuis le 24/11) ; lignes
-    /// ajoutées à la tâche s'il y en a une.
+    /// Empreintes du catalogue d'accord avec les bundles du jeu (contrÃ´le CRC de FM27 depuis le 24/11) ; lignes
+    /// ajoutÃ©es Ã  la tÃ¢che s'il y en a une.
     pub(crate) fn regler_catalogue(&self, s: Option<&taches::Sortie>) {
         let Some(aa) = self.jeu_aa().and_then(|b| b.parent().map(Path::to_path_buf)) else { return };
         match fm27_core::catalogue_crc::regler(&aa, &self.backups()) {
@@ -4616,9 +4685,9 @@ impl Serveur {
         self.ecouter_sur(TcpListener::bind(adresse)?)
     }
 
-    /// `ecouter` sur un port déjà ouvert (l'exécutable connaît ainsi l'adresse à ouvrir dans la fenêtre)
+    /// `ecouter` sur un port dÃ©jÃ  ouvert (l'exÃ©cutable connaÃ®t ainsi l'adresse Ã  ouvrir dans la fenÃªtre)
     pub fn ecouter_sur(&self, listener: TcpListener) -> std::io::Result<()> {
-        // au démarrage (serveur.py main) : options forcées une fois
+        // au dÃ©marrage (serveur.py main) : options forcÃ©es une fois
         self.appliquer_forces(None);
         self.regler_catalogue(None);
         taches::journal_raccourcir(&self.skin);
@@ -4627,23 +4696,23 @@ impl Serveur {
             self.port.store(a.port(), std::sync::atomic::Ordering::SeqCst);
         }
         std::thread::scope(|portee| {
-            // fil de travail : une tâche à la fois, pendant que les requêtes (suivi de la tâche) continuent
+            // fil de travail : une tÃ¢che Ã  la fois, pendant que les requÃªtes (suivi de la tÃ¢che) continuent
             let (envoi, recu) = std::sync::mpsc::channel::<taches::Travail>();
             *self.travaux.lock().unwrap() = Some(envoi);
             portee.spawn(move || self.travailler(recu));
             portee.spawn(|| {
-                let _ = self.detecte(false); // recherche du jeu prête pour l'assistant
+                let _ = self.detecte(false); // recherche du jeu prÃªte pour l'assistant
             });
-            // photos de stades / trophées : liens refaits au démarrage puis toutes les 2 min (comme serveur.py)
+            // photos de stades / trophÃ©es : liens refaits au dÃ©marrage puis toutes les 2 min (comme serveur.py)
             portee.spawn(|| self.surveiller_photos());
             if self.arret_auto {
                 portee.spawn(|| self.surveiller_page());
-                // MAJ auto : vérifiée au lancement (l'exécutable seul ; pas les tests ni le banc)
+                // MAJ auto : vÃ©rifiÃ©e au lancement (l'exÃ©cutable seul ; pas les tests ni le banc)
                 portee.spawn(|| self.maj_verifier());
             }
-            // un fil par connexion (ThreadingHTTPServer de serveur.py) + délai de lecture : une connexion muette
-            // (préconnexion du navigateur) ou une requête lente ne bloque plus les autres (v2.17 : app figée puis
-            // arrêtée au bout de ARRET_SANS_PAGE, « L'app ne répond plus »)
+            // un fil par connexion (ThreadingHTTPServer de serveur.py) + dÃ©lai de lecture : une connexion muette
+            // (prÃ©connexion du navigateur) ou une requÃªte lente ne bloque plus les autres (v2.17 : app figÃ©e puis
+            // arrÃªtÃ©e au bout de ARRET_SANS_PAGE, Â« L'app ne rÃ©pond plus Â»)
             for flux in listener.incoming() {
                 match flux {
                     Ok(mut s) => {
@@ -4697,7 +4766,7 @@ impl Serveur {
             501 => "Not Implemented",
             _ => "OK",
         };
-        // images (logo / icône) : corps = octets en latin1 (1 char = 1 octet), remis en octets bruts
+        // images (logo / icÃ´ne) : corps = octets en latin1 (1 char = 1 octet), remis en octets bruts
         let octets: Vec<u8> = if type_mime.starts_with("image/") {
             corps.chars().map(|c| c as u32 as u8).collect()
         } else {
@@ -4713,7 +4782,7 @@ impl Serveur {
     }
 }
 
-/// Jeton d'un fichier `backups/jeton.txt`, sinon créé (32 octets aléatoires simples).
+/// Jeton d'un fichier `backups/jeton.txt`, sinon crÃ©Ã© (32 octets alÃ©atoires simples).
 pub fn jeton_ou_cree(backups: &Path) -> String {
     let chemin = backups.join("jeton.txt");
     if let Ok(s) = std::fs::read_to_string(&chemin) {
@@ -4756,16 +4825,16 @@ mod tests {
         let (base, s) = serveur_banc("etat");
         let e = s.etat();
         assert_eq!(e["langue"], "en");
-        assert_eq!(e["fonctions"].as_array().unwrap().len(), 85); // skin v2.27 (+ moneyball) ; v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
+        assert_eq!(e["fonctions"].as_array().unwrap().len(), 87); // skin v2.33 (+ selections_retirer) ; v2.27 (+ moneyball) ; v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
         assert_eq!(e["categories"].as_array().unwrap().len(), 22);
-        // serveur.py installe() : une empreinte écrite dans backups (pas un marqueur)
+        // serveur.py installe() : une empreinte Ã©crite dans backups (pas un marqueur)
         assert_eq!(e["installation"]["installe"], false);
         std::fs::write(base.join("backups/ui-tileslayouts_assets_all.bundle.written.sha256"), "x").unwrap();
         assert_eq!(s.etat()["installation"]["installe"], true);
         let f = fm27_core::catalogue::FONCTIONS.iter().find(|f| f.cat == "joueur_fiche").unwrap();
         let fj = e["fonctions"].as_array().unwrap().iter().find(|x| x["nom"] == f.nom).unwrap();
         assert_eq!(fj["actif"], true);
-        // ordre de catalogue.py (ordre d'affichage), pas l'ordre alphabétique
+        // ordre de catalogue.py (ordre d'affichage), pas l'ordre alphabÃ©tique
         assert_eq!(e["fonctions"][0]["nom"], fm27_core::catalogue::ORDRE_FONCTIONS[0]);
         assert_eq!(e["appnom"], "FM27 Vanilla Enhanced Skin v1.78");
         assert!(e["lance"].as_f64().unwrap() > 0.0);
@@ -4788,8 +4857,8 @@ mod tests {
         assert_eq!(code, 200);
         assert!(corps.contains("\"fonctions\""));
         let v: Value = serde_json::from_str(&corps).unwrap();
-        assert_eq!(v["fonctions"].as_array().unwrap().len(), 85); // skin v2.27 (+ moneyball) ; v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
-        assert_eq!(v["options"].as_array().unwrap().len(), 23); // skin v2.17 (medias_entrainement retirée)
+        assert_eq!(v["fonctions"].as_array().unwrap().len(), 87); // skin v2.33 (+ selections_retirer) ; v2.27 (+ moneyball) ; v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
+        assert_eq!(v["options"].as_array().unwrap().len(), 23); // skin v2.17 (medias_entrainement retirÃ©e)
         assert!(v["fonctions"][0].get("options").is_some());
         let fmguru = v["options"]
             .as_array()
@@ -4808,7 +4877,7 @@ mod tests {
         std::fs::write(base.join("outils/commun/traductions/de.json"), "{\"a\":\"b\"}").unwrap();
         assert_eq!(s.traduction("de")["a"], "b");
         assert_eq!(s.traduction("zz"), json!({}));
-        // comme serveur.py : notes de mise à jour (racine de l'app installée)
+        // comme serveur.py : notes de mise Ã  jour (racine de l'app installÃ©e)
         std::fs::write(base.join("NOTES DE MISE A JOUR.md"), "ligne 1\n").unwrap();
         assert!(s.notes()["texte"].as_str().unwrap().contains("ligne 1"));
         std::fs::remove_dir_all(&base).ok();
@@ -4855,7 +4924,7 @@ mod test_socket {
         let mut reponse = Vec::new();
         client.read_to_end(&mut reponse).unwrap();
         let texte = String::from_utf8_lossy(&reponse);
-        assert!(texte.starts_with("HTTP/1.1 200"), "réponse : {texte}");
+        assert!(texte.starts_with("HTTP/1.1 200"), "rÃ©ponse : {texte}");
         assert!(texte.contains("\"version\":\"v-test\""), "corps : {texte}");
         serveur.join().ok();
         std::fs::remove_dir_all(&base).ok();
@@ -4987,14 +5056,14 @@ mod test_outil {
             corps.len()
         );
         let (code, _, reponse) = s.repondre(&requete);
-        assert_eq!(code, 200, "réponse : {reponse}");
+        assert_eq!(code, 200, "rÃ©ponse : {reponse}");
         assert!(skin.join("backups/colonne_personnalite.actif").is_file(), "marqueur");
         assert_eq!(
             std::fs::read(skin.join("backups").join(TABLEVIEWS)).unwrap(),
             original,
-            "original sauvegardé"
+            "original sauvegardÃ©"
         );
-        assert_ne!(std::fs::read(jeu.join(TABLEVIEWS)).unwrap(), original, "bundle modifié");
+        assert_ne!(std::fs::read(jeu.join(TABLEVIEWS)).unwrap(), original, "bundle modifiÃ©");
 
         let corps = "{\"type\":\"retirer\",\"nom\":\"colonne_personnalite\"}";
         let requete = format!(
@@ -5002,7 +5071,7 @@ mod test_outil {
             corps.len()
         );
         let (code, _, reponse) = s.repondre(&requete);
-        assert_eq!(code, 200, "réponse : {reponse}");
+        assert_eq!(code, 200, "rÃ©ponse : {reponse}");
         assert_eq!(std::fs::read(jeu.join(TABLEVIEWS)).unwrap(), original, "original remis");
         assert!(!skin.join("backups/colonne_personnalite.actif").exists());
         std::fs::remove_dir_all(&base).ok();
@@ -5087,7 +5156,7 @@ mod test_moral_serveur {
         .read_to_end(&mut original)
         .unwrap();
         std::fs::write(jeu.join(nom), &original).unwrap();
-        // bundles de modèles : texte de PlayerHappinessCell
+        // bundles de modÃ¨les : texte de PlayerHappinessCell
         let mut empreintes = format!("version = v1\n{nom} {}\n", empreinte_octets(&original));
         let mut modeles = Vec::new();
         for (b, fixture) in fm27_core::separateur::VTA.iter().zip(["gameworldvisualtree", "globalvisualtree"]) {
@@ -5127,7 +5196,7 @@ mod test_moral_serveur {
         assert_eq!(code, 200, "{reponse}");
         assert_eq!(std::fs::read(jeu.join(nom)).unwrap(), original);
         assert!(!skin.join("backups/moral_icone_seule.actif").exists());
-        // texte remis : modèle d'origine (la feuille garde une règle de plus, comme le Python)
+        // texte remis : modÃ¨le d'origine (la feuille garde une rÃ¨gle de plus, comme le Python)
         let (b, o) = &modeles[0];
         let a = fm27_core::Atelier::ouvrir(&jeu.join(b)).unwrap();
         let o = fm27_core::Atelier::depuis_bytes(o).unwrap();
@@ -5201,9 +5270,9 @@ mod test_forme_valeur_serveur {
         );
         let (code, _, reponse) = s.repondre(&requete);
         assert_eq!(code, 200, "appliquer : {reponse}");
-        assert!(skin.join("backups/tactiques_forme_valeur.actif").is_file(), "marqueur posé");
-        assert_ne!(std::fs::read(jeu.join(TF)).unwrap(), tf_orig, "TF modifié");
-        assert_ne!(std::fs::read(jeu.join(TV)).unwrap(), tv_orig, "TV modifié");
+        assert!(skin.join("backups/tactiques_forme_valeur.actif").is_file(), "marqueur posÃ©");
+        assert_ne!(std::fs::read(jeu.join(TF)).unwrap(), tf_orig, "TF modifiÃ©");
+        assert_ne!(std::fs::read(jeu.join(TV)).unwrap(), tv_orig, "TV modifiÃ©");
 
         // Retirer
         let corps = "{\"type\":\"retirer\",\"nom\":\"tactiques_forme_valeur\"}";
@@ -5213,7 +5282,7 @@ mod test_forme_valeur_serveur {
         );
         let (code, _, reponse) = s.repondre(&requete);
         assert_eq!(code, 200, "retirer : {reponse}");
-        assert!(!skin.join("backups/tactiques_forme_valeur.actif").exists(), "marqueur supprimé");
+        assert!(!skin.join("backups/tactiques_forme_valeur.actif").exists(), "marqueur supprimÃ©");
 
         std::fs::remove_dir_all(&base).ok();
     }
@@ -5267,8 +5336,8 @@ mod test_recherches_serveur {
         );
         let (code, _, reponse) = s.repondre(&requete);
         assert_eq!(code, 200, "appliquer : {reponse}");
-        assert!(skin.join("backups/recherches_ciblees.actif").is_file(), "marqueur posé");
-        assert_ne!(std::fs::read(jeu.join(TV)).unwrap(), tv_orig, "TV modifié");
+        assert!(skin.join("backups/recherches_ciblees.actif").is_file(), "marqueur posÃ©");
+        assert_ne!(std::fs::read(jeu.join(TV)).unwrap(), tv_orig, "TV modifiÃ©");
 
         // Retirer
         let corps = "{\"type\":\"retirer\",\"nom\":\"recherches_ciblees\"}";
@@ -5278,7 +5347,7 @@ mod test_recherches_serveur {
         );
         let (code, _, reponse) = s.repondre(&requete);
         assert_eq!(code, 200, "retirer : {reponse}");
-        assert!(!skin.join("backups/recherches_ciblees.actif").exists(), "marqueur supprimé");
+        assert!(!skin.join("backups/recherches_ciblees.actif").exists(), "marqueur supprimÃ©");
 
         std::fs::remove_dir_all(&base).ok();
     }
@@ -5314,7 +5383,7 @@ mod test_vues_serveur {
         );
         let (code, _, reponse) = s.repondre(&requete);
         assert_eq!(code, 200, "{reponse}");
-        assert!(cible.join("CollectionA/v1.json").is_file(), "vue copiée");
+        assert!(cible.join("CollectionA/v1.json").is_file(), "vue copiÃ©e");
         assert!(skin.join("backups/vues_alexjeuvideal.actif").is_file());
 
         let corps = json!({"type": "retirer", "nom": "vues_alexjeuvideal", "vues": cible.to_string_lossy()}).to_string();
@@ -5324,7 +5393,7 @@ mod test_vues_serveur {
         );
         let (code, _, reponse) = s.repondre(&requete);
         assert_eq!(code, 200, "{reponse}");
-        assert!(!cible.join("CollectionA/v1.json").exists(), "vue retirée");
+        assert!(!cible.join("CollectionA/v1.json").exists(), "vue retirÃ©e");
         std::fs::remove_dir_all(&base).ok();
     }
 }
@@ -5336,7 +5405,7 @@ mod test_polygone_serveur {
     use fm27_core::gardien::empreinte_octets;
 
     #[test]
-    #[ignore = "copie les bundles d'origine : FM27_POLY_GLOBAL=… FM27_POLY_GAMEWORLD=… cargo test -- --ignored"]
+    #[ignore = "copie les bundles d'origine : FM27_POLY_GLOBAL=â€¦ FM27_POLY_GAMEWORLD=â€¦ cargo test -- --ignored"]
     fn polygone_par_le_serveur() {
         let global_src = std::env::var("FM27_POLY_GLOBAL").expect("FM27_POLY_GLOBAL");
         let gameworld_src = std::env::var("FM27_POLY_GAMEWORLD").expect("FM27_POLY_GAMEWORLD");
@@ -5391,10 +5460,10 @@ mod test_polygone_serveur {
             };
             let avant_modele = lire_sha(&gameworld);
             if modifie {
-                assert_ne!(lire_sha(&apres), avant_modele, "modèles changés ({reponse})");
+                assert_ne!(lire_sha(&apres), avant_modele, "modÃ¨les changÃ©s ({reponse})");
                 assert!(skin.join("backups/couleurs_polygone.actif").is_file());
             } else {
-                assert_eq!(lire_sha(&apres), avant_modele, "modèles d'origine ({reponse})");
+                assert_eq!(lire_sha(&apres), avant_modele, "modÃ¨les d'origine ({reponse})");
                 assert!(!skin.join("backups/couleurs_polygone.actif").exists());
             }
             assert_eq!(
@@ -5413,7 +5482,7 @@ mod test_staff_serveur {
     use fm27_core::gardien::empreinte_octets;
 
     #[test]
-    #[ignore = "copie les bundles d'origine : FM27_POLY_GLOBAL=… FM27_POLY_GAMEWORLD=… cargo test -- --ignored"]
+    #[ignore = "copie les bundles d'origine : FM27_POLY_GLOBAL=â€¦ FM27_POLY_GAMEWORLD=â€¦ cargo test -- --ignored"]
     fn staff_par_le_serveur() {
         let global_src = std::env::var("FM27_POLY_GLOBAL").expect("FM27_POLY_GLOBAL");
         let gameworld_src = std::env::var("FM27_POLY_GAMEWORLD").expect("FM27_POLY_GAMEWORLD");
@@ -5471,8 +5540,8 @@ mod test_staff_serveur {
             let (code, _, reponse) = s.repondre(&requete);
             assert_eq!(code, 200, "{type_action} : {reponse}");
             if modifie {
-                assert_ne!(lire(&std::fs::read(jeu.join(GLOBAL)).unwrap()), avant, "global changé");
-                assert_ne!(lire(&std::fs::read(jeu.join(GAMEWORLD)).unwrap()), avant_w, "gameworld changé");
+                assert_ne!(lire(&std::fs::read(jeu.join(GLOBAL)).unwrap()), avant, "global changÃ©");
+                assert_ne!(lire(&std::fs::read(jeu.join(GAMEWORLD)).unwrap()), avant_w, "gameworld changÃ©");
                 assert!(skin.join("backups/couleurs_staff.actif").is_file());
             } else {
                 assert_eq!(lire(&std::fs::read(jeu.join(GLOBAL)).unwrap()), avant, "global d'origine");
@@ -5485,8 +5554,8 @@ mod test_staff_serveur {
 }
 
 impl Serveur {
-    /// `option` : valide le choix, l'écrit, et réapplique le script — seulement si ce script est porté en Rust
-    /// (sinon refus : mieux vaut ne rien changer que laisser le jeu et le fichier d'options désaccordés).
+    /// `option` : valide le choix, l'Ã©crit, et rÃ©applique le script â€” seulement si ce script est portÃ© en Rust
+    /// (sinon refus : mieux vaut ne rien changer que laisser le jeu et le fichier d'options dÃ©saccordÃ©s).
     pub fn action_option(&self, nom: &str, valeur: &str) -> (u16, Value) {
         let Some(def) = fm27_core::options::par_nom(nom) else {
             return (400, json!({"message": format!("option inconnue : {nom}")}));
@@ -5500,7 +5569,7 @@ impl Serveur {
         if !PORTES.contains(&def.script) {
             return (
                 501,
-                json!({"message": format!("script pas encore porté : {}", def.script)}),
+                json!({"message": format!("script pas encore portÃ© : {}", def.script)}),
             );
         }
         if let Err(e) = fm27_core::options::choisir(&self.skin, nom, valeur) {
@@ -5526,7 +5595,7 @@ impl Serveur {
 
     pub fn action_mes_themes(&self, themes_val: &Value) -> (u16, Value) {
         let Some(themes) = themes_val.as_array() else {
-            return (400, json!({"message": "themes doit être une liste"}));
+            return (400, json!({"message": "themes doit Ãªtre une liste"}));
         };
         let _ = std::fs::create_dir_all(self.backups());
         let chemin = self.backups().join("mes_themes.json");
@@ -5579,10 +5648,10 @@ mod test_option {
         };
         assert_eq!(post(r#"{"type":"option","nom":"nawak","valeur":"x"}"#).0, 400);
         assert_eq!(post(r#"{"type":"option","nom":"entete_vue","valeur":"nawak"}"#).0, 400);
-        // choix valide mais script pas encore porté : refusé, rien n'est écrit
+        // choix valide mais script pas encore portÃ© : refusÃ©, rien n'est Ã©crit
         let (code, _, corps) = post(r#"{"type":"option","nom":"fond_pages","valeur":"competitions"}"#);
         assert_eq!(code, 501, "{corps}");
-        assert!(!base.join("backups/options.json").exists(), "aucune écriture");
+        assert!(!base.join("backups/options.json").exists(), "aucune Ã©criture");
         std::fs::remove_dir_all(&base).ok();
     }
 }
@@ -5593,7 +5662,7 @@ mod test_fm_ouvert_et_tache {
 
     #[test]
     fn detection_systeme_fm_ouvert() {
-        // Appelle la détection réelle de la plateforme : elle ne doit pas paniquer.
+        // Appelle la dÃ©tection rÃ©elle de la plateforme : elle ne doit pas paniquer.
         let _ = detecter_fm_ouvert_systeme();
     }
 
@@ -5619,7 +5688,7 @@ mod test_fm_ouvert_et_tache {
             s.repondre(&requete)
         };
 
-        // Actions d'écriture : refusées avec 409
+        // Actions d'Ã©criture : refusÃ©es avec 409
         let (code, _, rep) = post(r#"{"type":"appliquer","nom":"colonne_personnalite"}"#);
         assert_eq!(code, 409, "{rep}");
         assert!(rep.contains("FM est ouvert"));
@@ -5627,7 +5696,7 @@ mod test_fm_ouvert_et_tache {
         let (code, _, rep) = post(r#"{"type":"option","nom":"rencontres","valeur":"kinito"}"#);
         assert_eq!(code, 409, "{rep}");
 
-        // Action de lecture (statut) : acceptée même avec FM ouvert
+        // Action de lecture (statut) : acceptÃ©e mÃªme avec FM ouvert
         let (code, _, _) = post(r#"{"type":"statut"}"#);
         assert_eq!(code, 200);
 
@@ -5642,12 +5711,12 @@ mod test_fm_ouvert_et_tache {
         let _ = std::fs::remove_dir_all(&base);
         let s = Serveur::nouveau(&base, None, "jeton-test-tache");
 
-        // État initial
+        // Ã‰tat initial
         let t0 = s.tache_etat(0);
         assert_eq!(t0["fini"], true);
         assert_eq!(t0["total"], 0);
 
-        // Enregistre une tâche avec des lignes
+        // Enregistre une tÃ¢che avec des lignes
         s.enregistrer_tache(
             "appliquer",
             "test_outil",
@@ -5692,20 +5761,20 @@ mod test_fm_ouvert_et_tache {
         // langue inconnue -> 400
         assert_eq!(post(r#"{"type":"langue_choisir","langue":"esperanto"}"#).0, 400);
 
-        // langue valide -> 200 et écrite
+        // langue valide -> 200 et Ã©crite
         assert_eq!(post(r#"{"type":"langue_choisir","langue":"de"}"#).0, 200);
         assert_eq!(s.langue(), "de");
 
         // mes_themes invalide -> 400
         assert_eq!(post(r#"{"type":"mes_themes","themes":"pas_une_liste"}"#).0, 400);
 
-        // mes_themes valide -> 200 et écrit
+        // mes_themes valide -> 200 et Ã©crit
         let (code, _, rep) = post(r##"{"type":"mes_themes","themes":[{"nom":"Bleu","barre":"#0000ff"}]}"##);
         assert_eq!(code, 200);
         assert!(rep.contains("Bleu"));
         assert!(base.join("backups/mes_themes.json").is_file());
 
-        // autre_maj_accepter -> 200 et écrit autre_maj_acceptee.txt
+        // autre_maj_accepter -> 200 et Ã©crit autre_maj_acceptee.txt
         assert!(!base.join("backups/autre_maj_acceptee.txt").exists());
         assert_eq!(post(r#"{"type":"autre_maj_accepter"}"#).0, 200);
         assert!(base.join("backups/autre_maj_acceptee.txt").is_file());
@@ -5762,8 +5831,8 @@ mod test_dynamique_serveur {
         );
         let (code, _, reponse) = s.repondre(&requete);
         assert_eq!(code, 200, "appliquer : {reponse}");
-        assert!(skin.join("backups/dynamique_vue_ensemble.actif").is_file(), "marqueur posé");
-        assert_ne!(std::fs::read(jeu.join(TILES)).unwrap(), tiles_orig, "bundle modifié");
+        assert!(skin.join("backups/dynamique_vue_ensemble.actif").is_file(), "marqueur posÃ©");
+        assert_ne!(std::fs::read(jeu.join(TILES)).unwrap(), tiles_orig, "bundle modifiÃ©");
 
         // 2. Retirer
         let corps = "{\"type\":\"retirer\",\"nom\":\"dynamique_vue_ensemble\"}";
@@ -5773,7 +5842,7 @@ mod test_dynamique_serveur {
         );
         let (code, _, reponse) = s.repondre(&requete);
         assert_eq!(code, 200, "retirer : {reponse}");
-        assert!(!skin.join("backups/dynamique_vue_ensemble.actif").exists(), "marqueur supprimé");
+        assert!(!skin.join("backups/dynamique_vue_ensemble.actif").exists(), "marqueur supprimÃ©");
 
         std::fs::remove_dir_all(&base).ok();
     }
@@ -5827,8 +5896,8 @@ mod test_kinito_serveur {
         );
         let (code, _, reponse) = s.repondre(&requete);
         assert_eq!(code, 200, "appliquer : {reponse}");
-        assert!(skin.join("backups/kinito_calendrier_rencontres.actif").is_file(), "marqueur posé");
-        assert_ne!(std::fs::read(jeu.join(NAV)).unwrap(), nav_orig, "bundle modifié");
+        assert!(skin.join("backups/kinito_calendrier_rencontres.actif").is_file(), "marqueur posÃ©");
+        assert_ne!(std::fs::read(jeu.join(NAV)).unwrap(), nav_orig, "bundle modifiÃ©");
 
         // 2. Retirer
         let corps = "{\"type\":\"retirer\",\"nom\":\"kinito_calendrier_rencontres\"}";
@@ -5838,7 +5907,7 @@ mod test_kinito_serveur {
         );
         let (code, _, reponse) = s.repondre(&requete);
         assert_eq!(code, 200, "retirer : {reponse}");
-        assert!(!skin.join("backups/kinito_calendrier_rencontres.actif").exists(), "marqueur supprimé");
+        assert!(!skin.join("backups/kinito_calendrier_rencontres.actif").exists(), "marqueur supprimÃ©");
 
         std::fs::remove_dir_all(&base).ok();
     }
@@ -5890,8 +5959,8 @@ mod test_fiche_ordre_serveur {
         );
         let (code, _, reponse) = s.repondre(&requete);
         assert_eq!(code, 200, "appliquer : {reponse}");
-        assert!(skin.join("backups/fiche_ordre_tuiles.actif").is_file(), "marqueur posé");
-        assert_ne!(std::fs::read(jeu.join(TILES)).unwrap(), tiles_orig, "bundle modifié");
+        assert!(skin.join("backups/fiche_ordre_tuiles.actif").is_file(), "marqueur posÃ©");
+        assert_ne!(std::fs::read(jeu.join(TILES)).unwrap(), tiles_orig, "bundle modifiÃ©");
 
         // 2. Retirer
         let corps = "{\"type\":\"retirer\",\"nom\":\"fiche_ordre_tuiles\"}";
@@ -5901,9 +5970,9 @@ mod test_fiche_ordre_serveur {
         );
         let (code, _, reponse) = s.repondre(&requete);
         assert_eq!(code, 200, "retirer : {reponse}");
-        assert!(!skin.join("backups/fiche_ordre_tuiles.actif").exists(), "marqueur supprimé");
+        assert!(!skin.join("backups/fiche_ordre_tuiles.actif").exists(), "marqueur supprimÃ©");
 
-        // 3. Ordre perso (joueur_lot, skin v1.81) : enregistré, exposé dans /api/etat, réappliqué si active
+        // 3. Ordre perso (joueur_lot, skin v1.81) : enregistrÃ©, exposÃ© dans /api/etat, rÃ©appliquÃ© si active
         let action = |corps: &str| {
             s.repondre(&format!(
                 "POST /api/action HTTP/1.1\r\nX-Jeton: jeton-ord-123456\r\nContent-Length: {}\r\n\r\n{corps}",
@@ -5918,9 +5987,9 @@ mod test_fiche_ordre_serveur {
         assert_eq!(action(r#"{"type":"appliquer","nom":"fiche_ordre_tuiles"}"#).0, 200);
         let avec_perso = std::fs::read(jeu.join(TILES)).unwrap();
         let (code, _, reponse) = action(r#"{"type":"joueur_lot","ordre_tuiles":"skin"}"#);
-        assert_eq!(code, 200, "retour à l'ordre du skin : {reponse}");
+        assert_eq!(code, 200, "retour Ã  l'ordre du skin : {reponse}");
         assert_eq!(fm27_core::options::ordre_tuiles(&skin), None);
-        assert_ne!(std::fs::read(jeu.join(TILES)).unwrap(), avec_perso, "réappliqué avec l'ordre du skin");
+        assert_ne!(std::fs::read(jeu.join(TILES)).unwrap(), avec_perso, "rÃ©appliquÃ© avec l'ordre du skin");
 
         std::fs::remove_dir_all(&base).ok();
     }
@@ -5977,15 +6046,15 @@ mod test_fiche_ordre_serveur {
             assert_eq!(code, 200, "{type_action} : {reponse}");
         };
 
-        // 1. Appliquer : cellules réécrites, colonnes et menus posés, marqueur
+        // 1. Appliquer : cellules rÃ©Ã©crites, colonnes et menus posÃ©s, marqueur
         action("appliquer");
-        assert!(skin.join("backups/colonnes_separateur.actif").is_file(), "marqueur posé");
+        assert!(skin.join("backups/colonnes_separateur.actif").is_file(), "marqueur posÃ©");
         for (nom, orig) in &bundles[..3] {
-            assert_ne!(&std::fs::read(jeu.join(nom)).unwrap(), orig, "{nom} modifié");
+            assert_ne!(&std::fs::read(jeu.join(nom)).unwrap(), orig, "{nom} modifiÃ©");
         }
         assert!(separateur::cellule_a_jour(&ateliers(), "fin") && separateur::cellule_a_jour(&ateliers(), "epais"));
 
-        // 2. Réappliquer : rien ne change
+        // 2. RÃ©appliquer : rien ne change
         let avant: Vec<Vec<u8>> = bundles.iter().map(|(n, _)| std::fs::read(jeu.join(n)).unwrap()).collect();
         action("appliquer");
         let apres: Vec<Vec<u8>> = bundles.iter().map(|(n, _)| std::fs::read(jeu.join(n)).unwrap()).collect();
@@ -5993,7 +6062,7 @@ mod test_fiche_ordre_serveur {
 
         // 3. Retirer : contenu d'origine, objet par objet
         action("retirer");
-        assert!(!skin.join("backups/colonnes_separateur.actif").exists(), "marqueur supprimé");
+        assert!(!skin.join("backups/colonnes_separateur.actif").exists(), "marqueur supprimÃ©");
         for (nom, orig) in &bundles {
             let a = fm27_core::Atelier::ouvrir(&jeu.join(nom)).unwrap();
             let o = fm27_core::Atelier::depuis_bytes(orig).unwrap();
@@ -6054,8 +6123,8 @@ mod test_match_haut_serveur {
         );
         let (code, _, reponse) = s.repondre(&requete);
         assert_eq!(code, 200, "appliquer : {reponse}");
-        assert!(skin.join("backups/match_haut.actif").is_file(), "marqueur posé");
-        assert_ne!(std::fs::read(jeu.join(MATCH_BUNDLE)).unwrap(), match_orig, "bundle modifié");
+        assert!(skin.join("backups/match_haut.actif").is_file(), "marqueur posÃ©");
+        assert_ne!(std::fs::read(jeu.join(MATCH_BUNDLE)).unwrap(), match_orig, "bundle modifiÃ©");
 
         // 2. Retirer
         let corps = "{\"type\":\"retirer\",\"nom\":\"match_haut\"}";
@@ -6065,8 +6134,8 @@ mod test_match_haut_serveur {
         );
         let (code, _, reponse) = s.repondre(&requete);
         assert_eq!(code, 200, "retirer : {reponse}");
-        assert!(!skin.join("backups/match_haut.actif").exists(), "marqueur supprimé");
-        assert_eq!(std::fs::read(jeu.join(MATCH_BUNDLE)).unwrap(), match_orig, "bundle restauré d'origine");
+        assert!(!skin.join("backups/match_haut.actif").exists(), "marqueur supprimÃ©");
+        assert_eq!(std::fs::read(jeu.join(MATCH_BUNDLE)).unwrap(), match_orig, "bundle restaurÃ© d'origine");
 
         std::fs::remove_dir_all(&base).ok();
     }
@@ -6119,8 +6188,8 @@ mod test_rencontres_place_serveur {
         );
         let (code, _, reponse) = s.repondre(&requete);
         assert_eq!(code, 200, "appliquer : {reponse}");
-        assert!(skin.join("backups/rencontres_place_championnat.actif").is_file(), "marqueur posé");
-        assert_ne!(std::fs::read(jeu.join(GLOBAL_BUNDLE)).unwrap(), global_orig, "bundle modifié");
+        assert!(skin.join("backups/rencontres_place_championnat.actif").is_file(), "marqueur posÃ©");
+        assert_ne!(std::fs::read(jeu.join(GLOBAL_BUNDLE)).unwrap(), global_orig, "bundle modifiÃ©");
 
         // 2. Retirer
         let corps = "{\"type\":\"retirer\",\"nom\":\"rencontres_place_championnat\"}";
@@ -6130,8 +6199,8 @@ mod test_rencontres_place_serveur {
         );
         let (code, _, reponse) = s.repondre(&requete);
         assert_eq!(code, 200, "retirer : {reponse}");
-        assert!(!skin.join("backups/rencontres_place_championnat.actif").exists(), "marqueur supprimé");
-        assert_eq!(std::fs::read(jeu.join(GLOBAL_BUNDLE)).unwrap(), global_orig, "bundle restauré d'origine");
+        assert!(!skin.join("backups/rencontres_place_championnat.actif").exists(), "marqueur supprimÃ©");
+        assert_eq!(std::fs::read(jeu.join(GLOBAL_BUNDLE)).unwrap(), global_orig, "bundle restaurÃ© d'origine");
 
         std::fs::remove_dir_all(&base).ok();
     }
@@ -6200,9 +6269,9 @@ mod test_notes_staff_serveur {
         );
         let (code, _, reponse) = s.repondre(&requete);
         assert_eq!(code, 200, "appliquer : {reponse}");
-        assert!(skin.join("backups/notes_staff.actif").is_file(), "marqueur posé");
-        assert_ne!(std::fs::read(jeu.join(GLOBAL_BUNDLE)).unwrap(), global_orig, "global modifié");
-        assert_ne!(std::fs::read(jeu.join(GAMEWORLD_BUNDLE)).unwrap(), gameworld_orig, "gameworld modifié");
+        assert!(skin.join("backups/notes_staff.actif").is_file(), "marqueur posÃ©");
+        assert_ne!(std::fs::read(jeu.join(GLOBAL_BUNDLE)).unwrap(), global_orig, "global modifiÃ©");
+        assert_ne!(std::fs::read(jeu.join(GAMEWORLD_BUNDLE)).unwrap(), gameworld_orig, "gameworld modifiÃ©");
 
         // 2. Retirer
         let corps = "{\"type\":\"retirer\",\"nom\":\"notes_staff\"}";
@@ -6212,9 +6281,9 @@ mod test_notes_staff_serveur {
         );
         let (code, _, reponse) = s.repondre(&requete);
         assert_eq!(code, 200, "retirer : {reponse}");
-        assert!(!skin.join("backups/notes_staff.actif").exists(), "marqueur supprimé");
-        assert_eq!(std::fs::read(jeu.join(GLOBAL_BUNDLE)).unwrap(), global_orig, "global restauré");
-        assert_eq!(std::fs::read(jeu.join(GAMEWORLD_BUNDLE)).unwrap(), gameworld_orig, "gameworld restauré");
+        assert!(!skin.join("backups/notes_staff.actif").exists(), "marqueur supprimÃ©");
+        assert_eq!(std::fs::read(jeu.join(GLOBAL_BUNDLE)).unwrap(), global_orig, "global restaurÃ©");
+        assert_eq!(std::fs::read(jeu.join(GAMEWORLD_BUNDLE)).unwrap(), gameworld_orig, "gameworld restaurÃ©");
 
         std::fs::remove_dir_all(&base).ok();
     }
@@ -6296,10 +6365,10 @@ mod test_kinito_vacances_serveur {
         );
         let (code, _, reponse) = s.repondre(&requete);
         assert_eq!(code, 200, "appliquer : {reponse}");
-        assert!(skin.join("backups/kinito_vacances_jour.actif").is_file(), "marqueur posé");
-        assert_ne!(std::fs::read(jeu.join(GLOBAL_BUNDLE)).unwrap(), global_orig, "global modifié");
-        assert_ne!(std::fs::read(jeu.join(GAMEWORLD_BUNDLE)).unwrap(), gameworld_orig, "gameworld modifié");
-        assert_ne!(std::fs::read(jeu.join(PANELIDS_BUNDLE)).unwrap(), panelids_orig, "panelids modifié");
+        assert!(skin.join("backups/kinito_vacances_jour.actif").is_file(), "marqueur posÃ©");
+        assert_ne!(std::fs::read(jeu.join(GLOBAL_BUNDLE)).unwrap(), global_orig, "global modifiÃ©");
+        assert_ne!(std::fs::read(jeu.join(GAMEWORLD_BUNDLE)).unwrap(), gameworld_orig, "gameworld modifiÃ©");
+        assert_ne!(std::fs::read(jeu.join(PANELIDS_BUNDLE)).unwrap(), panelids_orig, "panelids modifiÃ©");
 
         // 2. Retirer
         let corps = "{\"type\":\"retirer\",\"nom\":\"kinito_vacances_jour\"}";
@@ -6309,10 +6378,10 @@ mod test_kinito_vacances_serveur {
         );
         let (code, _, reponse) = s.repondre(&requete);
         assert_eq!(code, 200, "retirer : {reponse}");
-        assert!(!skin.join("backups/kinito_vacances_jour.actif").exists(), "marqueur supprimé");
-        assert_eq!(std::fs::read(jeu.join(GLOBAL_BUNDLE)).unwrap(), global_orig, "global restauré");
-        assert_eq!(std::fs::read(jeu.join(GAMEWORLD_BUNDLE)).unwrap(), gameworld_orig, "gameworld restauré");
-        assert_eq!(std::fs::read(jeu.join(PANELIDS_BUNDLE)).unwrap(), panelids_orig, "panelids restauré");
+        assert!(!skin.join("backups/kinito_vacances_jour.actif").exists(), "marqueur supprimÃ©");
+        assert_eq!(std::fs::read(jeu.join(GLOBAL_BUNDLE)).unwrap(), global_orig, "global restaurÃ©");
+        assert_eq!(std::fs::read(jeu.join(GAMEWORLD_BUNDLE)).unwrap(), gameworld_orig, "gameworld restaurÃ©");
+        assert_eq!(std::fs::read(jeu.join(PANELIDS_BUNDLE)).unwrap(), panelids_orig, "panelids restaurÃ©");
 
         std::fs::remove_dir_all(&base).ok();
     }
@@ -6370,9 +6439,9 @@ mod test_couleurs_serveur {
         assert!(marqueur.contains("\"touche_long\": 40"), "{marqueur}");
         let premiers: Vec<Vec<u8>> = originaux.iter().map(|(n, _)| std::fs::read(jeu.join(n)).unwrap()).collect();
         for ((nom, o), p) in originaux.iter().zip(&premiers) {
-            assert!(o != p, "{nom} modifié");
+            assert!(o != p, "{nom} modifiÃ©");
         }
-        // reposer les mêmes couleurs : repart des originaux, mêmes octets (pas d'empilement)
+        // reposer les mÃªmes couleurs : repart des originaux, mÃªmes octets (pas d'empilement)
         let (code, _, rep) = action(corps);
         assert_eq!(code, 200, "couleurs bis : {rep}");
         for ((nom, _), p) in originaux.iter().zip(&premiers) {
@@ -6382,12 +6451,12 @@ mod test_couleurs_serveur {
         let (code, _, rep) = action(r#"{"type":"couleurs_retirer"}"#);
         assert_eq!(code, 200, "retirer : {rep}");
         assert!(!skin.join("backups/couleurs_interface.actif").exists());
-        // v2.11 (comme Python, vérifié sur le banc le 2026-11-21) : le retrait garde le fond vide derrière les fenêtres
-        // (ombrage 0 % dans les feuilles) et le voile à 65 % sous la carte du Traitement (ProcessingCard + sa feuille)
+        // v2.11 (comme Python, vÃ©rifiÃ© sur le banc le 2026-11-21) : le retrait garde le fond vide derriÃ¨re les fenÃªtres
+        // (ombrage 0 % dans les feuilles) et le voile Ã  65 % sous la carte du Traitement (ProcessingCard + sa feuille)
         const VOILE: [&str; 2] = ["730490700653297276 inlineStyle", "977568712892055164 ProcessingCard"];
         for (nom, o) in &originaux {
             let apres = std::fs::read(jeu.join(nom)).unwrap();
-            // styles : réécrits pour l'ombrage ; modèles (bundles partagés, réécrits et recompressés comme avec
+            // styles : rÃ©Ã©crits pour l'ombrage ; modÃ¨les (bundles partagÃ©s, rÃ©Ã©crits et recompressÃ©s comme avec
             // UnityPy) : chaque objet identique, hors voile du Traitement
             if nom.starts_with("ui-styles") {
                 continue;
@@ -6414,7 +6483,7 @@ mod test_fond_serveur {
     use fm27_core::gardien::empreinte_octets;
     use std::io::Read;
 
-    /// bundle des fonds d'origine non versionné : FM27_FONDS=<chemin de ui-backgrounds_assets_.bundle>
+    /// bundle des fonds d'origine non versionnÃ© : FM27_FONDS=<chemin de ui-backgrounds_assets_.bundle>
     #[test]
     #[ignore]
     fn fond_lisse_theme_dessine_puis_retire() {
@@ -6460,7 +6529,7 @@ mod test_fond_serveur {
         let m = std::fs::read_to_string(skin.join("backups/theme_fond.actif")).unwrap();
         assert_eq!(m, r##"{"actif": true, "couleur": "#000000", "nom": "#000000", "infobulle": null, "lisse": true}"##);
         let (code, _, rep) = action(r##"{"type":"theme","couleur":"#1F6F43","infobulle":"#101010CC","barre":"#18191D","lisse":false}"##);
-        assert_eq!(code, 200, "thème : {rep}");
+        assert_eq!(code, 200, "thÃ¨me : {rep}");
         assert!(skin.join("backups/couleurs_interface.actif").is_file());
         assert_eq!(action(r##"{"type":"fond","couleur":"vert"}"##).0, 400);
         assert_eq!(action(r#"{"type":"fond_retirer"}"#).0, 200);
@@ -6472,7 +6541,7 @@ mod test_fond_serveur {
             if nom.starts_with("ui-styles") {
                 continue;
             } else if nom.starts_with("ui-backgrounds") {
-                assert!(&apres == o, "{nom} rendu à l'octet près");
+                assert!(&apres == o, "{nom} rendu Ã  l'octet prÃ¨s");
             } else {
                 const VOILE: [i64; 2] = [730490700653297276, 977568712892055164];
                 let (a, b) = (fm27_core::Atelier::depuis_bytes(o).unwrap(), fm27_core::Atelier::depuis_bytes(&apres).unwrap());
