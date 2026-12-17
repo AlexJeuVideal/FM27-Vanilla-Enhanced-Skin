@@ -388,7 +388,8 @@ const SALLE_MARQUEUR: &str = "backups/essai_salle_honneurs.actif";
 /// `fonds_jeu.ecrire` : refait les bundles des fonds depuis l'original avec ce qui est actif, sinon les remet.
 /// Renvoie les messages.
 pub fn fonds_ecrire(skin: &Path, jeu: &Path, gardien: &Gardien, theme: Option<&Fond>) -> Result<Vec<String>> {
-    let stade = skin.join("backups/club_page_bas.actif").is_file();
+    // stade générique : page club ou fond du match (stade_match, 2026-12-17)
+    let stade = skin.join("backups/club_page_bas.actif").is_file() || skin.join("backups/stade_match.actif").is_file();
     let salle = skin.join(SALLE_MARQUEUR).is_file();
     let chemin = jeu.join(BUNDLE);
     let orig = gardien.backup_path(&chemin);

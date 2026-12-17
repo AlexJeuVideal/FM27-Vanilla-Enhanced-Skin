@@ -60,7 +60,8 @@ def theme_auto():
 
 
 def stade_auto():
-    return os.path.exists(os.path.join(backup.BACKUP_DIR, "club_page_bas.actif"))
+    """stade générique : page club (club_page_bas) ou fond du match (stade_match, 2026-12-17)"""
+    return any(os.path.exists(os.path.join(backup.BACKUP_DIR, m)) for m in ("club_page_bas.actif", "stade_match.actif"))
 
 
 def _textures(env):

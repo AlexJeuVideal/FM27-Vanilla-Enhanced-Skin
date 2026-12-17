@@ -340,6 +340,11 @@ FONCTIONS = {
                                                "onglets, terrain des postes agrandi (avec Kinito)",
                                             en="Individual training: Praise / Criticise / Report next to the tabs, "
                                                "bigger positions pitch (with Kinito)"),
+    "comprehension_seances": dict(cat="entrainement",
+                                  fr="Entraînement : camembert de compréhension tactique de l'équipe au bout de chaque "
+                                     "séance tactique (liste des séances, Nouveau programme ; option : Vue d'ensemble)",
+                                  en="Training: team tactical understanding pie at the end of each tactical session "
+                                     "(sessions list, New schedule; option: Overview)"),
     "entrainement_pouces": dict(cat="entrainement", textes=True,   # textes : bouton « Féliciter les cochés »
                                 fr="Entraînement individuel : pouces Féliciter / Critiquer dans la liste, "
                                    "la conversation se répond et se ferme seule (équipes de jeunes : la 2e "
@@ -351,6 +356,10 @@ FONCTIONS = {
     "photos_tactiques": dict(cat="tactiques",
                              fr="Photos des joueurs sur le terrain des tactiques",
                              en="Player photos on the tactics pitch"),
+    "pieds_cartes_terrain": dict(cat="tactiques",
+                                 fr="Pied gauche / pied droit sur les cartes du terrain des tactiques, en couleur "
+                                    "selon la note du pied",
+                                 en="Left / right foot on the tactics pitch cards, coloured by foot rating"),
     "tactiques_forme_valeur": dict(cat="tactiques",
                                    fr="Colonne Forme avec valeur dans Insérer colonne",
                                    en="Form with Value column in Insert column"),
@@ -399,6 +408,12 @@ FONCTIONS = {
                                 "Carte de passes domicile d'office à sa place",
                              en="Live match: Touchline as a selectable tile (⌄ like the other tiles), home team "
                                 "Pass Map shown by default in its place"),
+    # 2026-12-17 (le joueur, essai_stade_match v4 validé) : de base, tous les thèmes ; force du voile dans Options
+    "stade_match": dict(cat="match",
+                        fr="Match en direct : photo du stade de l'équipe à domicile en fond des tuiles, sous un "
+                           "voile sombre (stade générique sans photo) ; voile réglable dans Options",
+                        en="Live match: home team's stadium photo behind the tiles, under a dark veil (generic "
+                           "stadium without a photo); veil adjustable in Options"),
     # --- Calendrier ---
     "rencontres_stade_spectateurs": dict(cat="calendrier",
                                          # 2026-11-17 : colonnes du skin retirées (tableau de FM) ; boutons + tableau
@@ -649,13 +664,14 @@ OU = {
                               "Inbox (youth intake message) > Youth Candidates"),
     "entrainement_equipes": ("Calendrier > Entraînement / Rencontres", "Calendar > Training / Fixtures"),
     "entrainement_individuel_equipes": _INDIV, "entrainement_individuel_boutons": _INDIV, "entrainement_pouces": _INDIV,
-    "photos_tactiques": _TACT, "tactiques_forme_valeur": _TACT, "tactiques_boutons": _TACT,
+    "photos_tactiques": _TACT, "pieds_cartes_terrain": _TACT, "tactiques_forme_valeur": _TACT, "tactiques_boutons": _TACT,
     "tactiques_efficacite_small": ("Tactiques > Positionnement de l'équipe", "Tactics > Team Shape"),
     "match_haut": ("Match en direct", "Live match"), "photos_match": ("Match en direct", "Live match"),
     "match_cartons_buts": ("Match en direct (formations)", "Live match (formations)"),
     "match_camera_limites": ("Match en direct > Caméra", "Live match > Camera"),
     "match_vitesses": ("Match en direct > Temps forts", "Live match > Highlights"),
     "match_tuile_banc": ("Match en direct (tuiles)", "Live match (tiles)"),
+    "stade_match": ("Match en direct (tuiles, temps faibles)", "Live match (tiles, outside highlights)"),
     "buteurs_survol": ("Autres matchs du jour, résultats d'une compétition, calendrier, résumé du match",
                        "Other matches of the day, competition results, calendar, match summary"),
     "rencontres_stade_spectateurs": ("Calendrier > Rencontres", "Calendar > Fixtures"),
@@ -680,6 +696,7 @@ OU = {
     "kinito_cartes_jeunes": ("Boîte de réception (message des jeunes) > Arrivée des jeunes",
                              "Inbox (youth intake message) > Youth intake"),
     "kinito_echange_seances": ("Entraînement > Calendrier", "Training > Calendar"),
+    "comprehension_seances": ("Entraînement > Calendrier", "Training > Calendar"),
     "kinito_vue_equipes": ("Entraînement > Vue d'ensemble", "Training > Overview"),
     "kinito_consignes_essai_b": ("Tactiques > Consignes d'équipe et consignes individuelles",
                                  "Tactics > Team and Player Instructions"),
@@ -716,8 +733,11 @@ ORDRE_SKIN = [
     "colonne_temperament",   # après colonne_personnalite (placée après Personnalité) et recherches_ciblees
     "finances_tuile_unique", "graphes_finances",
     "graphes_attributs",
-    "hierarchie_pyramide", "photos_tactiques", "photos_match", "match_cartons_buts", "match_camera_limites", "match_vitesses",
+    "hierarchie_pyramide", "photos_tactiques",
+    "pieds_cartes_terrain",   # après photos_tactiques (mêmes cartes, que photos_tactiques refait depuis l'original)
+    "photos_match", "match_cartons_buts", "match_camera_limites", "match_vitesses",
     "match_tuile_banc",   # seul sur DugoutTileDescription + compositions MatchExperience* (ui-tileslayouts)
+    "stade_match",   # après match_haut (même modèle OverviewHeader : nos éléments ajoutés par nom) et club_page_bas
     "buteurs_survol",   # seul sur ses 5 modèles (repart de l'original)
     "attributs_tout_cocher", "nation_drapeau_seul", "suspensions_noms_courts",
     "tuile_forme", "fiche_ordre_tuiles", "tuile_carriere", "fiche_contexte_equipe",
@@ -741,7 +761,9 @@ ORDRE_SKIN = [
     "competition_vue",
     # Kinito : après toutes les fonctions du skin (kinito_vue_equipes après entrainement_equipes)
     "kinito_calendrier_rencontres", "kinito_contrat_cadenas", "kinito_vacances_jour", "kinito_rapports_vues",
-    "kinito_echange_seances", "kinito_vue_equipes", "kinito_capitaines_vues",
+    "kinito_echange_seances",
+    "comprehension_seances",   # après kinito_echange_seances (cases de la Vue d'ensemble refaites depuis l'original)
+    "kinito_vue_equipes", "kinito_capitaines_vues",
     "kinito_consignes_essai_b",
     "kinito_enregistrement",   # 26.17 après moral_icone_seule
     "rapport_recrutement_fm24",   # après kinito_rapports_vues (même modèle, qu'il réécrit depuis l'original)
@@ -784,7 +806,8 @@ SUIVANTS = {
     # couleurs du tableau de score de base (Scoreboard, bundle du match) : match_haut remet tout le bundle d'origine
     # quand on le retire (ou pour défaire son alignement)
     # + Kinito 26.18 : sa fenêtre de but (GoalScoredPopup, même bundle) est refaite ensuite
-    "match_haut": ["couleurs_interface", "kinito_fenetre_but"],
+    # + stade_match (2026-12-17) : son fond est dans OverviewHeader, que match_haut peut remettre d'origine
+    "match_haut": ["couleurs_interface", "kinito_fenetre_but", "stade_match"],
     # Kinito 26.19 : ses cartes sont posées dans YouthCandidatesCategoryTable, que jeunes_candidats_fm24 refait depuis
     # l'original
     "jeunes_candidats_fm24": ["kinito_cartes_jeunes", "tuile_blessures"],
@@ -839,6 +862,10 @@ SUIVANTS = {
     "infobulle_pieds": ["tuile_forme", "temperament_infos", "moneyball"],
     # cartes du terrain du match refaites depuis l'original par photos_match : jaune / buts / passes D remis dessus
     "photos_match": ["match_cartons_buts"],
+    # pieds_cartes_terrain : sur les cartes du terrain que photos_tactiques refait depuis l'original
+    "photos_tactiques": ["pieds_cartes_terrain"],
+    # comprehension_seances : cases de la Vue d'ensemble que Kinito echange_seances refait depuis l'original
+    "kinito_echange_seances": ["comprehension_seances"],
 }
 
 # scripts lancés par le skin sans être une fonction à interrupteur : script -> dossier
@@ -895,6 +922,9 @@ ESSAIS = ["essai_noms_installations", "essai_retour_entrainement", "essai_ids_at
           "essai_selection_top50",    # 2026-11-13 : devenu recrutement\selection_top50 ; gardé pour retirer l'essai
           "essai_salle_honneurs",     # 2026-11-15 : Honneurs du club = salle des trophées (fond IA + étagères)
           "essai_moneyball_sonde",    # 2026-12-09 : sonde du mode Moneyball (poste / type du radar du rapport)
+          "essai_comprehension_seances",   # 2026-12-17 : devenu entrainement\comprehension_seances (v11 validé)
+          "essai_pieds_cartes",   # 2026-12-17 : devenu tactiques\pieds_cartes_terrain (v8 validé) ; gardé pour retirer
+          "essai_stade_match",    # 2026-12-17 : devenu match\stade_match (v4 validé) ; gardé pour retirer l'essai
           # Moneyball : fonction moneyball (outils\moneyball\, 2026-12-10) ; essai_rapport_bandeau devenu mb_bandeau
           "essai_traits_fiche",   # 2026-12-10 : caractéristiques de la fiche à leur hauteur (Grand)
           "essai_lueur_club",     # 2026-12-10 : lueur du club sous la 2e barre (SecondaryNavigationBar)

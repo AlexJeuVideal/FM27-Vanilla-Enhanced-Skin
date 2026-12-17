@@ -1,7 +1,7 @@
-//! Ã‰tat des fonctions du skin : marqueurs `backups/<marqueur>.actif`, comptes par catÃ©gorie.
+//! État des fonctions du skin : marqueurs `backups/<marqueur>.actif`, comptes par catégorie.
 //!
-//! Port du calcul de `lancer.statut` / de la page Â« La compo du jour Â» : chaque fonction activÃ©e a laissÃ© un
-//! marqueur dans `backups/`. Le catalogue (73 fonctions, 19 catÃ©gories) est engendrÃ© depuis le skin.
+//! Port du calcul de `lancer.statut` / de la page « La compo du jour » : chaque fonction activée a laissé un
+//! marqueur dans `backups/`. Le catalogue (73 fonctions, 19 catégories) est engendré depuis le skin.
 
 use std::path::Path;
 
@@ -25,7 +25,7 @@ pub fn marqueur(backups: &Path, f: &crate::catalogue::Fonction) -> std::path::Pa
     backups.join(format!("{}.actif", f.marqueur))
 }
 
-/// Vrai si la fonction a laissÃ© son marqueur.
+/// Vrai si la fonction a laissé son marqueur.
 pub fn active(backups: &Path, f: &crate::catalogue::Fonction) -> bool {
     marqueur(backups, f).is_file()
 }
@@ -72,7 +72,7 @@ mod tests {
     #[test]
     fn catalogue_engendre() {
         assert_eq!(CATEGORIES.len(), 22); // skin v2.11 : competition ; + 1 (catalogue v2.33)
-        assert_eq!(FONCTIONS.len(), 87); // skin v2.33 (+ selections_retirer) ; v2.27 (+ moneyball) ; v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
+        assert_eq!(FONCTIONS.len(), 90); // skin v2.35 (+ stade_match, pieds_cartes_terrain, comprehension_seances) ; v2.33 (+ selections_retirer) ; v2.27 (+ moneyball) ; v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
         assert!(FONCTIONS.iter().all(|f| CATEGORIES.iter().any(|c| c.id == f.cat)));
     }
 
@@ -91,7 +91,7 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "lit le skin installÃ© : FM27_BACKUPS=â€¦ cargo test -- --ignored"]
+    #[ignore = "lit le skin installé : FM27_BACKUPS=… cargo test -- --ignored"]
     fn etat_du_skin_installe() {
         let b = std::env::var("FM27_BACKUPS").expect("FM27_BACKUPS");
         let b = std::path::Path::new(&b);
@@ -100,7 +100,7 @@ mod tests {
         for c in categories(b).iter().filter(|c| c.actifs > 0) {
             println!("{} {}", c.id, c.actifs);
         }
-        assert_eq!(total, 67, "mÃªme total que Python sur le skin installÃ©");
+        assert_eq!(total, 67, "même total que Python sur le skin installé");
     }
 
     #[test]

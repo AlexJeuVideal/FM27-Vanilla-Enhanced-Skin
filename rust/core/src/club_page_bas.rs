@@ -225,14 +225,14 @@ where
     Ok(())
 }
 
-fn binding_path_bytes(chemin: &str) -> Vec<u8> {
+pub(crate) fn binding_path_bytes(chemin: &str) -> Vec<u8> {
     let mut v = vec![1u8];
     v.extend(write_varint(chemin.len() as u64));
     v.extend_from_slice(chemin.as_bytes());
     v
 }
 
-fn remplacer_arg_val(a: &[u8], val: &[u8]) -> Result<Vec<u8>> {
+pub(crate) fn remplacer_arg_val(a: &[u8], val: &[u8]) -> Result<Vec<u8>> {
     let (_, j) = arg_type(a)?;
     let mut out = a[..j].to_vec();
     out.extend_from_slice(val);
@@ -598,7 +598,25 @@ impl<'a> Panneau<'a> {
     }
 
     fn _photo(&mut self, parent: i64, index: Option<usize>) -> Result<Option<i64>> {
-        let Some(src) = self.source(STADE_IMAGE_SOURCE)? else { return Ok(None) };
+        photo_club(self.l, self.t, self.f, parent, index)
+    }
+
+    fn stade_defaut(&mut self, cadre: i64, photo: i64) -> Result<Option<String>> {
+        stade_defaut_sous(self.l, self.t, self.f, cadre, photo, STADE_COULEUR)
+    }
+}
+
+/// SIImage du logo du club (AboutClubTile_4x8) recopié : id du club en type Comp (photo du stade, dossier graphics),
+/// plein cadre ; chemins `Team.Club.…` (aussi pour `stade_match`, qui les redirige vers l'équipe à domicile).
+pub(crate) fn photo_club(
+    l: &Lecture,
+    t: &mut Modele,
+    f: &mut Feuille,
+    parent: i64,
+    index: Option<usize>,
+) -> Result<Option<i64>> {
+    {
+        let Some(src) = l.ouvrir(STADE_IMAGE_SOURCE, false)? else { return Ok(None) };
         let motif = b"GraphicsUtils+ResourceType";
         let Some(img) = premier(&src.t, None, |s, r| {
             typ(s, r) == "SIImage"
@@ -606,18 +624,18 @@ impl<'a> Panneau<'a> {
         }) else {
             return Ok(None);
         };
-        let im = self.t.cloner_externe(&src.t, img, parent, index)?;
-        for k in self.t.enfants(im) {
-            self.t.retirer(k);
+        let im = t.cloner_externe(&src.t, img, parent, index)?;
+        for k in t.enfants(im) {
+            t.retirer(k);
         }
-        regle_vide(self.t, im);
-        self.t.set_classes(im, vec![]);
-        sd_set(self.t, im, "name", Value::from(""));
-        sd_set(self.t, im, "name_UxmlAttributeFlags", Value::Int(0));
-        if self.t.sd(im).and_then(|d| d.get("ScaleMode")).is_some() {
-            sd_set(self.t, im, "ScaleMode", Value::Int(1));
+        regle_vide(t, im);
+        t.set_classes(im, vec![]);
+        sd_set(t, im, "name", Value::from(""));
+        sd_set(t, im, "name_UxmlAttributeFlags", Value::Int(0));
+        if t.sd(im).and_then(|d| d.get("ScaleMode")).is_some() {
+            sd_set(t, im, "ScaleMode", Value::Int(1));
         }
-        if let Some(sd) = self.t.sd_mut(im) {
+        if let Some(sd) = t.sd_mut(im) {
             muter_arguments(sd, motif, &mut |raw| {
                 let mut args = parse_args(raw)?;
                 for a in args.iter_mut() {
@@ -637,8 +655,8 @@ impl<'a> Panneau<'a> {
                 Ok(build_args(&args))
             })?;
         }
-        self.f.styler(
-            self.t,
+        f.styler(
+            t,
             im,
             &[
                 ("position", Value::from("absolute")),
@@ -652,10 +670,21 @@ impl<'a> Panneau<'a> {
         )?;
         Ok(Some(im))
     }
+}
 
-    fn stade_defaut(&mut self, cadre: i64, photo: i64) -> Result<Option<String>> {
-        let i = index_de(self.t, cadre, photo);
-        let src_o = self.source(COULEUR_SOURCE.0)?;
+/// Sous la photo du club : aplat couleur du club (chemin `couleur`, échantillon de couleur de FM) puis image fixe du
+/// jeu (stade générique, texture de fonds_jeu).
+pub(crate) fn stade_defaut_sous(
+    l: &Lecture,
+    t: &mut Modele,
+    f: &mut Feuille,
+    cadre: i64,
+    photo: i64,
+    couleur: &str,
+) -> Result<Option<String>> {
+    {
+        let i = index_de(t, cadre, photo);
+        let src_o = l.ouvrir(COULEUR_SOURCE.0, false)?;
         let src_r = src_o.as_ref().and_then(|o| {
             premier(&o.t, None, |s, r| {
                 s.sd(r)
@@ -670,16 +699,15 @@ impl<'a> Panneau<'a> {
         let (Some(src_o), Some(src_r)) = (src_o, src_r) else {
             return Ok(Some(format!("{} : échantillon de couleur introuvable", COULEUR_SOURCE.0)));
         };
-        let aplat = self.t.cloner_externe(&src_o.t, src_r, cadre, Some(i))?;
-        for k in self.t.enfants(aplat) {
-            self.t.retirer(k);
+        let aplat = t.cloner_externe(&src_o.t, src_r, cadre, Some(i))?;
+        for k in t.enfants(aplat) {
+            t.retirer(k);
         }
-        regle_vide(self.t, aplat);
-        self.t.set_classes(aplat, vec![]);
-        sd_set(self.t, aplat, "name", Value::from(""));
-        sd_set(self.t, aplat, "name_UxmlAttributeFlags", Value::Int(0));
-        if let Some(var) = self
-            .t
+        regle_vide(t, aplat);
+        t.set_classes(aplat, vec![]);
+        sd_set(t, aplat, "name", Value::from(""));
+        sd_set(t, aplat, "name_UxmlAttributeFlags", Value::Int(0));
+        if let Some(var) = t
             .sd_mut(aplat)
             .and_then(|d| d.get_mut("Binding"))
             .and_then(|b| b.get_mut("m_visualFunction"))
@@ -690,7 +718,7 @@ impl<'a> Panneau<'a> {
                 let mut args = parse_args(&raw)?;
                 for a in args.iter_mut() {
                     if arg_type(a)?.0.starts_with("SI.VisualScripting.GenericVisualArg`1[SI.Bindable.BindingPath]") {
-                        *a = remplacer_arg_val(a, &binding_path_bytes(STADE_COULEUR))?;
+                        *a = remplacer_arg_val(a, &binding_path_bytes(couleur))?;
                     }
                 }
                 var.set("m_argumentBytes", liste_octets(&build_args(&args)));
@@ -705,10 +733,10 @@ impl<'a> Panneau<'a> {
             ("width", pct(100.0)),
             ("height", pct(100.0)),
         ];
-        self.f.styler(self.t, aplat, &plein)?;
+        f.styler(t, aplat, &plein)?;
 
-        let fixe = self.t.cloner(photo, cadre, Some(i + 1))?;
-        if let Some(sd) = self.t.sd_mut(fixe) {
+        let fixe = t.cloner(photo, cadre, Some(i + 1))?;
+        if let Some(sd) = t.sd_mut(fixe) {
             sd.set("ImageKind", Value::Int(0));
             set_path(sd, &["StaticImage", "m_AssetGUID"], Value::from(STADE_DEFAUT_GUID));
             sd.set("StaticImage_UxmlAttributeFlags", Value::Int(1));
@@ -721,10 +749,12 @@ impl<'a> Panneau<'a> {
             }
             sd.set("Binding_UxmlAttributeFlags", Value::Int(0));
         }
-        self.f.styler(self.t, fixe, &plein)?;
+        f.styler(t, fixe, &plein)?;
         Ok(None)
     }
+}
 
+impl<'a> Panneau<'a> {
     fn _capacite(&mut self, rang: i64) -> Result<Option<String>> {
         let Some(vieux) = premier(self.t, Some(rang), |t, r| {
             t.liaison(r, "TextBinding").as_deref() == Some("selectedstadium.Capacity")

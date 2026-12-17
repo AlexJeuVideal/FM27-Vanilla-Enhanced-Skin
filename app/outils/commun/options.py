@@ -363,6 +363,35 @@ OPTIONS = {
                  "of Info. Your profile settings stay kept below: pick « no » then Apply to get them back. No effect "
                  "with the FM Guru view or Kinito's profile."),
     },
+    # --- 2026-12-17 (le joueur) : à la fin (menu 500 : les numéros des autres options ne bougent pas) ---
+    # lu par stade_match : force du voile sombre sur la photo du stade (même couleur pour tous les thèmes) ; 82 validé
+    "stade_match_voile": {
+        "titre": ("Match : voile sur la photo du stade (fond des tuiles)",
+                  "Match: veil over the stadium photo (tiles background)"),
+        "valeurs": [("82", ("sombre (82 %) : on distingue le stade", "dark (82 %): the stadium is just visible")),
+                    ("90", ("très sombre (90 %)", "very dark (90 %)")),
+                    ("72", ("moyen (72 %)", "medium (72 %)")),
+                    ("60", ("léger (60 %) : stade bien visible", "light (60 %): stadium clearly visible"))],
+        "script": "stade_match",
+        "aide": ("Pendant les temps faibles d'un match, la photo du stade de l'équipe à domicile est en fond, sous ce "
+                 "voile sombre (le même pour tous les thèmes). Plus le pourcentage est haut, plus le fond est sombre.",
+                 "Outside highlights in a match, the home team's stadium photo is in the background, under this dark "
+                 "veil (the same for every theme). The higher the percentage, the darker the background."),
+    },
+    "comprehension_seances_vue": {
+        "titre": ("Entraînement : camemberts de compréhension aussi dans la Vue d'ensemble",
+                  "Training: understanding pies also in the Overview"),
+        "valeurs": [("non", ("non : liste des séances et Nouveau programme seulement",
+                             "no: sessions list and New schedule only")),
+                    ("oui", ("oui : aussi dans les cases de la Vue d'ensemble (chargement un peu plus long)",
+                             "yes: also in the Overview boxes (slightly longer loading)"))],
+        "script": "comprehension_seances",
+        "aide": ("Le camembert de compréhension tactique de chaque séance tactique est toujours dans la liste des "
+                 "séances et dans Nouveau programme. Activé, il est aussi dans chaque case de la Vue d'ensemble : "
+                 "les mois s'affichent un peu moins vite.",
+                 "The tactical understanding pie of each tactical session is always in the sessions list and in New "
+                 "schedule. When on, it is also in every Overview box: months display a little more slowly."),
+    },
 }
 
 

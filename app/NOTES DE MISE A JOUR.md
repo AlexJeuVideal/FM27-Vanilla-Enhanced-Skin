@@ -6,6 +6,20 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 
 ## Français
 
+### v2.35 (17 décembre 2026)
+
+**Match en direct**
+- **Photo du stade en fond** : pendant les temps faibles d'un match (l'écran des tuiles), la photo du stade de l'équipe à domicile remplace le fond uni, sous un voile sombre : on la devine sans qu'elle gêne la lecture. Sans photo, c'est le stade générique du skin. Même rendu pour tous les thèmes, et le même cadrage quelle que soit la taille d'affichage des infos du match (Grand, Moyen, Petit). La force du voile se règle dans l'app (Options) : 82 % de base, 90 %, 72 % ou 60 %.
+
+**Tactiques**
+- **Pieds sur les cartes du terrain** : sur chaque carte de joueur du terrain des tactiques, une chaussure à gauche des étoiles pour le pied gauche et une à droite pour le pied droit, aux couleurs de FM selon la note du pied (de très faible à très fort).
+
+**Entraînement**
+- **Compréhension tactique par séance** : au bout de chaque séance tactique, le camembert de compréhension tactique actuelle de ton équipe pour ce domaine (le même que l'écran Efficacité tactique, avec son infobulle), dans la liste des séances (onglet Compréhension tactique) et dans les blocs de Nouveau programme. En option dans l'app : aussi dans chaque case de la Vue d'ensemble (les mois s'affichent alors un peu moins vite).
+
+**Corrections**
+- **Accents dans l'app** : depuis la v2.34, des textes posés par l'app (dans le jeu et dans l'app) affichaient des accents cassés (« Ã© » au lieu de « é »). C'est réparé.
+
 ### v2.34 (16 décembre 2026)
 
 **Effectif**
@@ -1450,6 +1464,20 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 ---
 
 ## English
+
+### v2.35 (17 December 2026)
+
+**Live match**
+- **Stadium photo in the background**: outside highlights in a match (the tiles screen), the home team's stadium photo replaces the plain background, under a dark veil: you can make it out without it getting in the way. Without a photo, the skin's generic stadium is used. Same look for every theme, and the same framing whatever the match info display size (Large, Medium, Small). The veil strength is set in the app (Options): 82 % by default, 90 %, 72 % or 60 %.
+
+**Tactics**
+- **Feet on the pitch cards**: on every player card of the tactics pitch, a boot left of the stars for the left foot and one right of them for the right foot, in FM's colours according to the foot rating (from very weak to very strong).
+
+**Training**
+- **Tactical understanding per session**: at the end of each tactical session, your team's current tactical understanding pie for that area (the same as the Tactical Effectiveness screen, with its tooltip), in the sessions list (Tactical Understanding tab) and in the New schedule blocks. Optional in the app: also in every Overview box (months then display a little more slowly).
+
+**Fixes**
+- **Accents in the app**: since v2.34, some texts written by the app (in the game and in the app) showed broken accents ("Ã©" instead of "é"). Fixed.
 
 ### v2.34 (16 December 2026)
 
