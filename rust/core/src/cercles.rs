@@ -18,13 +18,13 @@ pub type Ecrit = (usize, i64, Value);
 pub const MARQUEUR: &str = "cercles_amis_cartes";
 const TITRE_LARGEUR: f64 = 300.0;
 const VERSION: i64 = 2;
-const MODELE: &str = "SquadSocialGroupsBlock";
-const CARTE: &str = "NonClickablePortraitNameCell";
+pub(crate) const MODELE: &str = "SquadSocialGroupsBlock";
+pub(crate) const CARTE: &str = "NonClickablePortraitNameCell";
 const GUID_CARTE: &str = "869034f386855d149b8b7f399b173e92";
-const CERCLES: [&str; 4] =
+pub(crate) const CERCLES: [&str; 4] =
     ["CoreSocialGroupPlayersList", "SecondarySocialGroup1PlayersList", "SecondarySocialGroup2PlayersList", "OtherSocialGroupPlayersList"];
-const LOGO_SOURCE: &str = "hierarchy-influence-icon";
-const PREFIXE: &str = "UIPickerCercles";
+pub(crate) const LOGO_SOURCE: &str = "hierarchy-influence-icon";
+pub(crate) const PREFIXE: &str = "UIPickerCercles";
 
 fn nom_racine() -> String {
     format!("{PREFIXE}-v{VERSION}")
@@ -34,7 +34,7 @@ fn nom_carte() -> String {
     format!("UIPickerCarteCercle-v{VERSION}")
 }
 
-fn marques(t: &Modele) -> Vec<String> {
+pub(crate) fn marques(t: &Modele) -> Vec<String> {
     t.parcours(None).into_iter().map(|r| t.nom(r)).filter(|n| n.starts_with(PREFIXE) || n.starts_with("UIPickerCarteCercle")).collect()
 }
 
@@ -45,7 +45,7 @@ fn sd_set(t: &mut Modele, r: i64, k: &str, v: Value) {
 }
 
 /// logo FM de la hiérarchie (d'après person.HierarchyInfluenceCategory) en haut à gauche de la carte
-fn logo_hierarchie(o: &mut Ouvert, s: &Modele, src: i64, carte: i64, ecart: f64) -> Result<()> {
+pub(crate) fn logo_hierarchie(o: &mut Ouvert, s: &Modele, src: i64, carte: i64, ecart: f64) -> Result<()> {
     let x = o.t.cloner_externe(s, src, carte, None)?;
     o.t.retirer_styles(x);
     sd_set(&mut o.t, x, "name", Value::from(""));
@@ -68,16 +68,16 @@ fn logo_hierarchie(o: &mut Ouvert, s: &Modele, src: i64, carte: i64, ecart: f64)
     Ok(())
 }
 
-fn construire_carte(o: &mut Ouvert, src: &Sources, logo: (&Modele, i64)) -> Result<Vec<String>> {
+pub(crate) fn construire_carte(o: &mut Ouvert, src: &Sources, logo: (&Modele, i64), nom: &str, remplir: Option<crate::hierarchie::Remplir>) -> Result<Vec<String>> {
     let Some(expect) = preparer_carte(&mut o.t, &[(CONTEXTE, TYPE_EQUIPE)]) else {
         return Ok(vec!["modèle de carte introuvable".into()]);
     };
     let apres = |o: &mut Ouvert, c: i64, ecart: f64| logo_hierarchie(o, logo.0, logo.1, c, ecart);
-    cartes_par_mode(o, expect, src, &nom_carte(), &Options { apres: Some(&apres), ..Default::default() })?;
+    cartes_par_mode(o, expect, src, nom, &Options { apres: Some(&apres), remplir, ..Default::default() })?;
     Ok(vec!["carte : celle de la pyramide + logo de hiérarchie".into()])
 }
 
-fn construire_bloc(o: &mut Ouvert, l: &Lecture) -> Result<Vec<String>> {
+pub(crate) fn construire_bloc(o: &mut Ouvert, l: &Lecture, racine: &str) -> Result<Vec<String>> {
     let Some((lst, modele_liste)) = liste_modele(l)? else { return Ok(vec!["liste à la ligne de FM introuvable".into()]) };
     let mut msgs = Vec::new();
     for (k, nom) in CERCLES.iter().enumerate() {
@@ -109,7 +109,7 @@ fn construire_bloc(o: &mut Ouvert, l: &Lecture) -> Result<Vec<String>> {
         let vfb = o.t.sd(w).and_then(|d| d.get("VisualFuncBinding")).cloned().unwrap_or(Value::None);
         let vfb = path_arg(&vfb, &chemin)?;
         if let Some(sd) = o.t.sd_mut(w) {
-            sd.set("name", Value::from(if k == 0 { nom_racine() } else { format!("{PREFIXE}-{k}") }));
+            sd.set("name", Value::from(if k == 0 { racine.to_string() } else { format!("{PREFIXE}-{k}") }));
             sd.set("name_UxmlAttributeFlags", Value::Int(1));
             sd.set("ItemTemplate", item_template(GUID_CARTE));
             sd.set("VisualFuncBinding", vfb);
@@ -149,8 +149,8 @@ pub fn appliquer(l: &Lecture) -> Result<(bool, Vec<String>, Vec<Ecrit>)> {
         let Some(logo) = premier(&tb.t, None, |r| tb.t.nom(r) == LOGO_SOURCE) else {
             return Ok(vec!["morceaux de FM (carte, logo de hiérarchie) introuvables".into()]);
         };
-        let mut m = construire_carte(tc, src, (&tb.t, logo))?;
-        m.extend(construire_bloc(tb, l)?);
+        let mut m = construire_carte(tc, src, (&tb.t, logo), &nom_carte(), None)?;
+        m.extend(construire_bloc(tb, l, &nom_racine())?);
         Ok(m)
     })
 }

@@ -314,6 +314,20 @@ FONCTIONS = {
                                    fr="Vue d'ensemble : blocs du haut moins hauts, Problèmes plus grand",
                                    en="Overview: shorter top blocks, bigger Issues panel",
                                    aide=RESET_DISPOSITIONS),
+    # 2026-12-18 (le joueur, essais validés) : écrans modernes, de base, en Rust seulement (moteur : ecrans\\). Chacun passe
+    # après la fonction classique du même écran, par-dessus elle ; option du même nom « classique » = écran d'avant la
+    # v2.36. Sans tuile à eux (ECRANS_MODERNES) : leur réglage est sous la tuile de la fonction classique.
+    "ecran_hierarchie": dict(cat="effectif", textes=True, fr="Hiérarchie : écran moderne", en="Hierarchy: modern screen"),
+    "ecran_cercles": dict(cat="effectif", textes=True, fr="Cercles d'amis : écran moderne",
+                          en="Social Groups: modern screen"),
+    "ecran_dynamique": dict(cat="effectif", textes=True, fr="Vue d'ensemble de la Dynamique : écran moderne",
+                            en="Dynamics Overview: modern screen"),
+    "ecran_club": dict(cat="club", textes=True, fr="Page club : écran moderne", en="Club page: modern screen"),
+    "ecran_staff": dict(cat="staff", textes=True, fr="Vue d'ensemble du Staff : écran moderne",
+                        en="Staff Overview: modern screen"),
+    "ecran_prets": dict(cat="effectif", textes=True,
+                        fr="Prêts : joueurs prêtés en cartes, clic sur une carte = sa fiche de prêt à droite",
+                        en="Loans: loaned players as cards, click a card = their loan details on the right"),
     "etat_esprit_fm24": dict(cat="effectif",
                              fr="État d'esprit : colonnes de satisfaction comme FM24",
                              en="Happiness: satisfaction columns like FM24"),
@@ -659,6 +673,12 @@ OU = {
     "selections_retirer": ("Effectif > Sélections", "Squad > Internationals"),
     "cercles_amis_cartes": ("Effectif > Dynamique > Cercles d'amis", "Squad > Dynamics > Social Groups"),
     "dynamique_vue_ensemble": ("Effectif > Dynamique > Vue d'ensemble", "Squad > Dynamics > Overview"),
+    "ecran_hierarchie": ("Effectif > Dynamique > Hiérarchie", "Squad > Dynamics > Hierarchy"),
+    "ecran_cercles": ("Effectif > Dynamique > Cercles d'amis", "Squad > Dynamics > Social Groups"),
+    "ecran_dynamique": ("Effectif > Dynamique > Vue d'ensemble", "Squad > Dynamics > Overview"),
+    "ecran_club": ("Club > Vue d'ensemble", "Club > Overview"),
+    "ecran_staff": ("Club > Staff > Vue d'ensemble", "Club > Staff > Overview"),
+    "ecran_prets": ("Effectif > Prêts", "Squad > Loans"),
     "etat_esprit_fm24": ("Effectif > Dynamique > État d'esprit", "Squad > Dynamics > Happiness"),
     "jeunes_candidats_fm24": ("Boîte de réception (message des jeunes) > Jeunes candidats",
                               "Inbox (youth intake message) > Youth Candidates"),
@@ -778,6 +798,8 @@ ORDRE_SKIN = [
     # v6 : retouche PlayerReport (règle « pas en Large ») sur place : après kinito_cartes_jeunes (révélation des
     # jeunes), qui le refait depuis l'original
     "tuile_blessures",
+    # écrans modernes (Rust seulement) : après les fonctions classiques des mêmes écrans et le thème
+    "ecran_hierarchie", "ecran_cercles", "ecran_dynamique", "ecran_club", "ecran_staff", "ecran_prets",
     # 2026-12-12 : choix Attributs / Polygone / Stats /90 de la fiche, après tout ce qui écrit PlayerAttributesLargeBlock
     "fiche_stats90",
     # mode Moneyball : tout en dernier, par-dessus la fiche, l'infobulle, les rapports (et rapport_recrutement_fm24)
@@ -789,9 +811,14 @@ ORDRE_SKIN = [
 SUIVANTS = {
     # club_histoire recopie le stade (photo) de la page club faite par club_page_bas
     # + salle_trophees : son bandeau est dans ClubSiteBlock, que club_page_bas refait depuis l'original
-    "club_page_bas": ["salle_trophees", "club_histoire", "club_vue_ensemble"],
+    "club_page_bas": ["salle_trophees", "club_histoire", "club_vue_ensemble", "ecran_club"],
+    # écrans modernes : refaits par-dessus la fonction classique (retirée : l'écran moderne part avec elle)
+    "salle_trophees": ["ecran_club"], "club_bandeau_installations": ["ecran_club"],
+    "theme_fond": ["ecran_club"],   # lueur du club : avec un thème seulement
+    "hierarchie_pyramide": ["ecran_hierarchie"], "cercles_amis_cartes": ["ecran_cercles"],
+    "dynamique_vue_ensemble": ["ecran_dynamique"], "staff_fm24": ["ecran_staff"],
     # bandeau du club, bulle du club : leurs notes + étoiles d'installations suivent l'interrupteur des notes /20
-    "notes_installations": ["club_bandeau_installations", "club_infobulle_offres"],
+    "notes_installations": ["club_bandeau_installations", "club_infobulle_offres", "ecran_club"],
     # leurs boutons réécrits (écrits) : effectif_equipes (ajout Kinito 26.10) les remet en icônes, selon son option ;
     # dans ORDRE_SKIN, effectif_equipes passe déjà après elles
     # + effectif_repos_equipe : bouton repos posé après leur calendrier (TeamSquadBlock / SquadOverviewTableBlock
@@ -853,8 +880,9 @@ SUIVANTS = {
     # + etoiles_staff (2026-11-26) : son groupe au menu de la recherche de staff (ui-tableviews)
     # + selections_retirer (2026-12-15) : sa colonne dans la vue des sélections (ui-tableviews)
     "colonne_personnalite": ["colonne_temperament", "recruteurs_colonnes",
-                             "entrainement_individuel_equipes", "etoiles_staff", "selections_retirer"],
-    "recherches_ciblees": ["colonne_temperament", "etoiles_staff", "selections_retirer"],
+                             "entrainement_individuel_equipes", "etoiles_staff", "selections_retirer",
+                             "ecran_staff"],
+    "recherches_ciblees": ["colonne_temperament", "etoiles_staff", "selections_retirer", "ecran_staff"],
     # la tuile unique réécrit FinanceOverviewGraphsBlock depuis l'original : les points des courbes sont refaits dessus
     "finances_tuile_unique": ["graphes_finances"],
     # infobulle du joueur remise d'origine par infobulle_pieds : logos de Taille (tuile_forme) refaits dessus
@@ -928,6 +956,10 @@ ESSAIS = ["essai_noms_installations", "essai_retour_entrainement", "essai_ids_at
           # Moneyball : fonction moneyball (outils\moneyball\, 2026-12-10) ; essai_rapport_bandeau devenu mb_bandeau
           "essai_traits_fiche",   # 2026-12-10 : caractéristiques de la fiche à leur hauteur (Grand)
           "essai_lueur_club",     # 2026-12-10 : lueur du club sous la 2e barre (SecondaryNavigationBar)
+          "essai_ecrans_console",     # 2026-12-17 : écrans FM Console dans les menus PC (avant tactiques_jeunes au retrait)
+          "essai_tactiques_jeunes",   # 2026-12-17 : Tactiques dans le menu Effectif des équipes de jeunes (SquadSubtabs)
+          "essai_rapport_profondeur",   # 2026-12-17 : Profondeur de l'effectif dans le menu Rapport d'équipe des pages
+          "essai_tuiles_cachees",   # 2026-12-17 : tuiles de FM jamais proposées, ajoutées aux choix ⌄ (4 listes)
           ]
 # (essai_retirer_selection v1-v3 : devenu la fonction selections_retirer le 2026-12-15, en Rust seulement ; script
 #  rangé dans archives\ ; la fonction réécrit par-dessus la cellule, le gabarit et la colonne de l'essai)
@@ -977,6 +1009,11 @@ MIGRATION = {
     "graphes_points": ["graphes_finances", "graphes_attributs"],
     "entrainement_equipes": ["entrainement_equipes", "effectif_boutons_entrainement", "kinito_raccourcis_selections"],
 }
+
+# écran moderne -> fonction classique du même écran (pas de tuile à lui dans l'app ; Rust : ecrans::ECRANS, parent)
+ECRANS_MODERNES = {"ecran_hierarchie": "hierarchie_pyramide", "ecran_cercles": "cercles_amis_cartes",
+                   "ecran_dynamique": "dynamique_vue_ensemble", "ecran_club": "club_page_bas",
+                   "ecran_staff": "staff_fm24"}
 
 assert sorted(ORDRE_SKIN) == sorted(FONCTIONS), set(ORDRE_SKIN) ^ set(FONCTIONS)
 assert sorted(OU) == sorted(FONCTIONS), set(OU) ^ set(FONCTIONS)

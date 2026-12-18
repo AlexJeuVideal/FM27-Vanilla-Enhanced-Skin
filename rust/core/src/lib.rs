@@ -23,6 +23,7 @@ pub mod couleurs;
 pub mod couleurs_modeles;
 pub mod etat_esprit;
 pub mod domicile;
+pub mod ecrans;
 pub mod effectif_equipes;
 pub mod effectif_repos;
 pub mod entete_fiche;

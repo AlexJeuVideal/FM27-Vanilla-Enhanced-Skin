@@ -75,6 +75,11 @@ pub fn fonction(nom: &str) -> Option<&'static Fonction> {
     catalogue::FONCTIONS.iter().find(|f| f.nom == nom)
 }
 
+/// Fonction classique du même écran, pour un écran moderne sans tuile à lui (`catalogue.ECRANS_MODERNES`).
+pub(crate) fn parent_ecran(nom: &str) -> Option<&'static str> {
+    fm27_core::ecrans::ecran(nom).and_then(|e| e.parent)
+}
+
 pub fn suivants(nom: &str) -> &'static [&'static str] {
     catalogue::SUIVANTS.iter().find(|(n, _)| *n == nom).map(|(_, s)| *s).unwrap_or(&[])
 }
@@ -351,6 +356,17 @@ impl Serveur {
 
     /// « si-actif » d'une fonction : appliquée si elle est activée, sinon rien.
     pub(crate) fn si_actif(&self, nom: &str, s: &Sortie) -> i32 {
+        if let Some(p) = parent_ecran(nom) {
+            // écran moderne : suit la fonction classique du même écran, sans interrupteur à lui
+            let op = if self.actif(p) {
+                "appliquer"
+            } else if self.actif(nom) {
+                "retirer"
+            } else {
+                return 0;
+            };
+            return self.lancer_fonction(nom, op, s);
+        }
         let pose = if nom == "fiche_fmguru" { self.guru() } else { self.actif(nom) };
         if !pose {
             s.ligne(self.tr(&format!("{nom} : non activée, rien à faire"), &format!("{nom}: not enabled, nothing to do")));
@@ -405,10 +421,12 @@ impl Serveur {
     /// auto ne coche que les fonctions inconnues de l'ancienne app. Une fois (`_de_base` d'options.json), sous la fiche
     /// du skin de base et sans Moneyball : cochée avant que le choix 1 pose le skin.
     fn devenues_de_base(&self, s: &Sortie) {
-        const DEVENUES: [&str; 1] = ["fiche_stats90"];
-        if !fm27_core::options::fiche_base_active(&self.skin) || self.actif("moneyball") {
+        // ecran_prets (v2.36) : écran tout neuf, le Setup passé sur une ancienne version garde les marqueurs du joueur
+        const DEVENUES: [&str; 2] = ["fiche_stats90", "ecran_prets"];
+        if self.guru() {
             return;
         }
+        let fiche = fm27_core::options::fiche_base_active(&self.skin) && !self.actif("moneyball");
         let fichier = fm27_core::options::fichier(&self.skin);
         let mut d: serde_json::Map<String, Value> = std::fs::read_to_string(&fichier)
             .ok()
@@ -417,7 +435,7 @@ impl Serveur {
         let mut faits: Vec<Value> = d.get("_de_base").and_then(Value::as_array).cloned().unwrap_or_default();
         let mut change = false;
         for n in DEVENUES {
-            if faits.iter().any(|x| x.as_str() == Some(n)) {
+            if faits.iter().any(|x| x.as_str() == Some(n)) || (n == "fiche_stats90" && !fiche) {
                 continue;
             }
             if let Some(f) = fonction(n) {
@@ -425,7 +443,7 @@ impl Serveur {
                     self.poser_marqueur(f);
                     s.ligne(format!(
                         "{} {}",
-                        self.tr("Nouvelle fonction de la fiche de base activée :", "New default profile feature turned on:"),
+                        self.tr("Nouvelle fonction de base activée :", "New default feature turned on:"),
                         self.tr(f.fr, f.en)
                     ));
                 }
@@ -655,7 +673,7 @@ impl Serveur {
             s.ligne("");
         }
         for nom in catalogue::ORDRE_SKIN {
-            if depart_origine && !self.actif(nom) {
+            if depart_origine && !self.actif(parent_ecran(nom).unwrap_or(nom)) {
                 continue;
             }
             if self.hors_guru(nom) || self.coupee_moneyball(nom) {
@@ -675,6 +693,9 @@ impl Serveur {
             posees.push("fiche_fmguru");
         }
         s.ligne("");
+        if !self.actif("moneyball") {
+            self.restes_moneyball(&aa, s);
+        }
         // bundles écrits déjà compressés comme leur original (le moteur Rust) : rien à recompresser
         self.titre(s, "Compression des fichiers du jeu", "Compressing the game files");
         s.ligne("");
@@ -686,6 +707,28 @@ impl Serveur {
         0
     }
 
+    /// Mode Moneyball coupé avant la v2.36 : styles inutiles encore dans les fichiers du jeu. Un échec ne bloque rien.
+    fn restes_moneyball(&self, aa: &Path, s: &Sortie) {
+        use fm27_core::{moneyball as mb, separateur, Atelier};
+        let g = self.gardien();
+        let faire = || -> fm27_core::typetree::Result<Vec<String>> {
+            let chemins: Vec<PathBuf> = separateur::VTA.iter().map(|b| aa.join(b)).collect();
+            let mut ateliers = chemins.iter().map(|c| Atelier::ouvrir(c)).collect::<fm27_core::typetree::Result<Vec<_>>>()?;
+            let originaux: Vec<Option<Atelier>> =
+                chemins.iter().map(|c| g.original_valable(c).and_then(|p| Atelier::ouvrir(&p).ok())).collect();
+            let msgs = mb::nettoyer_restes(&mut ateliers, &originaux)?;
+            if !msgs.is_empty() {
+                for (a, c) in ateliers.iter_mut().zip(&chemins) {
+                    a.sauver_dans(c, &g)?;
+                }
+            }
+            Ok(msgs)
+        };
+        match faire() {
+            Ok(msgs) => msgs.into_iter().for_each(|m| s.ligne(m)),
+            Err(e) => s.ligne(format!("styles Moneyball : {e}")),
+        }
+    }
     /// `lancer.cmd_desinstaller` : toutes les fonctions coupées, chaque fichier du jeu modifié remis d'origine.
     pub fn desinstaller_tout(&self, s: &Sortie) -> i32 {
         self.titre(s, "Désinstaller tout le skin", "Uninstall the whole skin");

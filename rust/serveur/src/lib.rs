@@ -37,7 +37,14 @@ pub(crate) const LANGUES_NOMS: [(&str, &str); 12] = [
 ];
 
 /// Fonctions dont le script est porté en Rust (servies par ce serveur).
-const PORTES: [&str; 91] = [
+const PORTES: [&str; 97] = [
+    // écrans modernes (skin v2.36), Rust seulement
+    "ecran_hierarchie",
+    "ecran_cercles",
+    "ecran_club",
+    "ecran_dynamique",
+    "ecran_staff",
+    "ecran_prets",
     "stade_match",           // 2026-12-17 (stade_match.py v3)
     "pieds_cartes_terrain",  // 2026-12-17 (pieds_cartes_terrain.py v1)
     "comprehension_seances", // 2026-12-17 (comprehension_seances.py v1)
@@ -1078,6 +1085,9 @@ impl Serveur {
         }
         if nom == "colonne_temperament" {
             return self.action_temperament(&jeu, type_action == "appliquer");
+        }
+        if let Some(e) = fm27_core::ecrans::ecran(nom) {
+            return self.action_ecran(&jeu, e, type_action == "appliquer");
         }
         if nom == "etoiles_staff" {
             return self.action_etoiles_staff(&jeu, type_action == "appliquer");
@@ -4465,6 +4475,77 @@ impl Serveur {
         }
     }
 
+    /// Écran moderne (skin v2.36, Rust seulement). Option « classique », ou fonction classique du même écran pas posée :
+    /// l'écran moderne est défait (la version classique, ou celle de FM, revient). Tout est calculé avant d'écrire.
+    fn action_ecran(&self, jeu: &std::path::Path, e: &fm27_core::ecrans::Ecran, appliquer: bool) -> (u16, Value) {
+        use fm27_core::{ecrans, separateur, staff::Lecture, Atelier};
+        let outil = fm27_core::Outil::nouveau(&self.skin, jeu, e.nom, e.nom, &[]);
+        let g = &outil.gardien;
+        let pose = |n: &str| self.backups().join(format!("{n}.actif")).is_file();
+        let classique_pose = e.parent.is_some_and(pose);
+        let choix = fm27_core::options::get_effectif(&self.skin, e.nom);
+        let moderne = appliquer && choix.as_deref() != Some(ecrans::CLASSIQUE) && (e.parent.is_none() || classique_pose);
+        let faire = || -> fm27_core::typetree::Result<Vec<String>> {
+            let noms = [separateur::VTA[0], separateur::VTA[1]];
+            let chemins: Vec<std::path::PathBuf> = noms.iter().chain(e.bundles).map(|b| jeu.join(b)).collect();
+            let mut ateliers =
+                chemins.iter().map(|c| Atelier::ouvrir(c)).collect::<fm27_core::typetree::Result<Vec<_>>>()?;
+            let originaux: Vec<Option<Atelier>> = chemins
+                .iter()
+                .enumerate()
+                // hors modèles : pas de sauvegarde = bundle jamais touché, il est l'original
+                .map(|(i, c)| Some(g.backup_path(c)).filter(|p| p.is_file()).or((i > 1).then(|| c.clone())).and_then(|p| Atelier::ouvrir(&p).ok()))
+                .collect();
+            let mut theme = false;
+            if let Ok(t) = std::fs::read_to_string(self.backups().join("theme_fond.actif")) {
+                let v: Value = serde_json::from_str(t.trim_start_matches('\u{feff}')).unwrap_or_default();
+                theme = v["actif"].as_bool().unwrap_or(false);
+            }
+            let (modeles, autres) = ateliers.split_at_mut(2);
+            let tx = |fr: &str, en: &str| self.texte_skin(fr, en);
+            let l = Lecture { ateliers: modeles, originaux: &originaux[..2] };
+            let c = ecrans::Contexte { l: &l, tx: &tx, suffixe: self.suffixe_langue(), theme };
+            let pose = if moderne { (e.appliquer)(&c) } else { (e.retirer)(&c, classique_pose) };
+            // une fonction dont l'écran moderne se sert a été coupée : la version classique, jamais un écran à moitié fait
+            let (moderne, pose) = match pose {
+                Err(x) if moderne => {
+                    let (ok, mut m, w) = (e.retirer)(&c, classique_pose)?;
+                    m.insert(0, format!("{} : {x}", self.tr("écran moderne pas posé", "modern screen not applied")));
+                    (false, (ok, m, w))
+                }
+                p => (moderne, p?),
+            };
+            let (ok, mut msgs, ecrits) = pose;
+            if !ok {
+                return Err(fm27_core::typetree::Error(msgs.join(" ; ")));
+            }
+            if let Some(f) = e.autres {
+                msgs.extend(f(autres, &originaux[2..], !moderne, classique_pose)?);
+            }
+            if !appliquer {
+                outil.desmarquer()?;
+            }
+            for (i, pid, v) in ecrits {
+                fm27_core::ecrans::types_ref(&mut ateliers, i, &v);
+                ateliers[i].poser(pid, v);
+            }
+            for (a, c) in ateliers.iter_mut().zip(&chemins) {
+                a.sauver_dans(c, g)?;
+            }
+            if appliquer {
+                outil.marquer()?;
+            }
+            if msgs.is_empty() {
+                msgs.push(if appliquer { "version classique de l'écran gardée" } else { "rien à retirer" }.into());
+            }
+            Ok(msgs)
+        };
+        match faire() {
+            Ok(msgs) => (200, json!({"message": "ok", "details": msgs})),
+            Err(e) => (400, json!({"message": e.to_string()})),
+        }
+    }
+
     /// `etoiles_staff` (Rust seulement) : appliquer = cellule (depuis l'original), colonnes de NonPlayerTableFactory,
     /// groupe du menu de la recherche de staff (nom dans la langue du skin), marqueur ; retirer = menu, colonnes,
     /// cellule.
@@ -4917,7 +4998,7 @@ mod tests {
         let (base, s) = serveur_banc("etat");
         let e = s.etat();
         assert_eq!(e["langue"], "en");
-        assert_eq!(e["fonctions"].as_array().unwrap().len(), 90); // skin v2.35 (+ 3) ; v2.33 (+ selections_retirer) ; v2.27 (+ moneyball) ; v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
+        assert_eq!(e["fonctions"].as_array().unwrap().len(), 91); // skin v2.36 (+ ecran_prets) ; v2.35 (+ 3) ; v2.33 (+ selections_retirer) ; v2.27 (+ moneyball) ; v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
         assert_eq!(e["categories"].as_array().unwrap().len(), 22);
         // serveur.py installe() : une empreinte écrite dans backups (pas un marqueur)
         assert_eq!(e["installation"]["installe"], false);
@@ -4949,8 +5030,8 @@ mod tests {
         assert_eq!(code, 200);
         assert!(corps.contains("\"fonctions\""));
         let v: Value = serde_json::from_str(&corps).unwrap();
-        assert_eq!(v["fonctions"].as_array().unwrap().len(), 90); // skin v2.35 (+ 3) ; v2.33 (+ selections_retirer) ; v2.27 (+ moneyball) ; v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
-        assert_eq!(v["options"].as_array().unwrap().len(), 25); // skin v2.35 (+ stade_match_voile, comprehension_seances_vue) ; v2.17 (medias_entrainement retirée)
+        assert_eq!(v["fonctions"].as_array().unwrap().len(), 91); // skin v2.36 (+ ecran_prets) ; v2.35 (+ 3) ; v2.33 (+ selections_retirer) ; v2.27 (+ moneyball) ; v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
+        assert_eq!(v["options"].as_array().unwrap().len(), 30); // skin v2.36 (+ 5) ; skin v2.35 (+ stade_match_voile, comprehension_seances_vue) ; v2.17 (medias_entrainement retirée)
         assert!(v["fonctions"][0].get("options").is_some());
         let fmguru = v["options"]
             .as_array()

@@ -108,6 +108,7 @@ BOUTON_SOURCE, BOUTON = "PlayerPortraitNameHierarchyCell", "CellButton"   # bout
 TEXTES_SOURCE = "PlayerInMeetingCell"           # textes nom / personnalité d'une carte de réunion
 NOM_INFO_SOURCE = "PlayerNameCell14px"          # cellule nom FM avec le « i » (PlayerReportPreviewTooltip)
 BRASSARD_SOURCE = "PlayerRoleIconNameDescriptionCell"   # icônes #CaptainIcon / #ViceCaptainIcon
+BRASSARD_SEUL = "PlayerCaptaincyIcon"           # FM 27.2 : les icônes sont sorties dans leur propre modèle (idem Rust)
 LISTE_SOURCE, LISTE = "TeamMeetingBlock", "Players"   # liste à la ligne centrée (WrappedObjectList)
 PREFIXE = "UIPickerPyramide"
 NOM_RACINE = f"{PREFIXE}-v{VERSION}"
@@ -159,6 +160,8 @@ class Sources:
     def __init__(self):
         self.s, self.m = src_tree(BOUTON_SOURCE), src_tree(TEXTES_SOURCE)
         self.n, self.b = src_tree(NOM_INFO_SOURCE), src_tree(BRASSARD_SOURCE)
+        if self.b is None or first(self.b, lambda r: self.b.name(r) == "CaptainIcon") is None:
+            self.b = src_tree(BRASSARD_SEUL)
         s, m, n, b = self.s, self.m, self.n, self.b
         self.btn = s and first(s, lambda r: s.name(r) == BOUTON)
         self.vide = s and first(s, lambda r: s.elem(r).get("m_FullTypeName") == "UnityEngine.UIElements.VisualElement"

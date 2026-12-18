@@ -53,7 +53,7 @@ const GUID_RECHERCHE: &str = "2004e3038f39e474a800ae16ebd4490b";
 const VAR_FM: &str = "selectedView";
 const TYPE_VUE: i64 = 1513318467;
 const PRET: &str = "uipickerrecruteursvuesprete";
-const DELAI: f64 = 0.5;
+pub(crate) const DELAI: f64 = 0.5;
 const PREFIXE: &str = "UIPickerRecruteurs";
 const CAPITAINES: &str = "SquadCaptainsBlock";
 const GUID_CAPITAINES: &str = "a0216e8d74ac92642ae8716ff6ebb02c";
@@ -461,22 +461,22 @@ fn remplacer(b: &[u8], de: &[u8], vers: &[u8]) -> Vec<u8> {
     out
 }
 
-struct Sources {
+pub(crate) struct Sources {
     tab: Value,
-    capitaines: Ouvert,
-    menu_cap: i64,
-    haut: Ouvert,
-    menu_haut: i64,
+    pub(crate) capitaines: Ouvert,
+    pub(crate) menu_cap: i64,
+    pub(crate) haut: Ouvert,
+    pub(crate) menu_haut: i64,
     remap: i64,
     usings: Vec<(String, Value)>,
-    tv: Modele,
-    visible: i64,
-    td: Modele,
-    delai: i64,
+    pub(crate) tv: Modele,
+    pub(crate) visible: i64,
+    pub(crate) td: Modele,
+    pub(crate) delai: i64,
 }
 
 impl Sources {
-    fn lire(l: &Lecture) -> Result<std::result::Result<Self, Vec<String>>> {
+    pub(crate) fn lire(l: &Lecture) -> Result<std::result::Result<Self, Vec<String>>> {
         let mut manque = Vec::new();
         let rech = l.ouvrir(RECHERCHE.0, true)?;
         let tab = rech.as_ref().and_then(|o| {
@@ -571,7 +571,7 @@ fn init(src: &Sources, guid: &str, var: &str) -> Result<Option<Value>> {
     Ok(Some(f))
 }
 
-fn vider_nommer(t: &mut Modele, r: i64, nom: &str) {
+pub(crate) fn vider_nommer(t: &mut Modele, r: i64, nom: &str) {
     vider(t, r);
     t.recaler_parent(r);
     nommer(t, r, nom);

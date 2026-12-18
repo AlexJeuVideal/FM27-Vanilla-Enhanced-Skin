@@ -55,6 +55,7 @@ pub fn propriete(css: &str) -> Option<(i64, i64)> {
         "border-radius" => (262147, 3),
         "opacity" => (458767, 2),
         "border-color" => (262146, 4),
+        "border-width" => (262148, 3),
         "flex-wrap" => (131086, 7),
         "font-size" => (65537, 3),
         "color" => (65536, 4),

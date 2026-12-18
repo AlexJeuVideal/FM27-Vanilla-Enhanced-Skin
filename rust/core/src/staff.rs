@@ -22,15 +22,15 @@ use crate::value::Value;
 use std::collections::HashMap;
 
 pub const OUTIL: &str = "ClubAllStaffTool";
-const NIVEAU: &str = "staffsubgroupcomparison.PropertyValue";
-const NIVEAUX: [(f64, [f64; 4]); 5] = [
+pub(crate) const NIVEAU: &str = "staffsubgroupcomparison.PropertyValue";
+pub(crate) const NIVEAUX: [(f64, [f64; 4]); 5] = [
     (100.0, [0.18, 0.62, 0.31, 1.0]),
     (80.0, [0.55, 0.78, 0.25, 1.0]),
     (60.0, [0.83, 0.71, 0.17, 1.0]),
     (40.0, [0.91, 0.45, 0.17, 1.0]),
     (20.0, [0.82, 0.22, 0.23, 1.0]),
 ];
-const PISTE: [f64; 4] = [1.0, 1.0, 1.0, 0.06];
+pub(crate) const PISTE: [f64; 4] = [1.0, 1.0, 1.0, 0.06];
 const BARRE_LARGEUR: f64 = 16.0;
 const ZONE_MIN: f64 = 24.0;
 const NOM_TAILLE: f64 = 10.0;
@@ -38,7 +38,7 @@ const DIMINUTIF_TAILLE: f64 = 12.0;
 const NOM_HAUTEUR: f64 = 26.0;
 const DESCRIPTION: &str = "staffsubgroupcomparison.Description";
 const TYPE_MAX: i64 = 24;
-const PLAGES: [(&str, &[i64]); 3] =
+pub(crate) const PLAGES: [(&str, &[i64]); 3] =
     [("Coaching", &[0, 2, 3, 4, 5, 6, 7, 8, 9]), ("Recruitment", &[13, 14, 18]), ("Medical", &[17, 20])];
 const FN_INT: &str = "d52cf0b2ba55c764b9ecda52092aa257";
 const DIMINUTIFS: [(&str, &[(&str, &str)]); 3] = [
@@ -55,9 +55,9 @@ const GRANDE_BASE: [(&str, i64); 3] = [("Small", 5), ("Standard", 5), ("Large", 
 pub const GRANDE: &str = "MatchTopPickReasonCell";
 const GRANDE_GUID: &str = "15cd5ec21866eb449a4f450fc9e63840";
 pub const POSTES: &str = "ClubAllStaffBlock";
-const SOUS_GROUPES: [(&str, i64); 3] = [("Coaching", 0), ("Recruitment", 1), ("Medical", 2)];
+pub(crate) const SOUS_GROUPES: [(&str, i64); 3] = [("Coaching", 0), ("Recruitment", 1), ("Medical", 2)];
 const TYPE_SOUS_GROUPE: i64 = 1400140615;
-const DESCRIPTION_POSTES: &str = "ClubCoachingStaffBlockDescription";
+pub(crate) const DESCRIPTION_POSTES: &str = "ClubCoachingStaffBlockDescription";
 const CONFIGS: &str = "<Configurations>k__BackingField";
 const GRANDE_LARGEUR_MIN: i64 = 12;
 const BOUTONS_MARGE_BLOC: f64 = 12.0;
@@ -112,11 +112,11 @@ const MODE_AFFICHAGE: &str = "settings.AdaptiveScalingLevelIndex";
 pub const CONTRATS: &str = "ClubStaffTeamContractBlock";
 const CONTRATS_DONNEES: [&str; 3] = ["staffsubgroup", "subgrouptype", "club"];
 const SANS_GROUPE: i64 = -1;
-const LISTE_TABLEAU: &str = "StaffContractsTable";
+pub(crate) const LISTE_TABLEAU: &str = "StaffContractsTable";
 const LISTE_INIT_SOURCE: &str = "PortalAdaptiveContentBlock";
 const LISTE_INIT_GUID: &str = "446475dd53423864183c52075b8f0e32";
 const LISTE_INIT_VUE_FM: &str = "3a280eff0041cbd42a02cf328d097b1a";
-const LISTE_VUE: &str = "PlayerReportScoutedSquadComparisonPlayersLongTableViewSettings";
+pub(crate) const LISTE_VUE: &str = "PlayerReportScoutedSquadComparisonPlayersLongTableViewSettings";
 const LISTE_VUE_GUID: &str = "13c5536ff0eb4b34ca92224fcfd3699a";
 const LISTE_VUE_ANCIENNE: &str = "SetPieceTakerListThrowTakersTable";
 const LISTE_VUE_SOURCE: &str = "NonPlayerStaffListTableContract";
@@ -144,7 +144,7 @@ const ONGLETS: [(&str, &str); 3] =
     [("CoachingTeamTab", "Coaching"), ("RecruitmentTeamTab", "Recruitment"), ("MedicalTeamTab", "Medical")];
 const TAILLES: [&str; 3] = ["Small", "Standard", "Large"];
 const TABLEAU: &str = "StaffContracts";
-const ENSEMBLE_VUE: &str = "OverviewTabGridElementSet";
+pub(crate) const ENSEMBLE_VUE: &str = "OverviewTabGridElementSet";
 const ENSEMBLE_ONGLETS: &str = "StaffTeamTabGridElementSet";
 pub const MODELES: [&str; 6] = [
     "ClubStaffCoachingTeamComparisonBlock",
@@ -194,7 +194,7 @@ impl Langue {
     fn version(&self) -> String {
         format!("41{}", self.suffixe)
     }
-    fn nom(&self, x: &str) -> String {
+    pub(crate) fn nom(&self, x: &str) -> String {
         format!("{PREFIXE}{x}-v{}", self.version())
     }
     fn nom_racine(&self) -> String {
@@ -251,12 +251,12 @@ fn mapv(paires: &[(&str, Value)]) -> Value {
     d
 }
 
-fn vide_fonction() -> Value {
+pub(crate) fn vide_fonction() -> Value {
     let args = || mapv(&[("m_variable", mapv(&[("m_argumentBytes", Value::List(vec![]))]))]);
     mapv(&[("m_target", mapv(&[("m_guid", Value::from(""))])), ("m_inputs", args()), ("m_outputs", args())])
 }
 
-fn variable(nom: &str, valeur: &str) -> Value {
+pub(crate) fn variable(nom: &str, valeur: &str) -> Value {
     mapv(&[("m_name", Value::from(nom)), ("m_scopeValue", mapv(&[("m_serializedData", Value::from(valeur))]))])
 }
 
@@ -383,7 +383,7 @@ pub(crate) fn text_direct(t: &mut Modele, modele: i64, parent: i64, chemin: &str
 }
 
 /// `ni.new_visible` : SIVisible vide copié du modèle de FM, avec la liaison voulue.
-fn new_visible(t: &mut Modele, vis: &(Modele, i64), parent: i64, index: Option<usize>, nom: &str, b: Value) -> Result<i64> {
+pub(crate) fn new_visible(t: &mut Modele, vis: &(Modele, i64), parent: i64, index: Option<usize>, nom: &str, b: Value) -> Result<i64> {
     crate::etat_esprit::nouveau_visible(t, vis, parent, index, nom, b)
 }
 
@@ -405,7 +405,7 @@ fn liaison(vis: &(Modele, i64)) -> Result<Value> {
 }
 
 /// Liaison : tous les chemins → `chemin`, opérateur, valeur entière (`staff.comparaison`).
-fn comparaison(vis: &(Modele, i64), valeur_: i32, op: i32, chemin: &str) -> Result<Value> {
+pub(crate) fn comparaison(vis: &(Modele, i64), valeur_: i32, op: i32, chemin: &str) -> Result<Value> {
     let mut b = liaison(vis)?;
     let f = b.get_mut("m_visualFunction").ok_or_else(|| Error("liaison sans fonction".into()))?;
     set_path(f, &["m_target", "m_guid"], Value::from(FN_INT));
@@ -485,35 +485,35 @@ fn add_using(t: &mut Modele, using: &Value) {
 
 // ----------------------------------------------------------------------------------- sources
 
-struct Src {
-    g: Ouvert,
+pub(crate) struct Src {
+    pub(crate) g: Ouvert,
     titre: i64,
-    ligne: i64,
+    pub(crate) ligne: i64,
     defile_ok: bool,
-    p: Modele,
-    bulle: i64,
-    vis: (Modele, i64),
+    pub(crate) p: Modele,
+    pub(crate) bulle: i64,
+    pub(crate) vis: (Modele, i64),
     svis: (Modele, i64),
-    pt: Ouvert,
-    postes: i64,
+    pub(crate) pt: Ouvert,
+    pub(crate) postes: i64,
     bt: Ouvert,
     boutons: i64,
     mt: Ouvert,
     menu_vars: i64,
     menu_ids: Vec<(i64, i64)>,
-    ct: Ouvert,
-    variables: i64,
+    pub(crate) ct: Ouvert,
+    pub(crate) variables: i64,
     remapper: i64,
     si_prepa: i64,
     cone: Option<i64>,
-    et: Modele,
-    bouton: i64,
+    pub(crate) et: Modele,
+    pub(crate) bouton: i64,
     tt_: Ouvert,
     tableau: i64,
     init_vue: Value,
 }
 
-fn sources(l: &Lecture) -> Result<std::result::Result<Src, Vec<String>>> {
+pub(crate) fn sources(l: &Lecture) -> Result<std::result::Result<Src, Vec<String>>> {
     let mut manque = Vec::new();
     let src = |nom: &str| -> Result<Option<Modele>> { Ok(l.ouvrir(nom, false)?.map(|o| o.t)) };
     let g = l.ouvrir(GABARIT, false)?;
@@ -654,7 +654,7 @@ fn boite(t: &mut Modele, src: &Src, parent: i64, index: Option<usize>) -> Result
     Ok(b)
 }
 
-fn fond(t: &mut Modele, f: &mut Feuille, src: &Src, parent: i64, c: [f64; 4]) -> Result<i64> {
+pub(crate) fn fond(t: &mut Modele, f: &mut Feuille, src: &Src, parent: i64, c: [f64; 4]) -> Result<i64> {
     let d = boite(t, src, parent, None)?;
     regle_aucune(t, d);
     sd_set(t, d, "pickingMode", Value::Int(1));
@@ -814,7 +814,7 @@ fn barre(t: &mut Modele, f: &mut Feuille, ligne: i64, src: &Src, diminutifs: &[(
     Ok(None)
 }
 
-fn construire(o: &mut Ouvert, src: &Src, lg: &Langue) -> Result<Vec<String>> {
+pub(crate) fn construire(o: &mut Ouvert, src: &Src, lg: &Langue) -> Result<Vec<String>> {
     let t = &mut o.t;
     let f = &mut o.f;
     let expect = premier(t, None, |t, r| typ(t, r) == "BindingExpect");
@@ -1068,7 +1068,7 @@ fn titre_court(t: &mut Modele, f: &mut Feuille, r: i64, lg: &Langue) -> Result<(
     Ok(())
 }
 
-fn arranger_postes(t: &mut Modele, f: &mut Feuille, src: &Src, p: i64, marge: (f64, f64), affectations: bool, lg: &Langue) -> Result<Option<String>> {
+pub(crate) fn arranger_postes(t: &mut Modele, f: &mut Feuille, src: &Src, p: i64, marge: (f64, f64), affectations: bool, lg: &Langue) -> Result<Option<String>> {
     let titres: Vec<i64> = t.parcours(Some(p)).into_iter().filter(|r| TITRES_GROUPES.contains(&t.nom(*r).as_str())).collect();
     for r in titres {
         f.styler(t, r, &[("min-height", px(TITRE_HAUTEUR_MIN)), ("align-items", mot("center"))])?;
@@ -1090,7 +1090,7 @@ fn construire_postes(o: &mut Ouvert, src: &Src, lg: &Langue) -> Result<Vec<Strin
     Ok(vec!["réaction des dirigeants : non, boutons en haut à droite + « Affectations des entraîneurs » (préparateurs)".into()])
 }
 
-fn contexte(t: &mut Modele, f: &mut Feuille, src: &Src, parent: i64, g: &str, val: i64) -> Result<i64> {
+pub(crate) fn contexte(t: &mut Modele, f: &mut Feuille, src: &Src, parent: i64, g: &str, val: i64) -> Result<i64> {
     let ct = &src.ct.t;
     let v = cloner(t, ct, src.variables, parent, None)?;
     vider_enfants(t, v);
@@ -1143,7 +1143,7 @@ fn si_entier(t: &mut Modele, src: &Src, parent: i64, chemin: &str, op: i32, val:
     Ok(v)
 }
 
-fn mini_liste(t: &mut Modele, f: &mut Feuille, src: &Src, parent: i64, g: &str) -> Result<()> {
+pub(crate) fn mini_liste(t: &mut Modele, f: &mut Feuille, src: &Src, parent: i64, g: &str) -> Result<()> {
     let col = boite(t, src, parent, None)?;
     regle_aucune(t, col);
     f.styler(
@@ -1184,7 +1184,7 @@ fn racine_graphique(c: &Ouvert, lg: &Langue) -> Option<i64> {
     premier(&c.t, None, |t, r| t.nom(r) == lg.nom_racine())
 }
 
-fn construire_grande(o: &mut Ouvert, src: &Src, comparaisons: &HashMap<&str, &Ouvert>, lg: &Langue) -> Result<Vec<String>> {
+pub(crate) fn construire_grande(o: &mut Ouvert, src: &Src, comparaisons: &HashMap<&str, &Ouvert>, lg: &Langue) -> Result<Vec<String>> {
     let (t, f) = (&mut o.t, &mut o.f);
     let Some(expect) = premier(t, None, |t, r| typ(t, r) == "BindingExpect") else { return Ok(vec!["BindingExpect introuvable".into()]) };
     vider_enfants(t, expect);
@@ -1843,7 +1843,7 @@ fn noms_tuiles() -> Vec<String> {
 }
 
 /// {nom: path_id} des compositions / ensembles utiles (le dernier objet d'un nom gagne, comme le Python).
-fn objets_tuiles(a: &Atelier) -> HashMap<String, i64> {
+pub(crate) fn objets_tuiles(a: &Atelier) -> HashMap<String, i64> {
     let voulus = noms_tuiles();
     a.noms().into_iter().filter(|(_, n)| voulus.contains(n)).map(|(p, n)| (n, p)).collect()
 }
@@ -1947,7 +1947,7 @@ fn vue_voulue(tt: &mut Value, base: i64) -> Option<&'static str> {
 }
 
 /// {nom: valeur voulue} depuis les originaux (`tuiles_voulues`), ou message.
-fn tuiles_voulues(orig: &Atelier) -> Result<std::result::Result<Vec<(String, Value)>, String>> {
+pub(crate) fn tuiles_voulues(orig: &Atelier) -> Result<std::result::Result<Vec<(String, Value)>, String>> {
     let objs = objets_tuiles(orig);
     let lire = |n: &str| -> Result<Option<Value>> { objs.get(n).map(|p| orig.lire(*p)).transpose() };
     let mut out = Vec::new();

@@ -15,7 +15,7 @@ use crate::value::Value;
 pub type Ecrit = (usize, i64, Value);
 
 pub const MARQUEUR: &str = "hierarchie_pyramide";
-type Rgba = [f64; 4];
+pub(crate) type Rgba = [f64; 4];
 const ETAGES: [(&str, f64, Rgba); 4] = [
     ("Team.HierarchyTeamLeaders", 40.0, [0.80, 0.64, 0.16, 0.85]),
     ("Team.HierarchyHighlyInfluential", 60.0, [0.62, 0.64, 0.68, 0.85]),
@@ -38,24 +38,24 @@ const NOM: &str = "InitialSurname";
 const COULEUR_POUR: Rgba = [0.16, 0.62, 0.30, 0.60];
 const COULEUR_CONTRE: Rgba = [0.78, 0.18, 0.18, 0.60];
 const COULEUR_CHOISI: Rgba = [0.85, 0.87, 0.92, 0.22];
-const SEUIL_POUR: i32 = 10;
-const SEUIL_CONTRE: i32 = -50;
+pub(crate) const SEUIL_POUR: i32 = 10;
+pub(crate) const SEUIL_CONTRE: i32 = -50;
 const VERSION: i64 = 11;
-const SELECTION: &str = "selected-person";
+pub(crate) const SELECTION: &str = "selected-person";
 pub(crate) const CONTEXTE: &str = "reportcontextteam";
 pub(crate) const TYPE_EQUIPE: i64 = 1145176088;
-const RELATION: &str = "binding.RelationshipWithHuman.RelationshipValue";
-const GROUPE: &str = "SocialGroupCategory";
-const GROUPES: [i32; 3] = [0, 1, 2];
-const OP_INF_EGAL: i32 = 1;
-const OP_SUP: i32 = 4;
-const OP_EGAL: i32 = 2;
+pub(crate) const RELATION: &str = "binding.RelationshipWithHuman.RelationshipValue";
+pub(crate) const GROUPE: &str = "SocialGroupCategory";
+pub(crate) const GROUPES: [i32; 3] = [0, 1, 2];
+pub(crate) const OP_INF_EGAL: i32 = 1;
+pub(crate) const OP_SUP: i32 = 4;
+pub(crate) const OP_EGAL: i32 = 2;
 const CLIC_PERSONNE_SOURCE: &str = "PersonPortraitNameCellWithSecondaryText";
-const MODE_AFFICHAGE: &str = "settings.AdaptiveScalingLevelIndex";
+pub(crate) const MODE_AFFICHAGE: &str = "settings.AdaptiveScalingLevelIndex";
 const FN_TEXTE_EGAL: &str = "240779c127ba1174a812adf0be56e006";
 const VISIBLE_TEXTE_SOURCE: &str = "NonPlayerAttributesBlock";
-const MODELE: &str = "SquadHierarchyTableBlock";
-const CARTE: &str = "PlayerHierarchyCell";
+pub(crate) const MODELE: &str = "SquadHierarchyTableBlock";
+pub(crate) const CARTE: &str = "PlayerHierarchyCell";
 const GUID_CARTE: &str = "1a2ffd95bb45287429f32f46df9b6982";
 const BOUTON_SOURCE: &str = "PlayerPortraitNameHierarchyCell";
 const BOUTON: &str = "CellButton";
@@ -64,8 +64,8 @@ const NOM_INFO_SOURCE: &str = "PlayerNameCell14px";
 const BRASSARD_SOURCE: &str = "PlayerRoleIconNameDescriptionCell";
 const BRASSARD_SEUL: &str = "PlayerCaptaincyIcon";
 pub(crate) const LISTE_SOURCE: (&str, &str) = ("TeamMeetingBlock", "Players");
-const PREFIXE: &str = "UIPickerPyramide";
-const TYPE_PERSONNE: i64 = 1145176065;
+pub(crate) const PREFIXE: &str = "UIPickerPyramide";
+pub(crate) const TYPE_PERSONNE: i64 = 1145176065;
 const CLASSES_CADRE: [&str; 2] = ["border-color-layout-modules-block-border-colour", "siblock-border"];
 
 fn nom_racine() -> String {
@@ -124,7 +124,7 @@ pub(crate) fn index_de(t: &Modele, parent: i64, r: i64) -> usize {
 }
 
 /// `hp.SANS_CADRE` (+ ce qui suit), sans doublon
-fn sans_cadre() -> Vec<(&'static str, Value)> {
+pub(crate) fn sans_cadre() -> Vec<(&'static str, Value)> {
     vec![
         ("border-top-width", Value::Int(0)),
         ("border-bottom-width", Value::Int(0)),
@@ -137,7 +137,7 @@ fn sans_cadre() -> Vec<(&'static str, Value)> {
     ]
 }
 
-fn plein() -> Vec<(&'static str, Value)> {
+pub(crate) fn plein() -> Vec<(&'static str, Value)> {
     vec![
         ("position", Value::from("absolute")),
         ("left", Value::Int(0)),
@@ -158,11 +158,11 @@ pub(crate) fn contexte_equipe() -> Value {
 
 /// Morceaux de FM recopiés dans la carte (`hp.Sources`).
 pub(crate) struct Sources {
-    s: Modele,
+    pub(crate) s: Modele,
     m: Modele,
     n: Modele,
     b: Modele,
-    btn: i64,
+    pub(crate) btn: i64,
     vide: i64,
     txt_nom: i64,
     txt_perso: i64,
@@ -172,6 +172,8 @@ pub(crate) struct Sources {
     vice: i64,
     vis: (Modele, i64),
     svis: (Modele, i64),
+    /// comparaison de deux entiers de FM (écrans modernes : « carte choisie »)
+    pub(crate) identique: Option<(Modele, i64)>,
 }
 
 impl Sources {
@@ -201,7 +203,7 @@ impl Sources {
         else {
             return Ok(None);
         };
-        Ok(Some(Sources { s, m, n, b, btn, vide, txt_nom, txt_perso, info, ligne, capitaine, vice, vis, svis }))
+        Ok(Some(Sources { s, m, n, b, btn, vide, txt_nom, txt_perso, info, ligne, capitaine, vice, vis, svis, identique: None }))
     }
 }
 
@@ -213,11 +215,30 @@ pub(crate) struct Options<'a> {
     pub selection: bool,
     pub entraineur: bool,
     pub apres: Option<&'a dyn Fn(&mut Ouvert, i64, f64) -> Result<()>>,
+    /// écrans modernes : la carte réhabillée
+    pub remplir: Option<Remplir>,
+}
+
+/// (modèle, parent, morceaux de FM, nom, tailles, options) -> carte
+pub(crate) type Remplir = fn(&mut Ouvert, i64, &Sources, &str, (f64, f64, f64, f64), &Options) -> Result<i64>;
+
+/// Habillage de la pyramide : classique (ce fichier) ou moderne (`ecrans::hierarchie`).
+pub(crate) struct Habit {
+    pub racine: String,
+    pub carte: String,
+    pub remplir: Option<Remplir>,
+    pub bandeau: fn(&mut Ouvert, i64, i64, i64, f64, Rgba) -> Result<()>,
+}
+
+impl Habit {
+    fn classique() -> Habit {
+        Habit { racine: nom_racine(), carte: nom_carte(), remplir: None, bandeau }
+    }
 }
 
 impl Default for Options<'_> {
     fn default() -> Self {
-        Options { perso: true, info: true, brassard: true, selection: false, entraineur: false, apres: None }
+        Options { perso: true, info: true, brassard: true, selection: false, entraineur: false, apres: None, remplir: None }
     }
 }
 
@@ -244,7 +265,7 @@ fn texte(o: &mut Ouvert, src: &Sources, modele: i64, parent: i64, chemin: &str, 
 }
 
 /// SIVisible « entier OP valeur » (BindIntToVisible de FM)
-fn visible_entier(o: &mut Ouvert, src: &Sources, parent: i64, chemin: &str, op: i32, val: i32, nom_v: &str) -> Result<i64> {
+pub(crate) fn visible_entier(o: &mut Ouvert, src: &Sources, parent: i64, chemin: &str, op: i32, val: i32, nom_v: &str) -> Result<i64> {
     let modele = src.vis.0.sd(src.vis.1).and_then(|d| d.get("Binding")).cloned().unwrap_or(Value::None);
     let b = make_comparison_binding(&modele, op, &[chemin], Some(val))?;
     let v = crate::etat_esprit::nouveau_visible(&mut o.t, &src.vis, parent, None, nom_v, b)?;
@@ -254,7 +275,7 @@ fn visible_entier(o: &mut Ouvert, src: &Sources, parent: i64, chemin: &str, op: 
 }
 
 /// SIVisible sur une donnée directe, inversé ou non
-fn visible_direct(o: &mut Ouvert, src: &Sources, parent: i64, chemin: &str, inverse: bool, nom_v: &str) -> Result<i64> {
+pub(crate) fn visible_direct(o: &mut Ouvert, src: &Sources, parent: i64, chemin: &str, inverse: bool, nom_v: &str) -> Result<i64> {
     let mut b = src.vis.0.sd(src.vis.1).and_then(|d| d.get("Binding")).cloned().unwrap_or(Value::None);
     b.set("m_kind", Value::Int(1));
     if let Some(p) = b.get_mut("m_direct").and_then(|d| d.get_mut("Path")) {
@@ -303,7 +324,7 @@ fn texte_visible(o: &mut Ouvert, src: &Sources, parent: i64, val: &str, egal: bo
 }
 
 /// VisualElement vide (copié du cadre de la cellule FM)
-fn vide(o: &mut Ouvert, src: &Sources, parent: i64, nom: &str) -> Result<i64> {
+pub(crate) fn vide(o: &mut Ouvert, src: &Sources, parent: i64, nom: &str) -> Result<i64> {
     let v = o.t.cloner_externe(&src.s, src.vide, parent, None)?;
     vider(&mut o.t, v);
     o.t.retirer_styles(v);
@@ -314,13 +335,13 @@ fn vide(o: &mut Ouvert, src: &Sources, parent: i64, nom: &str) -> Result<i64> {
     Ok(v)
 }
 
-fn sans_clic(t: &mut Modele, r: i64) {
+pub(crate) fn sans_clic(t: &mut Modele, r: i64) {
     sd_set(t, r, "pickingMode", Value::Int(1));
     sd_set(t, r, "pickingMode_UxmlAttributeFlags", Value::Int(1));
 }
 
 /// bouton vide (celui de la cellule FM) avec les événements voulus, en colonne
-fn bouton(o: &mut Ouvert, src: &Sources, parent: i64, nom: &str, events: Value, pleine_largeur: bool) -> Result<i64> {
+pub(crate) fn bouton(o: &mut Ouvert, src: &Sources, parent: i64, nom: &str, events: Value, pleine_largeur: bool) -> Result<i64> {
     let b = o.t.cloner_externe(&src.s, src.btn, parent, None)?;
     vider(&mut o.t, b);
     o.t.retirer_styles(b);
@@ -382,17 +403,17 @@ pub(crate) fn cartes_par_mode(o: &mut Ouvert, parent: i64, src: &Sources, nom: &
         let v = visible_entier(o, src, parent, MODE_AFFICHAGE, OP_EGAL, k, &format!("{nom}-mode{k}"))?;
         let nom_k = if k == MODES[0].0 { nom.to_string() } else { format!("{nom}-{k}") };
         if k != TEXTE_PLUS_GRAND.0 {
-            remplir_carte(o, v, src, &nom_k, tailles, kw)?;
+            poser_carte(o, v, src, &nom_k, tailles, kw)?;
             continue;
         }
         let mut petit = v;
         for (j, _) in TEXTE_PLUS_GRAND.1 {
             petit = texte_visible(o, src, petit, j, false, &format!("{nom}-mode{k}-pas{j}"))?;
         }
-        remplir_carte(o, petit, src, &nom_k, tailles, kw)?;
+        poser_carte(o, petit, src, &nom_k, tailles, kw)?;
         for (j, tj) in TEXTE_PLUS_GRAND.1 {
             let vj = texte_visible(o, src, v, j, true, &format!("{nom}-mode{k}-texte{j}"))?;
-            remplir_carte(o, vj, src, &format!("{nom_k}-{j}"), tj, kw)?;
+            poser_carte(o, vj, src, &format!("{nom_k}-{j}"), tj, kw)?;
         }
     }
     Ok(())
@@ -402,8 +423,14 @@ fn marges(v: f64) -> Vec<(&'static str, Value)> {
     ["margin-left", "margin-right", "margin-top", "margin-bottom"].into_iter().map(|c| (c, Value::Float(v))).collect()
 }
 
+fn poser_carte(
+    o: &mut Ouvert, parent: i64, src: &Sources, nom: &str, tailles: (f64, f64, f64, f64), kw: &Options,
+) -> Result<i64> {
+    kw.remplir.unwrap_or(remplir_carte)(o, parent, src, nom, tailles, kw)
+}
+
 /// carte sous `parent`, pour la personne « binding »
-fn remplir_carte(o: &mut Ouvert, parent: i64, src: &Sources, nom: &str, tailles: (f64, f64, f64, f64), kw: &Options) -> Result<i64> {
+pub(crate) fn remplir_carte(o: &mut Ouvert, parent: i64, src: &Sources, nom: &str, tailles: (f64, f64, f64, f64), kw: &Options) -> Result<i64> {
     let (largeur, photo, taille, ecart) = tailles;
     let fiche = src.s.sd(src.btn).and_then(|d| d.get("Events")).cloned().unwrap_or(Value::None);
     let choisir = if kw.selection {
@@ -533,11 +560,11 @@ pub(crate) fn preparer_carte(t: &mut Modele, ajouts: &[(&str, i64)]) -> Option<i
     Some(expect)
 }
 
-fn construire_carte(o: &mut Ouvert, src: &Sources) -> Result<Vec<String>> {
+pub(crate) fn construire_carte(o: &mut Ouvert, src: &Sources, h: &Habit) -> Result<Vec<String>> {
     let Some(expect) = preparer_carte(&mut o.t, &[(SELECTION, TYPE_PERSONNE), (CONTEXTE, TYPE_EQUIPE)]) else {
         return Ok(vec!["modèle de carte introuvable".into()]);
     };
-    cartes_par_mode(o, expect, src, &nom_carte(), &Options { selection: true, ..Default::default() })?;
+    cartes_par_mode(o, expect, src, &h.carte, &Options { selection: true, remplir: h.remplir, ..Default::default() })?;
     let tailles: Vec<String> = MODES.iter().map(|(_, m)| format!("{}/{} px", m.0, m.1)).collect();
     Ok(vec![format!(
         "carte joueur : photo + i + nom ({NOM}) + personnalité + brassard, clic sur le nom = profil, ailleurs = \
@@ -547,7 +574,7 @@ fn construire_carte(o: &mut Ouvert, src: &Sources) -> Result<Vec<String>> {
     )])
 }
 
-fn bandeau(o: &mut Ouvert, tier: i64, frame: i64, header: i64, largeur: f64, couleur: Rgba) -> Result<()> {
+pub(crate) fn bandeau(o: &mut Ouvert, tier: i64, frame: i64, header: i64, largeur: f64, couleur: Rgba) -> Result<()> {
     let cl = o.t.classes(tier).into_iter().filter(|c| !CLASSES_CADRE.contains(&c.as_str())).collect();
     o.t.set_classes(tier, cl);
     let mut css = sans_cadre();
@@ -600,7 +627,7 @@ fn existe(t: &Modele, r: i64) -> bool {
     t.elem(r).is_some()
 }
 
-fn construire_bloc(o: &mut Ouvert, l: &Lecture, src: &Sources) -> Result<Vec<String>> {
+pub(crate) fn construire_bloc(o: &mut Ouvert, l: &Lecture, src: &Sources, h: &Habit) -> Result<Vec<String>> {
     let liste = liste_modele(l)?;
     let s = &src.s;
     let rm_modele = premier(s, None, |r| typ(s, r) == "BindingRemapper");
@@ -619,7 +646,7 @@ fn construire_bloc(o: &mut Ouvert, l: &Lecture, src: &Sources) -> Result<Vec<Str
         };
         let (Some(frame), Some(tier)) = (o.t.parent_de(tbl), o.t.parent_de(tbl).and_then(|f| o.t.parent_de(f))) else { continue };
         let header = o.t.enfants(frame)[0];
-        bandeau(o, tier, frame, header, *largeur, *couleur)?;
+        (h.bandeau)(o, tier, frame, header, *largeur, *couleur)?;
         let idx = index_de(&o.t, frame, tbl);
         let rc = o.t.cloner_externe(s, rm_modele, frame, Some(idx))?;
         vider(&mut o.t, rc);
@@ -633,7 +660,7 @@ fn construire_bloc(o: &mut Ouvert, l: &Lecture, src: &Sources) -> Result<Vec<Str
         let vfb = o.t.sd(w).and_then(|d| d.get("VisualFuncBinding")).cloned().unwrap_or(Value::None);
         let vfb = path_arg(&vfb, chemin)?;
         if let Some(sd) = o.t.sd_mut(w) {
-            sd.set("name", Value::from(if k == 0 { nom_racine() } else { format!("{PREFIXE}-{k}") }));
+            sd.set("name", Value::from(if k == 0 { h.racine.clone() } else { format!("{PREFIXE}-{k}") }));
             sd.set("ItemTemplate", item_template(GUID_CARTE));
             sd.set("VisualFuncBinding", vfb);
             sd.set("ItemParamName", Value::from("binding"));
@@ -668,8 +695,8 @@ fn construire_bloc(o: &mut Ouvert, l: &Lecture, src: &Sources) -> Result<Vec<Str
     let switch = o.t.parent_de(mgr).unwrap_or(mgr);
     let frame = o.t.parent_de(switch).unwrap_or(switch);
     let tier = o.t.parent_de(frame).unwrap_or(frame);
-    let h = o.t.enfants(frame)[0];
-    bandeau(o, tier, frame, h, ENTRAINEUR.0, ENTRAINEUR.1)?;
+    let header = o.t.enfants(frame)[0];
+    (h.bandeau)(o, tier, frame, header, ENTRAINEUR.0, ENTRAINEUR.1)?;
     o.f.styler(&mut o.t, switch, &[("align-self", Value::from("center")), ("flex-grow", Value::Int(0))])?;
     let idx = index_de(&o.t, switch, mgr);
     let rm = o.t.cloner_externe(s, rm_modele, switch, Some(idx))?;
@@ -690,7 +717,7 @@ fn construire_bloc(o: &mut Ouvert, l: &Lecture, src: &Sources) -> Result<Vec<Str
         .collect();
     maps.push(contexte_equipe());
     sd_set(&mut o.t, rm, "Mappings", Value::List(maps));
-    let kw = Options { perso: false, info: false, brassard: false, selection: true, entraineur: true, apres: None };
+    let kw = Options { perso: false, info: false, brassard: false, selection: true, entraineur: true, apres: None, remplir: h.remplir };
     cartes_par_mode(o, rm, src, &format!("{PREFIXE}-CarteEntraineur"), &kw)?;
     let p = l.ouvrir(CLIC_PERSONNE_SOURCE, false)?.map(|x| x.t);
     let bouton_ = p.as_ref().and_then(|p| {
@@ -775,8 +802,8 @@ pub(crate) fn appliquer_paire(
 
 pub fn appliquer(l: &Lecture) -> Result<(bool, Vec<String>, Vec<Ecrit>)> {
     appliquer_paire(l, (MODELE, CARTE), (&nom_racine(), &nom_carte()), &marques_pyr, "hiérarchie", &|tb, tc, src, l| {
-        let mut m = construire_carte(tc, src)?;
-        m.extend(construire_bloc(tb, l, src)?);
+        let mut m = construire_carte(tc, src, &Habit::classique())?;
+        m.extend(construire_bloc(tb, l, src, &Habit::classique())?);
         Ok(m)
     })
 }

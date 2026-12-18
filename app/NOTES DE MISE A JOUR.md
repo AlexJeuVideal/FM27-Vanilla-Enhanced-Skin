@@ -6,6 +6,24 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 
 ## Français
 
+### v2.36 (18 décembre 2026)
+
+**Nouveaux écrans modernes**
+Six écrans du jeu refaits à neuf, dans un même style : des cartes aux couleurs de ton thème. Ils sont adaptés aux trois tailles d'affichage (Grand, Moyen, Petit) et posés de base quand tu installes le skin.
+- **Page du club** : le stade au centre, le club, les installations et les maillots autour, la saison en une rangée, puis l'effectif, les trophées, les légendes et les transferts.
+- **Dynamique > Vue d'ensemble** : une page entière à la place des petites tuiles.
+- **Dynamique > Hiérarchie** : la pyramide en cartes ; un clic sur un joueur montre ses infos à droite et qui te soutient ou s'oppose à toi, un autre clic revient à l'équipe.
+- **Dynamique > Cercles d'amis** : même style ; un clic sur un joueur met son cercle en couleur.
+- **Staff > Vue d'ensemble** : un onglet pour chaque domaine (préparateurs, recrutement, médical), avec ton niveau comparé à la ligue. Chaque onglet garde la vue que tu lui as choisie.
+- **Effectif > Prêts** : les joueurs prêtés en cartes ; un clic sur une carte affiche sa fiche de prêt à droite.
+
+**Tu préférais les écrans d'avant ?**
+- **Retour en arrière directement dans l'app, quand tu veux** : sous la fonction de chaque écran (Hiérarchie, Cercles d'amis, Vue d'ensemble de la Dynamique, page du club, Staff), choisis « Style de l'écran : Classique » pour retrouver celui de la v2.35, ou « Moderne » pour revenir au nouveau. Chaque écran se règle séparément, FM fermé. Pour les Prêts, il suffit de désactiver la fonction : tu retrouves l'écran de FM.
+
+**Corrections**
+- **Fiche joueur de Kinito** : elle ne s'activait plus quand le choix Attributs / Pizza / Stats /90 était déjà posé (erreur « élément de FM du bloc introuvable »). C'est réparé.
+- **Mode Moneyball** : en le désactivant, il laissait des styles inutiles dans les fichiers du jeu (sans effet à l'écran). Ils sont maintenant enlevés, aussi chez ceux qui l'avaient déjà désactivé : il suffit de réinstaller le skin.
+
 ### v2.35 (17 décembre 2026)
 
 **Match en direct**
@@ -1464,6 +1482,24 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 ---
 
 ## English
+
+### v2.36 (18 December 2026)
+
+**New modern screens**
+Six screens of the game redone from scratch in one style: cards in your theme's colours. They fit the three display sizes (Large, Medium, Small) and are applied by default when you install the skin.
+- **Club page**: the stadium in the middle, the club, facilities and kits around it, the season in one row, then the squad, trophies, legends and transfers.
+- **Dynamics > Overview**: a full page instead of the small tiles.
+- **Dynamics > Hierarchy**: the pyramid as cards; click a player to see their info on the right and who supports or opposes you, click again to go back to the team.
+- **Dynamics > Social Groups**: same style; click a player to highlight their group.
+- **Staff > Overview**: one tab per area (coaching, recruitment, medical), with your level compared to the league. Each tab keeps the view you chose for it.
+- **Squad > Loans**: loaned players as cards; click a card to show their loan details on the right.
+
+**Did you prefer the previous screens?**
+- **Go back directly in the app, whenever you like**: under each screen's feature (Hierarchy, Social Groups, Dynamics Overview, club page, Staff), choose "Screen style: Classic" to get the v2.35 one back, or "Modern" to return to the new one. Each screen is set separately, with FM closed. For Loans, just turn the feature off: you get FM's own screen back.
+
+**Fixes**
+- **Kinito's player profile**: it could no longer be turned on when the Attributes / Pizza / Stats /90 choice was already installed (error « élément de FM du bloc introuvable »). Fixed.
+- **Moneyball mode**: when turned off, it left useless styles in the game files (nothing visible on screen). They are now removed, also for those who had already turned it off: just reinstall the skin.
 
 ### v2.35 (17 December 2026)
 

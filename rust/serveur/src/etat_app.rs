@@ -151,6 +151,15 @@ impl Serveur {
         })
     }
 
+    /// Écran moderne choisi mais jamais posé (app mise à jour, skin pas encore réinstallé).
+    fn ecran_a_poser(&self, parent: &str) -> bool {
+        fm27_core::ecrans::ECRANS.iter().any(|e| {
+            e.parent == Some(parent)
+                && !self.actif(e.nom)
+                && fm27_core::options::get_effectif(&self.skin, e.nom).as_deref() != Some(fm27_core::ecrans::CLASSIQUE)
+        })
+    }
+
     fn lire_json(&self, nom: &str) -> Option<Value> {
         std::fs::read_to_string(self.backups().join(nom)).ok().and_then(|t| serde_json::from_str(&t).ok())
     }
@@ -164,6 +173,7 @@ impl Serveur {
         let guru = self.guru();
         let fonctions: Vec<Value> = catalogue::ORDRE_FONCTIONS
             .iter()
+            .filter(|n| crate::installation::parent_ecran(n).is_none())
             .filter_map(|n| fonction(n))
             .map(|f| {
                 let actif = fm27_core::etat::active(&backups, f);
@@ -187,7 +197,7 @@ impl Serveur {
                     "bloqueGuru": bloque.map(|b| json!(b)),
                     "avecGuru": catalogue::AVEC_GURU.contains(&f.nom) && guru,
                     "reinstaller": installe && actif && bloque.is_none()
-                        && fm27_core::versions::a_reinstaller_avec(&posees, skin, f.nom),
+                        && (fm27_core::versions::a_reinstaller_avec(&posees, skin, f.nom) || self.ecran_a_poser(f.nom)),
                 })
             })
             .collect();
@@ -207,7 +217,8 @@ impl Serveur {
                     "valeurs": o.valeurs.iter().map(|v| json!([v.id, [v.fr, v.en]])).collect::<Vec<_>>(),
                     "actuelle": fm27_core::options::choisie(skin, o.nom),
                     "defaut": fm27_core::options::defaut(o.nom),
-                    "script": o.script,
+                    // écran moderne : pas de tuile à lui, l'app le range avec la fonction classique
+                    "script": crate::installation::parent_ecran(o.script).unwrap_or(o.script),
                     "kinito": o.kinito,
                     "fmguru": o.fmguru,
                     "bloque": o.bloque,

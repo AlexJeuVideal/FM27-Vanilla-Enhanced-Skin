@@ -245,6 +245,12 @@ impl From<f64> for Value {
         Value::Float(v)
     }
 }
+impl From<[f64; 4]> for Value {
+    fn from(v: [f64; 4]) -> Self {
+        Value::List(v.iter().map(|x| Value::Float(*x)).collect())
+    }
+}
+
 impl From<&str> for Value {
     fn from(v: &str) -> Self {
         Value::Str(v.to_string())

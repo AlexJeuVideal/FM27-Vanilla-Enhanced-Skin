@@ -200,6 +200,11 @@ impl Serveur {
                         let noms: Vec<&str> = ["theme_fond", "couleurs_interface"].into_iter().filter(|n| srv.actif(n)).collect();
                         srv.noter_versions(&noms);
                     }
+                    if matches!(typ_s.as_str(), "fond" | "fond_retirer" | "theme") {
+                        for n in suivants("theme_fond") {
+                            srv.si_actif(n, s);
+                        }
+                    }
                     0
                 }))
             }
@@ -470,8 +475,12 @@ impl Serveur {
             return self.installer_skin(s);
         }
         for (i, script) in std::iter::once(o.script).chain(o.aussi.iter().copied()).enumerate() {
-            if self.actif(script) {
+            if self.actif(crate::installation::parent_ecran(script).unwrap_or(script)) {
                 self.lancer_fonction(script, "appliquer", s);
+                // l'écran moderne reprend des morceaux de la fonction classique : refait avec elle
+                for e in suivants(script).iter().filter(|n| fm27_core::ecrans::ecran(n).is_some()) {
+                    self.si_actif(e, s);
+                }
             } else if i == 0 {
                 s.ligne(self.tr(
                     "(fonction pas activée : l'option servira quand elle le sera)",

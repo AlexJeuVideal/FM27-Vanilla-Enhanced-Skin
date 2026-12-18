@@ -731,6 +731,8 @@ def etat():
     skin = installe()
     fonctions = []
     for nom in cat.FONCTIONS:
+        if nom in cat.ECRANS_MODERNES:   # écran moderne : réglage sous la tuile de la fonction classique
+            continue
         f = cat.FONCTIONS[nom]
         actif = lancer.actif(nom)
         fonctions.append({"nom": nom, "cat": f["cat"], "fr": f["fr"], "en": f["en"], "actif": actif,
@@ -746,7 +748,7 @@ def etat():
                           and versions_posees.a_reinstaller(nom, posees)})
     # actuelle = choix du joueur (sous la fiche du skin de base, ses réglages restent affichés ; l'app calcule l'effet)
     opts = [{"nom": o, "titre": d["titre"], "aide": d.get("aide"), "valeurs": d["valeurs"], "actuelle": options._choisie(o),
-             "defaut": options.defaut(o), "script": d["script"], "kinito": bool(d.get("kinito")),
+             "defaut": options.defaut(o), "script": cat.ECRANS_MODERNES.get(d["script"], d["script"]), "kinito": bool(d.get("kinito")),
              "fmguru": bool(d.get("fmguru")), "bloque": d.get("bloque"),
              # sans effet tant qu'une autre option a telle valeur (grande tuile de l'en-tête) : note grise dans l'app
              "sansEffet": bool(d.get("sans_effet")) and options.get(d["sans_effet"][0]) == d["sans_effet"][1],

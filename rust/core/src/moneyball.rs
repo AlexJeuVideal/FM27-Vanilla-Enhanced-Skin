@@ -3241,6 +3241,82 @@ pub fn retirer_tout(ateliers: &mut [Atelier], originaux: &[Option<Atelier>]) -> 
     passer(
         ateliers,
         originaux,
-        &[bandeau_retirer, comparaison_retirer, partout_retirer, role_retirer, bulle_retirer, fiche_retirer],
+        &[bandeau_retirer, comparaison_retirer, partout_retirer, role_retirer, bulle_retirer, fiche_retirer, elaguer_tous],
     )
+}
+
+// ---------------------------------------------------------------- règles restées dans les feuilles
+/// Règles ajoutées à la feuille de FM, sans sélecteur et portées par aucun élément : vidées, celles de la fin enlevées
+/// (jamais de renumérotation : les autres règles gardent leur numéro). `depart` = nombre de règles de FM.
+fn elaguer(f: &mut Feuille, t: &Modele, depart: usize) -> usize {
+    let servies: HashSet<i64> =
+        t.toutes_refs().filter_map(|x| x.get("data").and_then(|d| d.get("m_RuleIndex")).and_then(Value::as_i64)).collect();
+    let Some(regles) = f.valeur.get_mut("m_Rules").and_then(Value::as_list_mut) else { return 0 };
+    let taille = |rg: &Value, k: &str| rg.get(k).and_then(Value::as_list).map_or(0, <[Value]>::len);
+    let mut n = 0;
+    for (i, rg) in regles.iter_mut().enumerate().skip(depart) {
+        if !servies.contains(&(i as i64)) && taille(rg, "m_ComplexSelectors") == 0 && taille(rg, "m_Properties") > 0 {
+            rg.set("m_Properties", Value::List(vec![]));
+            n += 1;
+        }
+    }
+    while regles.len() > depart.max(1)
+        && !servies.contains(&(regles.len() as i64 - 1))
+        && regles.last().is_some_and(|rg| taille(rg, "m_ComplexSelectors") + taille(rg, "m_Properties") == 0)
+    {
+        regles.pop();
+        n += 1;
+    }
+    if n > 0 {
+        f.modifiee = true;
+    }
+    n
+}
+
+fn elaguer_modeles(l: &Lecture, si_restes: bool) -> Result<Etape> {
+    let (mut n, mut ecrits) = (0, Vec::new());
+    let mut noms: Vec<&str> = vec![MODELE, BULLE, ONGLET, ENSEMBLE, BANDEAU];
+    noms.extend(ROLES);
+    noms.extend(tous_partout());
+    noms.sort_unstable();
+    noms.dedup();
+    for nom in noms {
+        let Some((i, pid)) = crate::separateur::trouver(l.ateliers, nom) else { continue };
+        let tt = l.ateliers[i].lire(pid)?;
+        let mut f = Feuille::lire(&l.ateliers[i], &tt)?;
+        // sans la feuille de FM, on ne sait pas quelles règles sont à nous
+        let Some(depart) = l
+            .original(i, f.path_id)
+            .and_then(|o| o.get("m_Rules").and_then(Value::as_list).map(<[Value]>::len))
+        else {
+            continue;
+        };
+        let repere = |rg: &Value| {
+            rg.get("m_Properties")
+                .and_then(Value::as_list)
+                .is_some_and(|x| x.iter().any(|p| p.get("m_CustomName").and_then(Value::as_str) == Some(REPERE)))
+        };
+        if si_restes && !f.valeur.get("m_Rules").and_then(Value::as_list).is_some_and(|x| x.iter().any(repere)) {
+            continue;
+        }
+        let k = elaguer(&mut f, &Modele::depuis(tt)?, depart);
+        if k > 0 {
+            n += k;
+            ecrits.push((i, f.path_id, f.valeur));
+        }
+    }
+    Ok((if n > 0 { vec![format!("styles Moneyball inutiles enlevés : {n}")] } else { vec![] }, ecrits))
+}
+
+fn elaguer_tous(l: &Lecture) -> Result<Etape> {
+    elaguer_modeles(l, false)
+}
+
+fn elaguer_restes(l: &Lecture) -> Result<Etape> {
+    elaguer_modeles(l, true)
+}
+
+/// Mode coupé par une version d'avant la v2.36 : ses règles encore dans les feuilles (repère du mode) enlevées.
+pub fn nettoyer_restes(ateliers: &mut [Atelier], originaux: &[Option<Atelier>]) -> Result<Vec<String>> {
+    passer(ateliers, originaux, &[elaguer_restes])
 }

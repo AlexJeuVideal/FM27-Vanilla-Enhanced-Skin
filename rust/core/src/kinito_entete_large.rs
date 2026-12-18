@@ -5138,10 +5138,15 @@ fn bloc_poser(o: &mut Ouvert, k: &SourcesBloc, lg: &Langue) -> Result<Vec<String
     let Some(ce) = composant_bloc(&o.t) else {
         return Ok(vec![format!("{BLOC} : élément de FM du bloc (ExpandableContentElement) introuvable")]);
     };
-    let Some(carte) = o.t.enfants(ce).into_iter().find(|&x| o.t.type_name(x).ends_with("ExpandableContentElement")) else {
+    // l'élément de FM, ou l'enveloppe qui le porte : fiche_stats90 le met dans son BindingSetter (UIPickerStats90),
+    // qu'on déplace entier (même arbre que fiche_stats90 posée après nous)
+    let Some(mut carte) = premier(&o.t, Some(ce), |r| o.t.type_name(r).ends_with("ExpandableContentElement")) else {
         return Ok(vec![format!("{BLOC} : élément de FM du bloc (ExpandableContentElement) introuvable")]);
     };
-    let b = k.vis.0.sd(k.vis.1).and_then(|d| d.get("Binding")).unwrap().clone();
+    while let Some(p) = o.t.parent_de(carte).filter(|&p| p != ce) {
+        carte = p;
+    }
+    let b= k.vis.0.sd(k.vis.1).and_then(|d| d.get("Binding")).unwrap().clone();
     let i = index_de(&o.t, ce, carte);
     let autres = nouveau_visible(&mut o.t, &k.vis, ce, Some(i), NOM_BLOC_AUTRES, si_autre_fiche(&b)?)?;
     o.t.set_classes(autres, vec!["flex-grow-class".into(), "align-self-stretch".into()]);

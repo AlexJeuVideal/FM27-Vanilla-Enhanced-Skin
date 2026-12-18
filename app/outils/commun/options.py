@@ -27,6 +27,15 @@ FICHIER = os.path.join(backup.BACKUP_DIR, "options.json")
 # nom : titre (fr, en), [(valeur, (libellé fr, en))], script à réappliquer (son choix « si-actif »), au besoin aide
 # (fr, en) et kinito (True : ajout de Kinito, affiché dans la section Kinito de la page Options) ; les deux langues
 # sont gardées (l'app les affiche selon sa langue) : titre() / libelle() donnent celle des textes du skin
+# réglage « Style de l'écran » des écrans modernes, montré sous la tuile de la fonction classique du même écran
+_STYLE_TITRE = ("Style de l'écran", "Screen style")
+_STYLE_VALEURS = [("moderne", ("Moderne (nouveau, v2.36)", "Modern (new, v2.36)")),
+                  ("classique", ("Classique (comme avant la v2.36)", "Classic (as before v2.36)"))]
+_STYLE_AIDE = ("Tu préférais l'écran d'avant ? Choisis « Classique » : c'est celui de la version 2.35. Tu peux changer "
+               "quand tu veux, FM fermé.",
+               "Did you prefer the previous screen? Choose \"Classic\": it is the one from version 2.35. You can "
+               "switch whenever you like, with FM closed.")
+
 OPTIONS = {
     # club_amical v42 (demande du joueur), validé le 2026-11-12 (v43)
     "amical_partie": {
@@ -279,6 +288,18 @@ OPTIONS = {
                  "Large display only, with the card header and \"Pros / Cons as dots in the header, polygon right "
                  "of Info\" (default). Otherwise nothing changes."),
     },
+    # 2026-12-18 (le joueur : « les anciens modèles toujours disponibles, un choix dans le choix ») : écrans modernes de la
+    # v2.36 (fonctions ecran_*, Rust) ; « classique » = l'écran de la v2.35. Titre et valeurs : _STYLE_*, en haut
+    "ecran_hierarchie": {"titre": _STYLE_TITRE, "valeurs": _STYLE_VALEURS, "aide": _STYLE_AIDE,
+                    "script": "ecran_hierarchie", "afficher_aussi": "hierarchie_pyramide"},
+    "ecran_cercles": {"titre": _STYLE_TITRE, "valeurs": _STYLE_VALEURS, "aide": _STYLE_AIDE,
+                    "script": "ecran_cercles", "afficher_aussi": "cercles_amis_cartes"},
+    "ecran_dynamique": {"titre": _STYLE_TITRE, "valeurs": _STYLE_VALEURS, "aide": _STYLE_AIDE,
+                    "script": "ecran_dynamique", "afficher_aussi": "dynamique_vue_ensemble"},
+    "ecran_club": {"titre": _STYLE_TITRE, "valeurs": _STYLE_VALEURS, "aide": _STYLE_AIDE,
+                    "script": "ecran_club", "afficher_aussi": "club_page_bas"},
+    "ecran_staff": {"titre": _STYLE_TITRE, "valeurs": _STYLE_VALEURS, "aide": _STYLE_AIDE,
+                    "script": "ecran_staff", "afficher_aussi": "staff_fm24"},
     # 2026-10-31 (le joueur) : lu par club_bandeau_installations (bandeau du club) et club_infobulle_offres (bulle
     # « i » du club) : « sans » = section Installations retirée des deux (ni notes ni étoiles) ; pages Installations
     # du club pas touchées (notes_installations)
