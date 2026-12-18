@@ -42,7 +42,7 @@ MODELE_PLANNING = "Training_TrainingSession_Any_Flex_Edit_Custom"   # Nouveau pr
 MODELES_VUE = ["Training_TrainingSession_Any_MaxRes", "Training_TrainingSession_Any_StandardRes",
                "Training_TrainingSession_Any_Flex"]   # Vue d'ensemble (option)
 MODELES_ESSAI = ["Training_TrainingSession_Any_Flex_Edit_Session"]   # sondes v8 / v9 de l'essai
-VERSION = 1   # = essai v11
+VERSION = 2   # v1 = essai v11 ; v2 : cases de la Vue d'ensemble sans relais `team` (elles reçoivent l'équipe affichée)
 PREFIXE = "UIPickerComprehension"
 PREFIXES = (PREFIXE, "UIPickerEssaiComprehension")   # essai : remplacé
 NOM = f"{PREFIXE}-v{VERSION}"
@@ -114,11 +114,11 @@ def mappings_tuile():
     return None
 
 
-def relais_tuile(t, s, rs, parent, nom):
+def relais_tuile(t, s, rs, parent, nom, index=None):
     ms = mappings_tuile()
     if not ms:
         return None
-    r = relais(t, s, rs, parent, None, nom, "x", "x", 0)
+    r = relais(t, s, rs, parent, index, nom, "x", "x", 0)
     t.sd(r)["Mappings"] = [dict(m) for m in ms]
     return r
 
@@ -230,8 +230,10 @@ def retirer_bloc(modele):
     return f"{modele} : camembert retiré"
 
 
-def bloc_camembert(modele):
-    """camembert de la séance au bout à droite du bloc (après #Name). Retourne un message"""
+def bloc_camembert(modele, relais_equipe=True):
+    """camembert de la séance au bout à droite du bloc (après #Name). Retourne un message
+    relais_equipe : `team` = human.team ; non = l'équipe que la case reçoit (sinon entraînements de l'équipe première
+    partout)"""
     o = fc.ouvrir(modele)
     if o is None:
         return f"{modele} introuvable"
@@ -245,17 +247,23 @@ def bloc_camembert(modele):
     if nom is None or rs is None:
         return f"{modele} : #Name ou relais introuvable"
     ligne = t.parent[nom]
-    r1 = relais(t, s, rs, ligne, t.children(ligne).index(nom) + 1, f"{NOM}-bloc-relais-equipe", "team",
-                "human.team", TYPE_EQUIPE)
-    r2 = relais_tuile(t, s, rs, r1, f"{NOM}-bloc-relais-tuile")
+    i = t.children(ligne).index(nom) + 1
+    boites = []
+    if relais_equipe:
+        r1 = relais(t, s, rs, ligne, i, f"{NOM}-bloc-relais-equipe", "team", "human.team", TYPE_EQUIPE)
+        boites.append(r1)
+        r2 = relais_tuile(t, s, rs, r1, f"{NOM}-bloc-relais-tuile")
+    else:
+        r2 = relais_tuile(t, s, rs, ligne, f"{NOM}-bloc-relais-tuile", i)
     if r2 is None:
         return f"{SOURCE_TUILE} : relais de la tuile introuvable"
     lc = liste_camemberts(t, r2, f"{NOM}-bloc-camemberts")
     if lc is None:
         return f"{SOURCE_LISTE} : liste #tactical-focus-list introuvable"
-    for x in (r1, r2, lc):
+    boites.append(r2)
+    for x in boites + [lc]:
         t.elem(x)["m_Classes"] = t.elem(x)["m_Classes"] + ["align-items-center", "flex-no-shrink-class"]
-    for x in (r1, r2):
+    for x in boites:
         t.elem(x)["m_Classes"] = t.elem(x)["m_Classes"] + ["flex-grow-class", "justify-content-end"]
     fc.enregistrer(*o)
     return f"{modele} : camembert posé"
@@ -309,7 +317,7 @@ def cmd_appliquer():
     msgs.append(bloc_camembert(MODELE_PLANNING))
     for x in MODELES_VUE:
         if avec_vue():
-            msgs.append(bloc_camembert(x))
+            msgs.append(bloc_camembert(x, relais_equipe=False))
         else:
             msgs.append(retirer_bloc(x) or f"{x} : rien (option Vue d'ensemble : non)")
     msgs.append(liste_seances())

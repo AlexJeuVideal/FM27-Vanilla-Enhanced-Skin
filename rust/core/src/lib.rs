@@ -92,6 +92,7 @@ pub mod tactiques_efficacite_small;
 pub mod temperament;
 pub mod etoiles_staff;
 pub mod selections_retirer;
+pub mod tactiques_jeunes;
 pub mod temperament_infos;
 pub mod texture;
 pub mod theme_fond;

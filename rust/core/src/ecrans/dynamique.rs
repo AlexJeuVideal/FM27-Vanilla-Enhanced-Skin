@@ -6,7 +6,7 @@ use super::hierarchie::TYPE_RETOUR;
 use super::*;
 use crate::outils::{dynamique_vue_ensemble_appliquer, DYNAMIQUE_BUNDLE, DYNAMIQUE_COMPOSITIONS, DYNAMIQUE_PROBLEMES};
 
-pub const VERSION: i64 = 3;
+pub const VERSION: i64 = 5;
 pub(crate) const ECART: f64 = 16.0;
 /// %, cartes de gauche et de droite
 const COTE: f64 = 28.0;
@@ -18,12 +18,16 @@ const NIVEAU: f64 = 32.0;
 /// partage de la hauteur entre les deux étages
 const HAUT: i32 = 5;
 const BAS: i32 = 4;
+/// Grand, Moyen : (part du haut pour 2 en bas, anneaux), la place du texte agrandi
+const GROS: [(i32, f64); 2] = [(3, 0.77), (3, 0.89)];
 /// rangées de base de la tuile (FM : 9 en tout) ; elle grandit jusqu'en bas de l'écran
 const BASE: i64 = 8;
 
 const MODELE: &str = "SquadAtmosphereIssuesTableBlock_12x2";
 const GUID: &str = "efddda61dd66afd409221e07acda322f";
 const PREFIXE: &str = "UIPickerDynEnsemble";
+const ETAGES: [&str; 2] = ["UIPickerDynEnsembleHaut", "UIPickerDynEnsembleBas"];
+const ANNEAUX: &str = "UIPickerDynEnsembleAnneau";
 const COMPOSITION_PETIT: &str = "SquadAtmosphereCardComposition-Small";
 const ENSEMBLE: &str = "SquadAtmosphereCardTileSet";
 const DESCRIPTION: &str = "SquadAtmosphereIssuesTableBlockDescription";
@@ -100,7 +104,8 @@ impl P<'_> {
 
     /// jauge ronde de FM (celle de cet écran), plus grande ; renvoie le cadre centré dedans
     fn d_anneau(&mut self, parent: i64, taille: f64) -> Result<i64> {
-        let b = self.boite(parent, css! { "width" => taille, "height" => taille, "flex-shrink" => 0 }, &[])?;
+        let place = self.boite_en(parent, css! { "width" => taille, "height" => taille, "flex-shrink" => 0 }, &[], ANNEAUX, None)?;
+        let b = self.boite(place, css! { "width" => taille, "height" => taille, "flex-shrink" => 0 }, &[])?;
         let g = self.nomme(BLOC, "RadialConstraint", b, css! { "width" => taille, "height" => taille, "margin-right" => 0 })?;
         for r in self.o.t.parcours(Some(g)) {
             if typ(&self.o.t, r) == "SIRadialGauge" {
@@ -228,9 +233,22 @@ impl P<'_> {
         self.style(bloc, css! { "height" => pct(100.0), "padding" => 0, "border-width" => 0 })?;
         regles_effets(&mut self.o, bloc, "")?;
         regle_niveau(&mut self.o)?;
+        regles_texte(&mut self.o, bloc)?;
         let (_, page, cases) = self.page_zoom_debut(contenu, nom)?;
         self.d_page(page)?;
-        self.page_zoom_fin(page, cases)?;
+        for (c, (part, k)) in self.page_zoom_fin(page, cases)?.into_iter().zip(GROS) {
+            for (n, p) in [(ETAGES[0], part), (ETAGES[1], 2)] {
+                let r = self.du_nom(Some(c), n)?;
+                self.style(r, css! { "flex-grow" => p })?;
+            }
+            for (r, taille) in self.o.t.parcours(Some(c)).into_iter().filter(|r| self.o.t.nom(*r) == ANNEAUX).zip([ANNEAU, ANNEAU_COACH, ANNEAU]).collect::<Vec<_>>() {
+                self.style(r, css! { "width" => taille * k, "height" => taille * k })?;
+                let b = *self.o.t.enfants(r).first().ok_or_else(|| absent("anneau"))?;
+                let decale = taille * (k - 1.0) / 2.0;
+                self.style(b, css! { "position" => "absolute", "left" => decale, "top" => decale })?;
+                self.echelle(b, k, k)?;
+            }
+        }
         for n in ["binding-expect", "custom-contents"] {
             let r = self.du_nom(None, n)?;
             self.etirer(r)?;
@@ -241,13 +259,13 @@ impl P<'_> {
     fn d_page(&mut self, p: i64) -> Result<()> {
         self.d_bande(p)?;
         let etage = |part: i32| css! { "flex-direction" => "row", "flex-shrink" => 1, "flex-basis" => 0, "min-height" => 0, "flex-grow" => part };
-        let haut = self.boite(p, fus(etage(HAUT), css! { "margin-bottom" => ECART }), &[])?;
+        let haut = self.boite_en(p, fus(etage(HAUT), css! { "margin-bottom" => ECART }), &[], ETAGES[0], None)?;
         let cote = || css! { "width" => pct(COTE), "flex-shrink" => 0 };
         self.d_retour(haut, "Team.MatchCohesionFeedback", cote(), false)?;
         let css = css! { "flex-grow" => 1, "flex-shrink" => 1, "flex-basis" => 0, "margin-left" => ECART, "margin-right" => ECART };
         self.d_retour(haut, "Team.ManagerialSupportFeedback", css, true)?;
         self.d_retour(haut, "Team.ClubAtmosphereFeedback", cote(), false)?;
-        let bas = self.boite(p, etage(BAS), &[])?;
+        let bas = self.boite_en(p, etage(BAS), &[], ETAGES[1], None)?;
         let css = css! { "flex-direction" => "column", "flex-grow" => 1, "flex-shrink" => 1, "flex-basis" => 0, "min-width" => 0, "min-height" => 0 };
         let droite = self.boite(bas, css, &[])?;
         self.d_problemes(droite)?;
@@ -269,14 +287,20 @@ impl P<'_> {
         Ok((sw, page, [grand, moyen]))
     }
 
-    pub(crate) fn page_zoom_fin(&mut self, page: i64, cases: [i64; 2]) -> Result<()> {
+    /// rend les copies Grand et Moyen ; texte courant agrandi (`regles_texte` à poser sur un parent)
+    pub(crate) fn page_zoom_fin(&mut self, page: i64, cases: [i64; 2]) -> Result<Vec<i64>> {
         self.un_seul_mode(page)?;
-        for (z, case) in ZOOM.into_iter().flatten().zip(cases) {
+        tailles_en_classes(&mut self.o, page)?;
+        let mut copies = Vec::new();
+        for (k, (z, case)) in ZOOM.into_iter().flatten().zip(cases).enumerate() {
+            ajouter_classes(&mut self.o.t, case, &[classe_texte(k)]);
             let c = self.o.t.cloner(page, case, None)?;
             self.reduire(c, z, z, css! { "flex-direction" => "column" })?;
             self.echelle(c, z, z)?;
+            copies.push(c);
         }
-        self.reduire(page, 1.0, 1.0, css! { "flex-direction" => "column" })
+        self.reduire(page, 1.0, 1.0, css! { "flex-direction" => "column" })?;
+        Ok(copies)
     }
 }
 // ------------------------------------------------------------------------------------------------- la grille de tuiles
@@ -382,16 +406,15 @@ pub fn grille(a: &mut [Atelier], o: &[Option<Atelier>], retirer: bool, classique
     let mut tt = a.lire(p)?;
     let mut configs = liste(&orig.lire(garde)?, CONFIGS);
     if !retirer {
-        let mut larges = 0;
-        for c in configs.iter_mut() {
-            if va(c, &["Size", "x"]).and_then(Value::as_i64).unwrap_or(0) >= LARGEUR_MIN {
-                poser(c, &["AssetRef", "m_AssetGUID"], Value::from(GUID));
-                larges += 1;
-            }
+        // LARGEUR_MIN de large : gardée à FM (message « Mise à jour dynamique de groupe », carte 541, place de 12x4) ;
+        // en Petit, l'écran prend la copie de BASE rangées de haut
+        let large = |c: &Value| va(c, &["Size", "x"]).and_then(Value::as_i64).unwrap_or(0);
+        for c in configs.iter_mut().filter(|c| large(c) > LARGEUR_MIN) {
+            poser(c, &["AssetRef", "m_AssetGUID"], Value::from(GUID));
         }
-        if larges == 0 {
-            return Err(absent("configurations larges"));
-        }
+        let mut haute = configs.iter().find(|c| large(c) > LARGEUR_MIN).cloned().ok_or_else(|| absent("configurations larges"))?;
+        haute.set("Size", xy(LARGEUR_MIN, BASE));
+        configs.push(haute);
     }
     tt.set(CONFIGS, Value::List(configs));
     n += usize::from(poser_si(a, p, tt)?);

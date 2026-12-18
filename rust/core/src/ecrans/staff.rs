@@ -9,7 +9,7 @@ use crate::kinito_vues::{ev_copier, ev_liste};
 use crate::recruteurs_colonnes as rc;
 use crate::staff::{self as sf, Langue, Src};
 
-pub const VERSION: i64 = 5;
+pub const VERSION: i64 = 6;
 /// px gagnés en bas : Grand, Moyen, Petit (la grille de FM s'arrête à une rangée entière)
 const BAS: [i32; 3] = [0, 54, 28];
 /// %, colonnes de gauche et de droite
@@ -53,6 +53,9 @@ const COLONNES: [(&str, &str, f64); 7] = [
     ("context-contract-wage-no-border", "NonPlayerStaffListTableContract", 110.0),
     ("rating", "StaffSearchResultsRatingTable", 110.0),
 ];
+
+/// Grand : partage de la colonne de droite (9 / 3 / 2 lignes de texte agrandi)
+const PARTS_GRAND: [i32; 3] = [6, 3, 2];
 
 struct Groupe {
     g: &'static str,
@@ -387,7 +390,7 @@ impl Vue<'_> {
             "flex-grow" => g.part, "flex-shrink" => 1, "flex-basis" => 0, "min-height" => 0, "padding" => 18,
             "margin-bottom" => marge_bas(g),
         };
-        let c = self.p.carte(parent, css, "")?;
+        let c = self.p.carte(parent, css, &format!("{PREFIXE}Ligue{}", g.g))?;
         let titre = self.p.tx(g.ligue.0, g.ligue.1);
         self.p.titre_carte(c, &titre)?;
         let css = css! { "flex-direction" => "column", "flex-grow" => 1, "flex-shrink" => 1, "min-height" => 0, "justify-content" => "space-around" };
@@ -508,6 +511,7 @@ impl Vue<'_> {
         let css = css! { "flex-grow" => 1, "flex-shrink" => 1, "min-height" => 0, "height" => pct(100.0), "flex-direction" => "column" };
         p.style(racine, css)?;
         regles_effets(&mut p.o, racine, "")?;
+        regles_texte(&mut p.o, racine)?;
         // « Alt » : sa liste déroulante prend la largeur de son texte, les deux autres toute la place
         let id = crate::styles::propriete("min-width").ok_or_else(|| absent("min-width"))?.0;
         let plein = mapv(vec![("unit", Value::Int(2)), ("value", Value::Float(100.0))]);
@@ -526,7 +530,11 @@ impl Vue<'_> {
         }
         let (sw, page, cases) = self.p.page_zoom_debut(racine, nom)?;
         self.page(page)?;
-        self.p.page_zoom_fin(page, cases)?;
+        let copies = self.p.page_zoom_fin(page, cases)?;
+        for (g, part) in GROUPES.iter().zip(PARTS_GRAND) {
+            let r = self.p.du_nom(Some(copies[0]), &format!("{PREFIXE}Ligue{}", g.g))?;
+            self.p.style(r, css! { "flex-grow" => part })?;
+        }
         for (case, px) in self.p.o.t.enfants(sw).into_iter().zip(BAS) {
             if px != 0 {
                 self.p.style(case, css! { "margin-bottom" => -px })?;

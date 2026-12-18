@@ -108,8 +108,31 @@ const GRANDE_MARGE: f64 = 12.0;
 pub(crate) const TITRE: f64 = 22.0;
 pub(crate) const STYLE_TITRE: [&str; 2] = ["thematic-sm", "global-text-primary"];
 /// écrans en une page : même page dans les 3 tailles (Grand, Moyen, Petit), plus grande que la place puis réduite.
-/// FM grossit de 1,5 / 1,2 ; 1,10 / 1,08 = un peu plus gros qu'en Petit.
-pub(crate) const ZOOM: [Option<f64>; 3] = [Some(1.10 / 1.5), Some(1.08 / 1.2), None];
+/// FM grossit de 1,5 / 1,2 ; 1,15 / 1,10 = un peu plus gros qu'en Petit.
+pub(crate) const ZOOM: [Option<f64>; 3] = [Some(1.15 / 1.5), Some(1.10 / 1.2), None];
+/// Grand, Moyen : texte courant en plus. FM l'agrandit lui-même de 1,17 en Petit, 1,09 en Moyen, pas en Grand (titres
+/// `thematic-*` et en-têtes `condensed-*` jamais) : sans ça, une page réduite a un texte plus petit qu'en Petit.
+const TEXTE: [(&str, f64); 2] = [("uipicker-texte-grand", 1.17), ("uipicker-texte-moyen", 1.08)];
+/// classes du texte courant de FM -> px
+const TEXTES_FM: [(i32, &[&str]); 8] = [
+    (10, &["body-xs-strong", "body-xsmall-10px-bold"]),
+    (12, &[
+        "body-sm", "body-sm-regular", "body-sm-strong", "body-regular-12px-regular", "body-regular-12px-bold",
+        "body-small-12px-regular", "body-small-12px-bold", "heading-small-12px", "label-sm", "label-small",
+        "player-status-flag-text", "club-badge-division-cell-text",
+    ]),
+    (13, &["body-regular-13px-regular"]),
+    (14, &[
+        "body-md", "body-md-regular", "body-md-strong", "body-regular-14px-regular", "body-regular-14px-bold",
+        "heading-small-14px", "heading-xsmall-14px", "heading-sm", "label-md", "label-regular", "button-regular",
+    ]),
+    (16, &["heading-md", "heading-small-16px", "body-large-16px-regular", "body-large-16px-bold"]),
+    (18, &["heading-lg", "heading-regular-18px"]),
+    (22, &["heading-xl", "heading-large-22px"]),
+    (30, &["heading-xxl", "heading-xlarge-30px"]),
+];
+/// px : tailles intégrées passées en classe par `tailles_en_classes` (plus grand = un titre)
+const TAILLES: std::ops::RangeInclusive<i32> = 9..=20;
 
 /// Modèle de FM d'où viennent les textes et le BindingRemapper (panneau de la Hiérarchie)
 pub(crate) const PANNEAU: &str = "SquadHierarchySelectionBlock";
@@ -298,6 +321,61 @@ pub(crate) fn selecteur(o: &mut Ouvert, i: usize, specificite: i64, etapes: &[&[
     if let Some(r) = o.f.valeur.get_mut("m_Rules").and_then(Value::as_list_mut).and_then(|l| l.get_mut(i)) {
         r.set("m_ComplexSelectors", Value::List(vec![s]));
     }
+}
+
+/// classe de la case Grand (0) ou Moyen (1) : son texte courant suit `regles_texte`
+pub(crate) fn classe_texte(k: usize) -> &'static str {
+    TEXTE[k].0
+}
+
+fn classe_taille(px: i32) -> String {
+    format!("uipicker-taille-{px}")
+}
+
+/// Tailles intégrées du texte courant sous `racine` -> une classe : un style intégré passerait devant `regles_texte`,
+/// posées une seule fois dans le modèle qui contient la page (elles valent aussi pour les modèles inclus).
+pub(crate) fn tailles_en_classes(o: &mut Ouvert, racine: i64) -> Result<()> {
+    let id = police()?;
+    for r in o.t.parcours(Some(racine)) {
+        if o.t.classes(r).iter().any(|c| c.starts_with("thematic-") || c.starts_with("condensed-")) {
+            continue;
+        }
+        let regle = regle_de(o, r)?;
+        let taille = regle.iter().find(|p| p.0 == id).and_then(|p| p.2.first()).and_then(|(_, v)| v.get("value").unwrap_or(v).as_f64());
+        let Some(px) = taille.filter(|v| v.fract() == 0.0).map(|v| v as i32).filter(|v| TAILLES.contains(v)) else { continue };
+        let reste: Regle = regle.into_iter().filter(|p| p.0 != id).collect();
+        poser_regle(o, r, &reste)?;
+        ajouter_classes(&mut o.t, r, &[&classe_taille(px)]);
+    }
+    Ok(())
+}
+
+fn police() -> Result<i64> {
+    crate::styles::propriete("font-size").map(|x| x.0).ok_or_else(|| absent("font-size"))
+}
+
+/// texte courant agrandi sous les cases `classe_texte` ; taille de base des classes de `tailles_en_classes`
+pub(crate) fn regles_texte(o: &mut Ouvert, racine: i64) -> Result<()> {
+    brancher_feuille(o, racine);
+    let id = police()?;
+    let regle = |v: f64| [(id, String::new(), vec![(3, mapv(vec![("unit", Value::Int(1)), ("value", Value::Float(v))]))])];
+    for px in TAILLES {
+        let i = o.f.ajouter_regle(&regle(f64::from(px)))?;
+        selecteur(o, i, 100, &[&[(&classe_taille(px), 3)]]);
+    }
+    for (case, plus) in TEXTE {
+        for (px, classes) in TEXTES_FM {
+            for cl in classes {
+                let i = o.f.ajouter_regle(&regle(f64::from(px) * plus))?;
+                selecteur(o, i, 110, &[&[(case, 3)], &[(cl, 3)]]);
+            }
+        }
+        for px in TAILLES {
+            let i = o.f.ajouter_regle(&regle(f64::from(px) * plus))?;
+            selecteur(o, i, 120, &[&[(case, 3)], &[(&classe_taille(px), 3)]]);
+        }
+    }
+    Ok(())
 }
 
 /// la feuille intégrée du modèle sert aussi de feuille de règles à `racine`

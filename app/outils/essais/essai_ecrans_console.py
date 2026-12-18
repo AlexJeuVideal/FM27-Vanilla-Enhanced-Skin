@@ -12,9 +12,8 @@ Libellés = textes de FM (déjà traduits). Les entrées Console d'origine reste
 v1 (2026-12-17) : essai. v2 (2026-12-17) : seulement Effectif > Dynamique (le reste ne marchait pas, voir PLAN).
 
 Données touchées : SquadSubtabs, RecruitmentSubtabs, TrainingSubtabs, ClubSubtabs, NationSubtabs
-(ui-globalnavigation_assets_all.bundle). SquadSubtabs est aussi écrit par essai_tactiques_jeunes (qui repart de
-l'original) : ce script travaille sur l'état actuel et ne touche que ses entrées (debug_name NOM) ; au 124 il passe
-après lui.
+(ui-globalnavigation_assets_all.bundle). SquadSubtabs est aussi écrit par la fonction
+tactiques_jeunes (Rust) : chacun travaille sur l'état actuel et ne touche que ses entrées (debug_name), ordre libre.
 
 Menu Outils FM.bat (jeu fermé) : 124. Usage : appliquer [--dry-run] | retirer [--dry-run] | etat
 """

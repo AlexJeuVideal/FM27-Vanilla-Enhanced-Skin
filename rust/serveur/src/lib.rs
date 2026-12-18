@@ -37,7 +37,7 @@ pub(crate) const LANGUES_NOMS: [(&str, &str); 12] = [
 ];
 
 /// Fonctions dont le script est porté en Rust (servies par ce serveur).
-const PORTES: [&str; 97] = [
+const PORTES: [&str; 98] = [
     // écrans modernes (skin v2.36), Rust seulement
     "ecran_hierarchie",
     "ecran_cercles",
@@ -50,6 +50,7 @@ const PORTES: [&str; 97] = [
     "comprehension_seances", // 2026-12-17 (comprehension_seances.py v1)
     "moneyball",
     "selections_retirer", // Rust seulement (2026-12-15)
+    "tactiques_jeunes", // Rust seulement (2026-12-18)
     "fiche_stats90", // 2026-12-13 (fiche_stats90.py v8)
     "etoiles_staff", // Rust seulement (2026-11-26)
     "kinito_cartes_jeunes",
@@ -1507,6 +1508,12 @@ impl Serveur {
                     fm27_core::outils::kinito_calendrier_rencontres_retirer(a)?;
                     Ok(())
                 },
+            ),
+            "tactiques_jeunes" => (
+                &[fm27_core::tactiques_jeunes::BUNDLE],
+                &[],
+                |a| fm27_core::tactiques_jeunes::appliquer(a).map(|_| ()),
+                |a| fm27_core::tactiques_jeunes::retirer(a).map(|_| ()),
             ),
             "rencontres_place_championnat" => (
                 &["ui-visualtreeassets_assets_globalvisualtreeassetpreload.bundle"],
@@ -4998,7 +5005,7 @@ mod tests {
         let (base, s) = serveur_banc("etat");
         let e = s.etat();
         assert_eq!(e["langue"], "en");
-        assert_eq!(e["fonctions"].as_array().unwrap().len(), 91); // skin v2.36 (+ ecran_prets) ; v2.35 (+ 3) ; v2.33 (+ selections_retirer) ; v2.27 (+ moneyball) ; v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
+        assert_eq!(e["fonctions"].as_array().unwrap().len(), 92); // skin v2.37 (+ tactiques_jeunes) ; skin v2.36 (+ ecran_prets) ; v2.35 (+ 3) ; v2.33 (+ selections_retirer) ; v2.27 (+ moneyball) ; v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
         assert_eq!(e["categories"].as_array().unwrap().len(), 22);
         // serveur.py installe() : une empreinte écrite dans backups (pas un marqueur)
         assert_eq!(e["installation"]["installe"], false);
@@ -5030,7 +5037,7 @@ mod tests {
         assert_eq!(code, 200);
         assert!(corps.contains("\"fonctions\""));
         let v: Value = serde_json::from_str(&corps).unwrap();
-        assert_eq!(v["fonctions"].as_array().unwrap().len(), 91); // skin v2.36 (+ ecran_prets) ; v2.35 (+ 3) ; v2.33 (+ selections_retirer) ; v2.27 (+ moneyball) ; v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
+        assert_eq!(v["fonctions"].as_array().unwrap().len(), 92); // skin v2.37 (+ tactiques_jeunes) ; skin v2.36 (+ ecran_prets) ; v2.35 (+ 3) ; v2.33 (+ selections_retirer) ; v2.27 (+ moneyball) ; v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
         assert_eq!(v["options"].as_array().unwrap().len(), 30); // skin v2.36 (+ 5) ; skin v2.35 (+ stade_match_voile, comprehension_seances_vue) ; v2.17 (medias_entrainement retirée)
         assert!(v["fonctions"][0].get("options").is_some());
         let fmguru = v["options"]

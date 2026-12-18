@@ -304,6 +304,12 @@ FONCTIONS = {
                                   "withdraws the player from his national team",
                                aide=("Pas de bouton quand FM ne le permet pas (consignes « N/A »).",
                                      "No button when FM does not allow it (instructions « N/A »).")),
+    # 2026-12-18 : en Rust seulement (app seule) ; essai essai_tactiques_jeunes v1 vu en jeu, le joueur : de base
+    "tactiques_jeunes": dict(cat="effectif",
+                             fr="Entrée « Tactiques » dans le menu Effectif de chaque équipe de jeunes / réserve, "
+                                "comme celle de l'équipe première",
+                             en="« Tactics » entry in the Squad menu of each youth / reserve team, like the first "
+                                "team's"),
     "hierarchie_pyramide": dict(cat="effectif",
                                 fr="Hiérarchie en pyramide : nom = fiche, clic sur une carte = qui t'aime / son groupe en couleur",
                                 en="Hierarchy as a pyramid: name = profile, click a card = who likes you / their group in colour"),
@@ -671,6 +677,7 @@ OU = {
     "effectif_repos_equipe": ("Effectif (chaque équipe), Effectif > Vue d'ensemble", "Squad (each team), Squad > Overview"),
     "hierarchie_pyramide": ("Effectif > Dynamique > Hiérarchie", "Squad > Dynamics > Hierarchy"),
     "selections_retirer": ("Effectif > Sélections", "Squad > Internationals"),
+    "tactiques_jeunes": ("Effectif (menu de chaque équipe de jeunes)", "Squad (each youth team's menu)"),
     "cercles_amis_cartes": ("Effectif > Dynamique > Cercles d'amis", "Squad > Dynamics > Social Groups"),
     "dynamique_vue_ensemble": ("Effectif > Dynamique > Vue d'ensemble", "Squad > Dynamics > Overview"),
     "ecran_hierarchie": ("Effectif > Dynamique > Hiérarchie", "Squad > Dynamics > Hierarchy"),
@@ -780,6 +787,7 @@ ORDRE_SKIN = [
     # seul écrivain de CompetitionSiteBlock(_Cup), CompPlayerStatRow / CompTeamStatRow, modèle de position du 11
     "competition_vue",
     # Kinito : après toutes les fonctions du skin (kinito_vue_equipes après entrainement_equipes)
+    "tactiques_jeunes",   # Rust seulement, 2026-12-18 : ses seules entrées de SquadSubtabs : n'importe où
     "kinito_calendrier_rencontres", "kinito_contrat_cadenas", "kinito_vacances_jour", "kinito_rapports_vues",
     "kinito_echange_seances",
     "comprehension_seances",   # après kinito_echange_seances (cases de la Vue d'ensemble refaites depuis l'original)
@@ -956,11 +964,12 @@ ESSAIS = ["essai_noms_installations", "essai_retour_entrainement", "essai_ids_at
           # Moneyball : fonction moneyball (outils\moneyball\, 2026-12-10) ; essai_rapport_bandeau devenu mb_bandeau
           "essai_traits_fiche",   # 2026-12-10 : caractéristiques de la fiche à leur hauteur (Grand)
           "essai_lueur_club",     # 2026-12-10 : lueur du club sous la 2e barre (SecondaryNavigationBar)
-          "essai_ecrans_console",     # 2026-12-17 : écrans FM Console dans les menus PC (avant tactiques_jeunes au retrait)
-          "essai_tactiques_jeunes",   # 2026-12-17 : Tactiques dans le menu Effectif des équipes de jeunes (SquadSubtabs)
+          "essai_ecrans_console",     # 2026-12-17 : écrans FM Console dans les menus PC
           "essai_rapport_profondeur",   # 2026-12-17 : Profondeur de l'effectif dans le menu Rapport d'équipe des pages
           "essai_tuiles_cachees",   # 2026-12-17 : tuiles de FM jamais proposées, ajoutées aux choix ⌄ (4 listes)
           ]
+# (essai_tactiques_jeunes v1 : devenu la fonction tactiques_jeunes le 2026-12-18, en Rust seulement ; script rangé
+#  dans archives\essais ; la fonction reprend et retire les entrées de l'essai)
 # (essai_retirer_selection v1-v3 : devenu la fonction selections_retirer le 2026-12-15, en Rust seulement ; script
 #  rangé dans archives\ ; la fonction réécrit par-dessus la cellule, le gabarit et la colonne de l'essai)
 # (essai_photo_bord : devenu une partie de fiche_joueur_plus le 2026-11-29 (photo_bord, modèle PersonPicture) ; script

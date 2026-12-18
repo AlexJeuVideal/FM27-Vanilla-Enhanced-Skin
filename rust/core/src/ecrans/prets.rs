@@ -5,7 +5,7 @@
 
 use super::*;
 
-pub const VERSION: i64 = 6;
+pub const VERSION: i64 = 7;
 /// px gagnés en bas : Grand, Moyen, Petit
 const BAS: [i32; 3] = [0, 48, 0];
 /// bord de la tuile, mis dans chaque taille pour descendre avec elle
@@ -206,7 +206,7 @@ impl P<'_> {
         for k in self.o.t.enfants(c).into_iter().skip(i + 1) {
             self.p_laisser_passer(k);
         }
-        Ok(())
+        tailles_en_classes(&mut self.o, e) // règles : `p_ecran`, qui contient la carte
     }
 
     // ---------- l'écran
@@ -216,6 +216,7 @@ impl P<'_> {
         let parent = self.o.t.parent_de(cadre).ok_or_else(|| absent("écran des prêts"))?;
         let racine = self.o.t.racine().and_then(|r| self.o.t.enfants(r).first().copied()).ok_or_else(|| absent(BLOC))?;
         regles_effets(&mut self.o, racine, "")?;
+        regles_texte(&mut self.o, racine)?;
         // l'aiguillage « 0 joueur / liste » de cet écran sert de patron
         let sw = self.aiguillage(Some(BLOC), parent, nom)?;
         let i = crate::hierarchie::index_de(&self.o.t, parent, cadre);
@@ -230,8 +231,8 @@ impl P<'_> {
         self.style(sw, css! { "min-height" => 0, "flex-shrink" => 1 })?;
         let zooms: Vec<f64> = ZOOM.into_iter().flatten().collect();
         let mut cases = Vec::new();
-        for _ in &zooms {
-            cases.push(self.boite(sw, vec![], &["flex-grow-class"])?);
+        for k in 0..zooms.len() {
+            cases.push(self.boite(sw, vec![], &["flex-grow-class", classe_texte(k)])?);
         }
         self.o.t.deplacer(cadre, sw, None)?; // Petit, en dernier
         self.style(cadre, css! { "min-height" => 0, "flex-shrink" => 1 })?;
@@ -239,6 +240,7 @@ impl P<'_> {
         self.p_liste(gauche)?;
         self.p_fiche(gauche, droite)?;
         self.un_seul_mode(cadre)?;
+        tailles_en_classes(&mut self.o, cadre)?;
         for (z, case) in zooms.into_iter().zip(cases) {
             let c = self.o.t.cloner(cadre, case, None)?;
             self.reduire(c, z, z, vec![])?;

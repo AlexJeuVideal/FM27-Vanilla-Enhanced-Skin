@@ -6,6 +6,21 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 
 ## Français
 
+### v2.37 (19 décembre 2026)
+
+**Effectif**
+- **Tactiques des équipes de jeunes** : dans le menu Effectif, chaque équipe de jeunes ou réserve (U19, équipe 2…) a maintenant son entrée « Tactiques », comme l'équipe première. Elle ouvre directement l'écran des tactiques de cette équipe. Si ton staff gère cette équipe (Club > Responsabilités), il peut changer la tactique.
+
+**Écrans modernes**
+- **Texte plus grand en Grand et Moyen** : sur la page du club, Dynamique > Vue d'ensemble, Staff > Vue d'ensemble et Effectif > Prêts, les textes sont nettement plus grands en affichage Grand et un peu plus grands en Moyen. Rien ne change en Petit.
+- **Page du club** : en Grand et Moyen, les noms de club longs tiennent sur deux lignes sans être coupés, la forme du moment s'affiche à droite du mot « Forme », et les cartes de gauche sont un peu resserrées pour garder de la place.
+
+**Corrections**
+- **Message « Mise à jour dynamique de groupe »** : des éléments se chevauchaient dans ce message de la boîte de réception. Il a retrouvé son contenu de FM.
+- **Entraînements de la réserve et des jeunes** : avec l'option des camemberts de compréhension dans la Vue d'ensemble de l'entraînement, le calendrier montrait les séances de l'équipe première, quelle que soit l'équipe choisie. Chaque équipe retrouve ses propres séances, et les camemberts sont ceux de l'équipe affichée.
+
+Après la mise à jour, réinstalle le skin depuis l'app, FM fermé, pour avoir ces changements dans le jeu.
+
 ### v2.36 (18 décembre 2026)
 
 **Nouveaux écrans modernes**
@@ -1482,6 +1497,21 @@ Six écrans du jeu refaits à neuf, dans un même style : des cartes aux couleur
 ---
 
 ## English
+
+### v2.37 (19 December 2026)
+
+**Squad**
+- **Youth team tactics**: in the Squad menu, each youth or reserve team (U19, second team…) now has its own « Tactics » entry, like the first team. It opens that team's tactics screen directly. If your staff run that team (Club > Responsibilities), they may change the tactic.
+
+**Modern screens**
+- **Larger text in Large and Medium**: on the club page, Dynamics > Overview, Staff > Overview and Squad > Loans, text is clearly larger in the Large display size and slightly larger in Medium. Nothing changes in Small.
+- **Club page**: in Large and Medium, long club names fit on two lines without being cut off, recent form is shown to the right of the word "Form", and the cards on the left are slightly tighter to keep some room.
+
+**Fixes**
+- **Team dynamics update message**: elements overlapped in this inbox message. It is back to FM's own content.
+- **Reserve and youth training**: with the option showing the understanding pies in the training Overview, the calendar displayed the first team's sessions whichever team you chose. Each team now has its own sessions again, and the pies are those of the team shown.
+
+After updating, reinstall the skin from the app, with FM closed, to get these changes in the game.
 
 ### v2.36 (18 December 2026)
 

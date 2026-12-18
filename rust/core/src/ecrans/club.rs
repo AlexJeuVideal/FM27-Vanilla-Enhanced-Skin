@@ -8,7 +8,7 @@ use super::*;
 use crate::hierarchie::index_de;
 use crate::pouces::chemin_arg;
 
-pub const VERSION: i64 = 11;
+pub const VERSION: i64 = 14;
 /// px, haut de page ; plus haut = le bas dépasse de l'écran
 const HAUTEUR: f64 = 528.0;
 /// en Grand : place gagnée pour grossir la page
@@ -18,7 +18,10 @@ const ECART: f64 = 16.0;
 /// %, colonnes de gauche et de droite
 const COTE: f64 = 25.0;
 const LOGO: f64 = 112.0;
+/// nom du club : Petit ; Grand et Moyen (la carte y est moins haute : un nom sur 2 lignes doit tenir)
 const NOM: f64 = 46.0;
+const NOM_REDUIT: f64 = 42.0;
+const CL_NOM: &str = "uipicker-page-club-nom";
 const MAILLOT: (f64, f64) = (122.0, 150.0);
 /// voile noir sur la couleur du club (texte blanc lisible sur un club clair)
 const ASSOMBRIR: f64 = 0.40;
@@ -37,6 +40,15 @@ const CARTE_TROPHEE: &str = "CareerMilestoneYearRow";
 /// carte d'un trophée, version Grand remise à la taille du Petit : agrandissement, marges haut / bas et gauche / droite
 const TROPHEE_GRAND: (f64, f64, f64) = (1.35, 20.0, 16.0);
 const NOM_STADE: f64 = 38.0;
+/// espaces resserrés en Grand et Moyen : le texte agrandi des cartes du dessous prenait la hauteur du nom du club (2 lignes coupées)
+/// (classe, propriété, px en Grand, px en Moyen)
+const SERRE: [(&str, &str, f64, f64); 2] = [
+    ("uipicker-page-club-serre-bloc", "margin-top", -6.0, -3.0),
+    ("uipicker-page-club-serre-case", "margin-top", -3.5, -2.0),
+];
+/// Grand, Moyen : les résultats à droite du mot « Forme » (dessous en Petit)
+const CL_FORME: &str = "uipicker-page-club-forme";
+const CL_FORME_MOT: &str = "uipicker-page-club-forme-mot";
 /// px, hauteur imposée par FM (.site-header-container)
 const ENTETE_FM: f64 = 185.0;
 
@@ -215,7 +227,12 @@ impl P<'_> {
         let b = self.boite(c, css, &[])?;
         let nom = self.copier(INFOS, "nom du club", b, vec![], |t, r| t.liaison(r, "TextBinding").as_deref() == Some("club.LongName"))?;
         garder_classes(&mut self.o.t, nom, |k| k != "fm-club-primary-color");
-        self.style(nom, css! { "font-size" => NOM, "color" => BLANC, "white-space" => "normal", "max-width" => pct(100.0) })?;
+        self.style(nom, css! { "color" => BLANC, "white-space" => "normal", "max-width" => pct(100.0) })?;
+        // taille par classe (règles : `site`) : un style intégré vaudrait pour les 3 tailles d'affichage
+        let police = crate::styles::propriete("font-size").map_or(0, |x| x.0);
+        let reste: Regle = regle_de(&self.o, nom)?.into_iter().filter(|p| p.0 != police).collect();
+        poser_regle(&mut self.o, nom, &reste)?;
+        ajouter_classes(&mut self.o.t, nom, &[CL_NOM]);
         let ligne = self.boite(b, css! { "flex-direction" => "row", "align-items" => "center", "margin-top" => 4, "flex-wrap" => "wrap" }, &[])?;
         self.nomme(INFOS, "Nation", ligne, css! { "margin-right" => 14 })?;
         self.o.t.deplacer(ville, ligne, None)?;
@@ -226,6 +243,10 @@ impl P<'_> {
         let forme = self.nomme(INFOS, "Form", b, vec![])?;
         self.sans_traits(forme);
         self.sans_regle(forme, css! { "align-self" => "flex-start", "margin-top" => 6 })?;
+        let mot = self.cherche(Some(forme), "mot « Forme »", |t, r| typ(t, r) == "SIText")?;
+        let rang = self.o.t.parent_de(mot).ok_or_else(|| absent("mot « Forme »"))?;
+        ajouter_classes(&mut self.o.t, rang, &[CL_FORME]);
+        ajouter_classes(&mut self.o.t, mot, &[CL_FORME_MOT]);
         self.textes(forme, css! { "color" => BLANC, "font-size" => 13 })
     }
 
@@ -233,10 +254,10 @@ impl P<'_> {
         let c = self.carte(parent, css! { "flex-shrink" => 0, "margin-bottom" => ECART, "padding-bottom" => 4 }, "")?;
         let titre = self.tx("Le club", "The club");
         self.titre_carte(c, &titre)?;
-        let rang = self.boite(c, css! { "flex-direction" => "row", "flex-wrap" => "wrap" }, &[])?;
+        let rang = self.boite(c, css! { "flex-direction" => "row", "flex-wrap" => "wrap" }, &[SERRE[0].0])?;
         for (nom, largeur) in LISTE_INFOS {
             let css = css! { "width" => pct(largeur), "margin-bottom" => 6, "align-items" => "flex-start", "overflow" => "hidden" };
-            let case = self.boite(rang, css, &[])?;
+            let case = self.boite(rang, css, &[SERRE[1].0])?;
             let debut = format!("{nom}-");
             let (s, mut r) = self.trouver(INFOS, &format!("info {nom}"), |t, r| {
                 let n = t.nom(r);
@@ -309,11 +330,11 @@ impl P<'_> {
         if rangs.len() != 4 || rangs.iter().any(|c| c.len() != 3) {
             return Err(absent("installations : forme inattendue,"));
         }
-        let grille = self.boite(carte, css! { "flex-direction" => "row", "flex-wrap" => "wrap" }, &[])?;
+        let grille = self.boite(carte, css! { "flex-direction" => "row", "flex-wrap" => "wrap" }, &[SERRE[0].0])?;
         // ordre : entraînement | encadrement, puis formation | recrutement
         for (i, k) in [0, 2, 1, 3].into_iter().enumerate() {
             let (titre, note, etoiles) = (rangs[k][0], rangs[k][1], rangs[k][2]);
-            let b = self.boite(grille, css! { "width" => pct(50.0), "margin-bottom" => if i < 2 { 4 } else { 0 } }, &[])?;
+            let b = self.boite(grille, css! { "width" => pct(50.0), "margin-bottom" => if i < 2 { 4 } else { 0 } }, &[SERRE[1].0])?;
             let x = self.greffer(&s, titre, b, vec![])?;
             self.textes(x, css! { "font-size" => 13, "color" => GRIS })?;
             let ligne = self.boite(b, css! { "flex-direction" => "row", "align-items" => "center" }, &[])?;
@@ -452,7 +473,8 @@ impl P<'_> {
         let b = self.boite(p, css! { "margin-left" => MARGE, "margin-right" => MARGE, "margin-top" => ECART, "margin-bottom" => 0 }, &[])?;
         self.c_haut(b)?;
         self.c_moment(b)?;
-        self.un_seul_mode(p)
+        self.un_seul_mode(p)?;
+        tailles_en_classes(&mut self.o, p) // règles : `site`
     }
 
     /// copie du cadre de la page, rangée autrement ; l'original est caché, pas modifié
@@ -534,6 +556,7 @@ impl P<'_> {
         }
         self.o.t.retirer(pied); // « Minimiser liste / Afficher d'autres cases »
         self.un_seul_mode(p)?;
+        tailles_en_classes(&mut self.o, p)?;
         if let Some(autres) = premier(&self.o.t, None, |r| self.o.t.nom(r) == "BottomBarGridVisible") {
             self.c_cacher(autres)?; // cases du bas restées ouvertes : plus de bouton pour les fermer
         }
@@ -597,7 +620,11 @@ impl P<'_> {
         self.o.t.deplacer(sw, parent, Some(i))?;
         fixer_classes(&mut self.o.t, sw, &["flex-grow-class"]);
         for (k, z) in ZOOM.into_iter().enumerate() {
-            let cl = if k == 0 { vec!["flex-grow-class", CL_GRAND] } else { vec!["flex-grow-class"] };
+            let cl = match k {
+                0 => vec!["flex-grow-class", CL_GRAND, classe_texte(0)],
+                1 => vec!["flex-grow-class", classe_texte(1)],
+                _ => vec!["flex-grow-class"],
+            };
             let b = self.boite(sw, vec![], &cl)?;
             let c = self.o.t.cloner(cadre, b, None)?;
             if let Some((x, y)) = z {
@@ -625,7 +652,7 @@ pub(crate) fn surcharges(t: &Modele, r: i64) -> Vec<i64> {
 fn site(o: &mut Ouvert, c: &Contexte, cl: &str) -> Result<()> {
     let racine = o.t.racine().and_then(|r| o.t.enfants(r).first().copied()).ok_or_else(|| absent(SITE))?;
     ajouter_classes(&mut o.t, racine, &[cl]);
-    brancher_feuille(o, racine);
+    regles_texte(o, racine)?;
     let id = |k: &str| crate::styles::propriete(k).map_or(0, |x| x.0);
     let px = |v: f64| vec![(3, mapv(vec![("unit", Value::Int(1)), ("value", Value::Float(v))]))];
     let i = o.f.ajouter_regle(&[
@@ -633,6 +660,23 @@ fn site(o: &mut Ouvert, c: &Contexte, cl: &str) -> Result<()> {
         (id("flex-shrink"), String::new(), vec![(2, Value::Float(0.0))]),
     ])?;
     selecteur(o, i, 20, &[&[(cl, 3)], &[("site-header-container", 3)]]);
+    let i = o.f.ajouter_regle(&[(id("font-size"), String::new(), px(NOM))])?;
+    selecteur(o, i, 110, &[&[(CL_NOM, 3)]]);
+    for k in 0..2 {
+        let i = o.f.ajouter_regle(&[(id("font-size"), String::new(), px(NOM_REDUIT))])?;
+        selecteur(o, i, 120, &[&[(classe_texte(k), 3)], &[(CL_NOM, 3)]]);
+        let mot = |v: &str| vec![(7, Value::from(v))];
+        let i = o.f.ajouter_regle(&[(id("flex-direction"), String::new(), mot("row")), (id("align-items"), String::new(), mot("center"))])?;
+        selecteur(o, i, 120, &[&[(classe_texte(k), 3)], &[(CL_FORME, 3)]]);
+        let i = o.f.ajouter_regle(&[(id("margin-bottom"), String::new(), px(0.0)), (id("margin-right"), String::new(), px(10.0))])?;
+        selecteur(o, i, 120, &[&[(classe_texte(k), 3)], &[(CL_FORME_MOT, 3)]]);
+    }
+    for (classe, propriete, grand, moyen) in SERRE {
+        for (k, v) in [grand, moyen].into_iter().enumerate() {
+            let i = o.f.ajouter_regle(&[(id(propriete), String::new(), px(v))])?;
+            selecteur(o, i, 110, &[&[(classe_texte(k), 3)], &[(classe, 3)]]);
+        }
+    }
     // la hauteur intégrée (Petit, Moyen) reste
     let i = o.f.ajouter_regle(&[(id("max-height"), String::new(), px(HAUTEUR_GRAND))])?;
     selecteur(o, i, 110, &[&[(CL_GRAND, 3)], &[(&nom_("Haut"), 6)]]);
