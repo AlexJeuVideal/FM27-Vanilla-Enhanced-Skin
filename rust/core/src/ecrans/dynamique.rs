@@ -1,12 +1,13 @@
-//! Effectif > Dynamique de groupe > Vue d'ensemble, version moderne : une seule tuile (« Problèmes », toute la largeur)
-//! dont le modèle porte la page entière ; même page dans les 3 tailles d'affichage.
+//! Effectif > Dynamique de groupe > Vue d'ensemble, version moderne : une seule tuile (« Soutien de l'entraîneur », toute
+//! la largeur) dont le modèle porte la page entière ; même page dans les 3 tailles d'affichage. Cette tuile-là : la seule
+//! que ni un message ni un autre écran de FM ne reprend (« Problèmes » est dans le message 541, page écrasée dedans).
 //! Grille (ui-tileslayouts) : les autres tuiles sortent aussi de l'ensemble, sinon FM les replace tout seul.
 
 use super::hierarchie::TYPE_RETOUR;
 use super::*;
-use crate::outils::{dynamique_vue_ensemble_appliquer, DYNAMIQUE_BUNDLE, DYNAMIQUE_COMPOSITIONS, DYNAMIQUE_PROBLEMES};
+use crate::outils::{dynamique_vue_ensemble_appliquer, DYNAMIQUE_BUNDLE, DYNAMIQUE_COMPOSITIONS};
 
-pub const VERSION: i64 = 5;
+pub const VERSION: i64 = 6;
 pub(crate) const ECART: f64 = 16.0;
 /// %, cartes de gauche et de droite
 const COTE: f64 = 28.0;
@@ -30,7 +31,13 @@ const ETAGES: [&str; 2] = ["UIPickerDynEnsembleHaut", "UIPickerDynEnsembleBas"];
 const ANNEAUX: &str = "UIPickerDynEnsembleAnneau";
 const COMPOSITION_PETIT: &str = "SquadAtmosphereCardComposition-Small";
 const ENSEMBLE: &str = "SquadAtmosphereCardTileSet";
-const DESCRIPTION: &str = "SquadAtmosphereIssuesTableBlockDescription";
+/// tuile qui porte la page, et sa description
+const TUILE: &str = "ManagerialSupport";
+const DESCRIPTION: &str = "SquadTeamManagerialSupportBlockDescription";
+/// « Problèmes » : son modèle 16x2 est MODELE (notre page), remplacé par celui de ses autres tailles
+const DESCRIPTION_PROBLEMES: &str = "SquadAtmosphereIssuesTableBlockDescription";
+/// tailles de notre page (FM prend la plus large qui rentre)
+const TAILLES_PAGE: [(i64, i64); 4] = [(LARGEUR_MIN, BASE), (16, 2), (20, 3), (20, 4)];
 const CONFIGS: &str = "<Configurations>k__BackingField";
 const LARGEUR_MIN: i64 = 12;
 const BLOC: &str = "SquadDynamicsBlock";
@@ -384,11 +391,11 @@ pub fn grille(a: &mut [Atelier], o: &[Option<Atelier>], retirer: bool, classique
         if !retirer {
             let comps = liste(&tt, "m_gridComponents");
             let large = comps.iter().map(|c| loc(c, "x") + loc(c, "width")).max().unwrap_or(0);
-            let tuile = comps.into_iter().find(|c| txt(c, "m_elementID") == DYNAMIQUE_PROBLEMES);
+            let tuile = comps.into_iter().find(|c| txt(c, "m_elementID") == TUILE);
             let (Some(tuile), true) = (tuile, large >= LARGEUR_MIN) else {
                 return Err(Error(format!("{c} : disposition inattendue, rien enregistré")));
             };
-            une_tuile(&mut tt, tuile, DYNAMIQUE_PROBLEMES, Some((large, BASE)), BASE);
+            une_tuile(&mut tt, tuile, TUILE, Some((large, BASE)), BASE);
         }
         n += usize::from(poser_si(a, p, tt)?);
     }
@@ -402,22 +409,32 @@ pub fn grille(a: &mut [Atelier], o: &[Option<Atelier>], retirer: bool, classique
     tt.set(ELEMENTS, Value::List(neuf));
     n += usize::from(poser_si(a, p, tt)?);
 
-    let p = pid(a, DESCRIPTION)?;
-    let mut tt = a.lire(p)?;
-    let mut configs = liste(&orig.lire(garde)?, CONFIGS);
-    if !retirer {
-        // LARGEUR_MIN de large : gardée à FM (message « Mise à jour dynamique de groupe », carte 541, place de 12x4) ;
-        // en Petit, l'écran prend la copie de BASE rangées de haut
-        let large = |c: &Value| va(c, &["Size", "x"]).and_then(Value::as_i64).unwrap_or(0);
-        for c in configs.iter_mut().filter(|c| large(c) > LARGEUR_MIN) {
-            poser(c, &["AssetRef", "m_AssetGUID"], Value::from(GUID));
+    let guid = |c: &Value| va(c, &["AssetRef", "m_AssetGUID"]).and_then(Value::as_str).unwrap_or("").to_string();
+    for d in [DESCRIPTION, DESCRIPTION_PROBLEMES] {
+        let p = pid(a, d)?;
+        let mut tt = a.lire(p)?;
+        let mut configs = liste(&orig.lire(pid(orig, d)?)?, CONFIGS);
+        if !retirer && d == DESCRIPTION {
+            let patron = configs.first().cloned().ok_or_else(|| absent("configurations de la tuile"))?;
+            for (x, y) in TAILLES_PAGE {
+                let mut c = patron.clone();
+                c.set("Size", xy(x, y));
+                poser(&mut c, &["AssetRef", "m_AssetGUID"], Value::from(GUID));
+                configs.push(c);
+            }
+        } else if !retirer {
+            let autre = configs
+                .iter()
+                .find(|c| va(c, &["Size", "x"]).and_then(Value::as_i64) >= Some(LARGEUR_MIN) && guid(c) != GUID)
+                .map(guid)
+                .ok_or_else(|| absent("modèle large de « Problèmes »"))?;
+            for c in configs.iter_mut().filter(|c| guid(c) == GUID) {
+                poser(c, &["AssetRef", "m_AssetGUID"], Value::from(autre.as_str()));
+            }
         }
-        let mut haute = configs.iter().find(|c| large(c) > LARGEUR_MIN).cloned().ok_or_else(|| absent("configurations larges"))?;
-        haute.set("Size", xy(LARGEUR_MIN, BASE));
-        configs.push(haute);
+        tt.set(CONFIGS, Value::List(configs));
+        n += usize::from(poser_si(a, p, tt)?);
     }
-    tt.set(CONFIGS, Value::List(configs));
-    n += usize::from(poser_si(a, p, tt)?);
     if retirer && classique {
         dynamique_vue_ensemble_appliquer(a)?;
     }

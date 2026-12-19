@@ -6,6 +6,13 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 
 ## Français
 
+### v2.38 (19 décembre 2026)
+
+**Corrections**
+- **Message « Mise à jour dynamique de groupe »** : la nouvelle page de la Dynamique pouvait encore s'afficher écrasée dans ce message de la boîte de réception, malgré la correction de la v2.37. Ce message n'utilise plus rien de notre page.
+
+Après la mise à jour, réinstalle le skin depuis l'app, FM fermé : sans ça, le message reste comme avant.
+
 ### v2.37 (19 décembre 2026)
 
 **Effectif**
@@ -1497,6 +1504,13 @@ Six écrans du jeu refaits à neuf, dans un même style : des cartes aux couleur
 ---
 
 ## English
+
+### v2.38 (19 December 2026)
+
+**Fixes**
+- **Team dynamics update message**: the new Dynamics page could still show up squashed inside this inbox message, despite the v2.37 fix. That message no longer uses any part of our page.
+
+After updating, reinstall the skin from the app, with FM closed: otherwise the message stays as it was.
 
 ### v2.37 (19 December 2026)
 
