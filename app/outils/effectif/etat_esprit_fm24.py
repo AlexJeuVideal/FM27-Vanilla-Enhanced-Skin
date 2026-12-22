@@ -67,14 +67,17 @@ COULEURS = ["#9E2430",   # 0 très mécontent — rouge
             "#2E9A48",   # 5 satisfait — vert
             "#17705A"]   # 6 ravi — vert-bleu (« Satisfait » de l'État d'esprit FM24)
 NEUTRE = (1, 1, 1, 0.06)
-MARGE_CASE = 1        # px autour du fond coloré
+CASE_HAUTEUR = 52     # px = hauteur d'une ligne du tableau (FixedElementSize) ; FM bloque la cellule à 36
+FILET = 2             # px entre deux joueurs ; et entre deux colonnes (v4)
 LOGO = 16             # px
 TEXTE = 11            # px ; un texte trop long passe sur deux lignes (« Extrêmement / bon »)
 # colonne du nom (FM : 908 px, min 592 / 596, min 264) : moins large -> plus de place pour les cases et leurs titres
 NOM_LARGEUR = {"portrait-name-description-large": (520, 320), "portrait-name-description": (420, 260)}
 # =====================================================================================================
 
-VERSION = 2   # v2 : libellés accordés au joueur (f97abdf5), texte de l'Entraînement dans chaque bande, textes sur
+VERSION = 4   # v4 (le joueur : « un micro séparateur ») : filet entre les colonnes aussi ; # v3 (2026-12-22, le joueur : « trop gros espace entre chaque… bien les fondre ») : cases bord à bord,
+#               toute la hauteur de la ligne (Rust encore v2 : à reporter)
+#               v2 : libellés accordés au joueur (f97abdf5), texte de l'Entraînement dans chaque bande, textes sur
 #               deux lignes, titres Entraînement / Gestion / Temps de jeu, colonne du nom réduite
 VUES = os.path.join(nb.AA, "ui-tableviews_assets_all.bundle")
 FABRIQUES = os.path.join(nb.AA, "ui-tablefactories_assets_all.bundle")
@@ -198,15 +201,19 @@ def nouvelle_colonne(rows, cid, cfg):
     return r
 
 
+# colonnes de CE script dans la fabrique ; jamais « uipicker- » seul : celle de selections_retirer y est aussi
+A_NOUS = ("uipicker-happiness-", "uipicker-case-")
+
+
 def fabrique_appliquer(env):
-    """crée nos colonnes dans PlayerTableFactory (env déjà chargé), enlève les « uipicker-… » plus voulues ou
+    """crée nos colonnes dans PlayerTableFactory (env déjà chargé), enlève les nôtres plus voulues ou
     d'une autre version ; True si changé"""
     change = False
     for o, tt in monos(env, FABRIQUE):
         rows = tt["m_rowData"]
         creer = a_creer()
         voulu = {cid: nouvelle_colonne(rows, cid, cfg) for cid, cfg in creer.items()}
-        garde = [r for r in rows if not r["m_id"].startswith("uipicker-")
+        garde = [r for r in rows if not r["m_id"].startswith(A_NOUS)
                  or (r["m_id"] in voulu and json.dumps(r) == json.dumps(voulu[r["m_id"]]))]
         if len(garde) != len(rows):
             rows[:] = garde
@@ -226,7 +233,7 @@ def fabrique_retirer(env):
     change = False
     for o, tt in monos(env, FABRIQUE):
         avant = len(tt["m_rowData"])
-        tt["m_rowData"] = [r for r in tt["m_rowData"] if not r["m_id"].startswith("uipicker-")]
+        tt["m_rowData"] = [r for r in tt["m_rowData"] if not r["m_id"].startswith(A_NOUS)]
         if len(tt["m_rowData"]) != avant:
             o.save_typetree(tt)
             change = True
@@ -289,7 +296,7 @@ def _modules():
     import arbre as sm
     from attributs_tout_cocher import ouvrir, original
     for k, v in {"color": (65536, 4), "font-size": (65537, 3), "-unity-text-align": (65546, 7),
-                 "white-space": (65552, 7)}.items():
+                 "white-space": (65552, 7), "height": (131087, 3)}.items():
         sm.PROPRIETES.setdefault(k, v)
     return ipc, ni, sm, ouvrir, original
 
@@ -339,11 +346,12 @@ def construire_case(t, sorte, outils):
     t.sd(cadre)["name"], t.sd(cadre)["name_UxmlAttributeFlags"] = NOM_CASE, 1
     t.elem(cadre)["m_Classes"] = []
     t.styles.style(t, cadre, {"flex-grow": 1, "flex-direction": "column", "justify-content": "center",
-                              "align-items": "center", "align-self": "stretch", **ipc.MARGES(MARGE_CASE)})
+                              "align-items": "center", "align-self": "stretch", **ipc.MARGES(0), "margin-bottom": FILET, "margin-right": FILET})
     r = t.parent[cadre]
     while r != racine:   # BindingExpect / BindingSetter : toute la case
         t.styles.style(t, r, {"flex-grow": 1, "align-self": "stretch"})
         r = t.parent[r]
+    t.styles.style(t, expect, {"height": CASE_HAUTEUR, "padding": 0, "align-items": "stretch"})   # classe FM : 36 px + marges
     if sorte in ("categorie", "training"):   # paramètre « texte » (phrase / libellé FM de la catégorie)
         params = t.sd(expect)["Parameters"]
         p = copy.deepcopy(next(x for x in params if x["name"] == "level"))

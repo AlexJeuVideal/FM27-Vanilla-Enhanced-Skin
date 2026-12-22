@@ -6,7 +6,7 @@
 use super::*;
 use crate::hierarchie::{self as hp, Habit, Options, Rgba, GROUPE, GROUPES, OP_SUP, RELATION, SEUIL_CONTRE, SEUIL_POUR};
 
-pub const VERSION: i64 = 6;
+pub const VERSION: i64 = 8;
 /// largeur de l'étage (%) -> couleur : or, argent, bronze, bleu ; entraîneur
 const BANDEAUX: [(f64, [f64; 3]); 5] = [
     (40.0, [0.95, 0.77, 0.25]),
@@ -123,7 +123,7 @@ fn bandeau(o: &mut Ouvert, tier: i64, frame: i64, header: i64, largeur: f64, cou
     let rvb = BANDEAUX.iter().find(|b| b.0 == largeur).ok_or_else(|| absent("couleur de l'étage"))?.1;
     let css = css! {
         "background-color" => voile(rvb, BANDEAU.0), "border-color" => voile(rvb, BANDEAU.1), "border-bottom-width" => 2,
-        "border-radius" => 8, "padding" => 3,
+        "border-radius" => CARTE_ARRONDI, "padding" => 3,
     };
     o.f.styler(&mut o.t, header, &css)?;
     let m = premier(&o.t, Some(header), |r| r != header && typ(&o.t, r) == "VisualElement").ok_or_else(|| absent("bandeau de la hiérarchie"))?;
@@ -133,7 +133,7 @@ fn bandeau(o: &mut Ouvert, tier: i64, frame: i64, header: i64, largeur: f64, cou
     sans_clic(&mut o.t, reflet);
     let css = css! {
         "position" => "absolute", "left" => 0, "right" => 0, "top" => 0, "height" => pct(50.0),
-        "background-color" => [1.0, 1.0, 1.0, BANDEAU.2], "border-radius" => 8,
+        "background-color" => [1.0, 1.0, 1.0, BANDEAU.2], "border-radius" => CARTE_ARRONDI,
     };
     o.f.styler(&mut o.t, reflet, &css)
 }

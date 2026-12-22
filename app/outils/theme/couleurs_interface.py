@@ -198,6 +198,7 @@ TUILES_FM = "#1E2129"           # --colours-ui-soft (choisir celle-ci = comme FM
 # v15 (2026-11-09, le joueur : « brancher l'en-tête sur la couleur des tuiles ») : cartes de l'en-tête de la fiche
 # joueur (entete_tuile v31, classe CL_CARTE) : règle « .classe { fond } » ajoutée à AlwaysAppliedStyleSheet
 ENTETE_CARTE = "uipicker-entete-carte"
+ENTETE_OPACITE_MAX = 0.85      # 2026-12-22, le joueur : nos tuiles toujours un peu transparentes (= ecrans::TUILE_OPACITE, Rust)
 TUILES_SURVOL = 0.06            # survol : clarté (0..1) ajoutée à la couleur choisie (retirée si elle est très claire)
 # tuiles=panneau (2026-11-07, demande du joueur : « comme la grande tuile du milieu ») : fond du grand panneau des fiches
 # (.sicard-container-large = var(--midnight-alpha-65) de FM) : couleur + transparence, le fond de la page passe dessous
@@ -1124,7 +1125,7 @@ def ecrire_styles(infobulle="marqueur", cfg=None, essai=False):
             if n:
                 fait.append(f"tuiles {n}")
             if tt.get("m_Name") == FEUILLE_TEXTE:
-                _entete_cartes(tt, tuiles, tuiles_alpha)
+                _entete_cartes(tt, tuiles, min(tuiles_alpha, ENTETE_OPACITE_MAX))
                 fait.append("cartes de l'en-tête")
         for k, cls, txt, nom in match:
             n = _fonds_classes(tt, cls, to_rgb(cfg[k]), alpha(cfg[k]), txt)

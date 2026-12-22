@@ -987,7 +987,7 @@ impl Styles {
         if let Some((c, a)) = self.tuiles {
             fait |= tuiles(f, c, a) > 0;
             if f.nom == FEUILLE_TEXTE {
-                ajouter_regle_simple(f, ENTETE_CARTE, FOND_ID, c, a);
+                ajouter_regle_simple(f, ENTETE_CARTE, FOND_ID, c, a.min(crate::ecrans::TUILE_OPACITE));
                 fait = true;
             }
         }

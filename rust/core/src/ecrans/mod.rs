@@ -38,8 +38,13 @@ pub(crate) use css;
 pub mod cercles;
 pub mod club;
 pub mod dynamique;
+pub mod etat_esprit;
+pub mod finances;
 pub mod hierarchie;
+pub mod medical;
+pub mod portail;
 pub mod prets;
+pub mod profil_entraineur;
 pub mod staff;
 
 /// Option de chaque écran : « moderne » (de base) ou « classique » (l'écran d'avant la v2.36)
@@ -67,6 +72,11 @@ pub const ECRANS: &[Ecran] = &[
     Ecran { nom: "ecran_staff", parent: Some("staff_fm24"), appliquer: staff::appliquer, retirer: staff::retirer, bundles: staff::BUNDLES, autres: Some(staff::autres) },
     Ecran { nom: "ecran_club", parent: Some("club_page_bas"), appliquer: club::appliquer, retirer: club::retirer, bundles: &[], autres: None },
     Ecran { nom: "ecran_prets", parent: None, appliquer: prets::appliquer, retirer: prets::retirer, bundles: &[], autres: None },
+    Ecran { nom: "ecran_etat_esprit", parent: Some("etat_esprit_fm24"), appliquer: etat_esprit::appliquer, retirer: etat_esprit::retirer, bundles: &[], autres: None },
+    Ecran { nom: "ecran_finances", parent: Some("finances_tuile_unique"), appliquer: finances::appliquer, retirer: finances::retirer, bundles: &[], autres: None },
+    Ecran { nom: "ecran_portail", parent: None, appliquer: portail::appliquer, retirer: portail::retirer, bundles: portail::BUNDLES, autres: Some(portail::autres) },
+    Ecran { nom: "ecran_medical", parent: None, appliquer: medical::appliquer, retirer: medical::retirer, bundles: medical::BUNDLES, autres: Some(medical::autres) },
+    Ecran { nom: "ecran_profil_entraineur", parent: None, appliquer: profil_entraineur::appliquer, retirer: profil_entraineur::retirer, bundles: &[], autres: None },
 ];
 
 pub fn ecran(nom: &str) -> Option<&'static Ecran> {
@@ -84,9 +94,12 @@ const EFFETS: i64 = 6;
 /// impose aussi colonne, 100 % de haut et de large : jamais sur un élément qui a un contenu.
 const FOND_TUILE: &str = "uipicker-fond-tuile";
 /// Fond des tuiles de FM : celui que l'app recolore (clé « tuiles » : couleur + opacité). Jamais de fond en dur.
-const CLASSE_FOND: &str = "layout-tile-interaction-none";
+pub(crate) const CLASSE_FOND: &str = "layout-tile-interaction-none";
+/// Toutes NOS tuiles restent un peu transparentes (règle du joueur, 2026-12-22) : sur le jeu de base (couleur de FM
+/// opaque) comme sur les thèmes (en plus de leur transparence). Posé sur un calque VIDE : le contenu garde son opacité.
+pub(crate) const TUILE_OPACITE: f64 = 0.85;
 pub(crate) const CARTE_LISERE: [f64; 4] = [1.0, 1.0, 1.0, 0.09];
-pub(crate) const CARTE_ARRONDI: f64 = 10.0;
+pub(crate) const CARTE_ARRONDI: f64 = 4.0;
 pub(crate) const VOILE_SURVOL: [f64; 4] = [1.0, 1.0, 1.0, 0.09];
 pub(crate) const LISERE_SURVOL: [f64; 4] = [1.0, 1.0, 1.0, 0.45];
 pub(crate) const VOILE_CLIC: [f64; 4] = [1.0, 1.0, 1.0, 0.22];
@@ -94,7 +107,7 @@ const PHOTO_SURVOL: f64 = 1.06;
 /// s, apparition des effets
 const DUREE: f64 = 0.14;
 pub(crate) const TUILE_LISERE: [f64; 4] = [1.0, 1.0, 1.0, 0.08];
-pub(crate) const TUILE_ARRONDI: f64 = 10.0;
+pub(crate) const TUILE_ARRONDI: f64 = 4.0;
 pub(crate) const TUILE_ECART: f64 = 8.0;
 /// niveau de FM (0 à 7) -> visage de FM (1 rouge … 5 vert)
 const VISAGES: [(i32, i32); 8] = [(0, 1), (1, 1), (2, 2), (3, 2), (4, 3), (5, 4), (6, 4), (7, 5)];
@@ -103,10 +116,13 @@ const VISAGE_TAILLE: f64 = 24.0;
 const EXCELLENT: [f64; 4] = [0.36, 0.89, 0.55, 1.0];
 /// grandes cartes (page club, Dynamique, Staff)
 pub(crate) const GRANDE_LISERE: [f64; 4] = [1.0, 1.0, 1.0, 0.11];
-pub(crate) const GRANDE_ARRONDI: f64 = 12.0;
+pub(crate) const GRANDE_ARRONDI: f64 = 4.0;
 const GRANDE_MARGE: f64 = 12.0;
-pub(crate) const TITRE: f64 = 22.0;
-pub(crate) const STYLE_TITRE: [&str; 2] = ["thematic-sm", "global-text-primary"];
+/// titres et angles des tuiles de FM (demande du joueur, 2026-12-22 : « la police et le style de FM partout »)
+pub(crate) const TITRE: f64 = 14.0;
+pub(crate) const STYLE_TITRE: [&str; 3] = ["layout-modules-tiles-title-color", "thematic-sm", "tile-title-color"];
+/// chiffre mis en avant : 22 px gras, comme les blocs de FM
+pub(crate) const CHIFFRE: [&str; 2] = ["heading-xl", "global-text-primary"];
 /// écrans en une page : même page dans les 3 tailles (Grand, Moyen, Petit), plus grande que la place puis réduite.
 /// FM grossit de 1,5 / 1,2 ; 1,15 / 1,10 = un peu plus gros qu'en Petit.
 pub(crate) const ZOOM: [Option<f64>; 3] = [Some(1.15 / 1.5), Some(1.10 / 1.2), None];
@@ -269,8 +285,13 @@ pub(crate) fn garder_classes(t: &mut Modele, r: i64, garder: impl Fn(&str) -> bo
 }
 
 pub(crate) fn fixer_classes(t: &mut Modele, r: i64, c: &[&str]) {
-    t.set_classes(r, c.iter().map(|x| x.to_string()).collect());
+    poser_classes(t, r, c);
     regle_vide(t, r);
+}
+
+/// les classes seules ; la règle de l'élément reste
+pub(crate) fn poser_classes(t: &mut Modele, r: i64, c: &[&str]) {
+    t.set_classes(r, c.iter().map(|x| x.to_string()).collect());
 }
 
 /// SIText : texte fixe au lieu de sa liaison
@@ -474,10 +495,10 @@ pub(crate) fn bouton_plein(o: &mut Ouvert, src: &Sources, parent: i64, nom: &str
 }
 
 /// un calque vide derrière le contenu de chaque élément marqué FOND_TUILE (même arrondi que lui)
-fn poser_fonds(o: &mut Ouvert, src: &Sources) -> Result<()> {
+fn poser_fonds(o: &mut Ouvert, src: &Sources, opacite: f64) -> Result<()> {
     for r in o.t.trouver(|t, r| t.classes(r).iter().any(|c| c == FOND_TUILE)) {
         garder_classes(&mut o.t, r, |c| c != FOND_TUILE);
-        let f = calque(o, src, r, "", vec![], &[CLASSE_FOND])?;
+        let f = calque(o, src, r, "", css! { "opacity" => opacite }, &[CLASSE_FOND])?;
         o.t.deplacer(f, r, Some(0))?;
         let arrondi: Regle = regle_de(o, r)?.into_iter().filter(|p| p.0 == RAYON).collect();
         if !arrondi.is_empty() {
@@ -492,8 +513,18 @@ fn poser_fonds(o: &mut Ouvert, src: &Sources) -> Result<()> {
 /// modèle fini -> ce qu'il faut écrire (modèle + feuille)
 pub(crate) fn ecrire(mut o: Ouvert, src: Option<&Sources>) -> Result<Vec<Ecrit>> {
     if let Some(s) = src {
-        poser_fonds(&mut o, s)?;
+        poser_fonds(&mut o, s, TUILE_OPACITE)?;
     }
+    ecrits(o)
+}
+
+/// pareil, fonds des tuiles à l'opacité choisie dans l'app seule (Portail : comme les tuiles de FM à côté)
+pub(crate) fn ecrire_plein(mut o: Ouvert, src: &Sources) -> Result<Vec<Ecrit>> {
+    poser_fonds(&mut o, src, 1.0)?;
+    ecrits(o)
+}
+
+fn ecrits(mut o: Ouvert) -> Result<Vec<Ecrit>> {
     o.t.finir();
     let mut out = Vec::new();
     if o.f.modifiee {
@@ -814,6 +845,28 @@ impl<'a> P<'a> {
         Ok(x)
     }
 
+    /// texte traduit par FM d'après son numéro, sur la liaison du texte `debug` de `modele`
+    pub fn texte_id(&mut self, modele: &str, debug: &str, numero: i32, parent: i64, classes: &[&str], css: Css) -> Result<i64> {
+        let x = self.texte_de(modele, debug, parent, classes, css)?;
+        let vf = self.o.t.sd_mut(x).and_then(|d| va_mut(d, &["TextBinding", "m_visualFunction"])).ok_or_else(|| absent(debug))?;
+        let mut args = arguments_de(vf)?;
+        let mut n = 0;
+        for a in args.iter_mut() {
+            let (ty, j) = arg_type(a)?;
+            if ty.ends_with("TranslationID]") {
+                a.truncate(j);
+                a.extend(numero.to_le_bytes());
+                a.extend(b"\x01\x08UIPicker");
+                n += 1;
+            }
+        }
+        if n != 1 {
+            return Err(absent(format!("{modele} : numéro du texte « {debug} »")));
+        }
+        poser_arguments(vf, &args);
+        Ok(x)
+    }
+
     pub fn texte_fixe(&mut self, texte: &str, parent: i64, classes: &[&str], css: Css) -> Result<i64> {
         let x = self.texte(parent, classes, css)?;
         if let Some(sd) = self.o.t.sd_mut(x) {
@@ -851,6 +904,10 @@ impl<'a> P<'a> {
     /// événement « ouvrir l'écran » d'un bouton de FM
     pub fn ecran(&self, quoi: &str) -> Result<Value> {
         let (_, modele, guid) = self.ecrans.iter().find(|e| e.0 == quoi).ok_or_else(|| absent(quoi))?;
+        self.vers_ecran(modele, guid)
+    }
+
+    pub fn vers_ecran(&self, modele: &str, guid: &str) -> Result<Value> {
         let s = self.source(modele)?;
         let ev = s
             .t

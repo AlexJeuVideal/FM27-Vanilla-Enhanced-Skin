@@ -19,7 +19,7 @@ CATEGORIES = [
     ("entrainement", "Entraînement", "Training"),
     ("tactiques", "Tactiques", "Tactics"),
     ("match", "Match", "Match"),
-    ("calendrier", "Calendrier", "Calendar"),
+    ("calendrier", "Portail et calendrier", "Portal and calendar"),
     ("tableaux", "Tableaux de joueurs (colonnes)", "Player tables (columns)"),
     ("haut_du_jeu", "Haut de l'écran", "Top of the screen"),
     ("theme", "Couleurs (fond, barres du haut, accent)", "Colours (background, top bars, accent)"),
@@ -334,6 +334,28 @@ FONCTIONS = {
     "ecran_prets": dict(cat="effectif", textes=True,
                         fr="Prêts : joueurs prêtés en cartes, clic sur une carte = sa fiche de prêt à droite",
                         en="Loans: loaned players as cards, click a card = their loan details on the right"),
+    # 2026-12-22 (le joueur, essais validés : « le nouveau choix de base, ce qu'il y avait avant toujours en option ») :
+    # v2.39. Avec une fonction classique : réglage Moderne / Classique sous sa tuile ; sans : la case les retire (écran de FM)
+    "ecran_etat_esprit": dict(cat="effectif", textes=True, fr="État d'esprit : écran moderne", en="Happiness: modern screen"),
+    "ecran_finances": dict(cat="finances", textes=True, fr="Vue d'ensemble des Finances : écran moderne",
+                           en="Finances Overview: modern screen"),
+    "ecran_portail": dict(cat="calendrier", textes=True,
+                          fr="Portail : prochain match, calendrier, classement et statistiques sur un seul écran, tuiles "
+                             "utiles à droite. Décoché : le Portail de FM",
+                          en="Portal: next match, calendar, table and stats on a single screen, useful tiles on the "
+                             "right. Unticked: FM's own Portal",
+                          aide=RESET_DISPOSITIONS),
+    "ecran_medical": dict(cat="effectif", textes=True,
+                          fr="Centre médical : blessés, fiche du blessé choisi, joueurs à risque et bilan de la saison sur "
+                             "un seul écran. Décoché : l'écran de FM",
+                          en="Medical Centre: injured players, details of the selected one, players at risk and season "
+                             "summary on a single screen. Unticked: FM's own screen",
+                          aide=RESET_DISPOSITIONS),
+    "ecran_profil_entraineur": dict(cat="club", textes=True,
+                                    fr="Mon profil : attributs, contrat, bilan au club, parcours et trophées de ton "
+                                       "entraîneur en tuiles. Décoché : l'écran de FM",
+                                    en="My Profile: your manager's attributes, contract, club record, career and "
+                                       "trophies as tiles. Unticked: FM's own screen"),
     "etat_esprit_fm24": dict(cat="effectif",
                              fr="État d'esprit : colonnes de satisfaction comme FM24",
                              en="Happiness: satisfaction columns like FM24"),
@@ -686,6 +708,11 @@ OU = {
     "ecran_club": ("Club > Vue d'ensemble", "Club > Overview"),
     "ecran_staff": ("Club > Staff > Vue d'ensemble", "Club > Staff > Overview"),
     "ecran_prets": ("Effectif > Prêts", "Squad > Loans"),
+    "ecran_etat_esprit": ("Effectif > Dynamique > État d'esprit", "Squad > Dynamics > Happiness"),
+    "ecran_finances": ("Club > Finances > Vue d'ensemble", "Club > Finances > Overview"),
+    "ecran_portail": ("Portail > Vue d'ensemble", "Portal > Overview"),
+    "ecran_medical": ("Effectif > Centre médical", "Squad > Medical Centre"),
+    "ecran_profil_entraineur": ("Portail > Carrière > Mon profil", "Portal > Career > My Profile"),
     "etat_esprit_fm24": ("Effectif > Dynamique > État d'esprit", "Squad > Dynamics > Happiness"),
     "jeunes_candidats_fm24": ("Boîte de réception (message des jeunes) > Jeunes candidats",
                               "Inbox (youth intake message) > Youth Candidates"),
@@ -758,7 +785,7 @@ ORDRE_SKIN = [
     "match_haut", "theme_fond", "colonne_personnalite",
     "recherches_ciblees",   # après colonne_personnalite (son menu recopie celui de la Base de données)
     "colonne_temperament",   # après colonne_personnalite (placée après Personnalité) et recherches_ciblees
-    "finances_tuile_unique", "graphes_finances",
+    "finances_tuile_unique",
     "graphes_attributs",
     "hierarchie_pyramide", "photos_tactiques",
     "pieds_cartes_terrain",   # après photos_tactiques (mêmes cartes, que photos_tactiques refait depuis l'original)
@@ -808,6 +835,8 @@ ORDRE_SKIN = [
     "tuile_blessures",
     # écrans modernes (Rust seulement) : après les fonctions classiques des mêmes écrans et le thème
     "ecran_hierarchie", "ecran_cercles", "ecran_dynamique", "ecran_club", "ecran_staff", "ecran_prets",
+    "ecran_etat_esprit", "ecran_finances", "ecran_portail", "ecran_medical", "ecran_profil_entraineur",
+    "graphes_finances",   # après les deux écrans des Finances, qui refont FinanceOverviewGraphsBlock
     # 2026-12-12 : choix Attributs / Polygone / Stats /90 de la fiche, après tout ce qui écrit PlayerAttributesLargeBlock
     "fiche_stats90",
     # mode Moneyball : tout en dernier, par-dessus la fiche, l'infobulle, les rapports (et rapport_recrutement_fm24)
@@ -825,6 +854,7 @@ SUIVANTS = {
     "theme_fond": ["ecran_club"],   # lueur du club : avec un thème seulement
     "hierarchie_pyramide": ["ecran_hierarchie"], "cercles_amis_cartes": ["ecran_cercles"],
     "dynamique_vue_ensemble": ["ecran_dynamique"], "staff_fm24": ["ecran_staff"],
+    "etat_esprit_fm24": ["ecran_etat_esprit"], "ecran_finances": ["graphes_finances"],
     # bandeau du club, bulle du club : leurs notes + étoiles d'installations suivent l'interrupteur des notes /20
     "notes_installations": ["club_bandeau_installations", "club_infobulle_offres", "ecran_club"],
     # leurs boutons réécrits (écrits) : effectif_equipes (ajout Kinito 26.10) les remet en icônes, selon son option ;
@@ -892,7 +922,7 @@ SUIVANTS = {
                              "ecran_staff"],
     "recherches_ciblees": ["colonne_temperament", "etoiles_staff", "selections_retirer", "ecran_staff"],
     # la tuile unique réécrit FinanceOverviewGraphsBlock depuis l'original : les points des courbes sont refaits dessus
-    "finances_tuile_unique": ["graphes_finances"],
+    "finances_tuile_unique": ["ecran_finances", "graphes_finances"],
     # infobulle du joueur remise d'origine par infobulle_pieds : logos de Taille (tuile_forme) refaits dessus
     # + temperament_infos : sa ligne Média posée après tomberait dans notre rangée Personnalité de l'infobulle
     "infobulle_pieds": ["tuile_forme", "temperament_infos", "moneyball"],
@@ -946,6 +976,8 @@ BLOQUES_MONEYBALL = {"temperament_infos": _RAISON_MB, "colonne_temperament": _RA
 
 # zones d'essai : jamais dans le choix 1, retirées au début du choix 1
 ESSAIS = ["essai_noms_installations", "essai_retour_entrainement", "essai_ids_attributs",
+          # 2026-12-22 : écrans modernes, pizza et Portail devenus ecran_* / pizza_style (Rust, v2.39) ; scripts dans
+          # archives\essais (essai_portail_messages : refusé)
           "essai_raccourcis_selections",   # 2026-11-13 : sonde des sous-entrées de Sélect. rapide ; 2026-11-14 :
                                            # remplacé par kinito_raccourcis_selections, gardé pour retirer l'essai
           "essai_valeurs_criteres",   # 2026-11-12 : valeur cachée des conditions de recherche (notes du staff ?)
@@ -1022,7 +1054,8 @@ MIGRATION = {
 # écran moderne -> fonction classique du même écran (pas de tuile à lui dans l'app ; Rust : ecrans::ECRANS, parent)
 ECRANS_MODERNES = {"ecran_hierarchie": "hierarchie_pyramide", "ecran_cercles": "cercles_amis_cartes",
                    "ecran_dynamique": "dynamique_vue_ensemble", "ecran_club": "club_page_bas",
-                   "ecran_staff": "staff_fm24"}
+                   "ecran_staff": "staff_fm24",
+                   "ecran_etat_esprit": "etat_esprit_fm24", "ecran_finances": "finances_tuile_unique"}
 
 assert sorted(ORDRE_SKIN) == sorted(FONCTIONS), set(ORDRE_SKIN) ^ set(FONCTIONS)
 assert sorted(OU) == sorted(FONCTIONS), set(OU) ^ set(FONCTIONS)

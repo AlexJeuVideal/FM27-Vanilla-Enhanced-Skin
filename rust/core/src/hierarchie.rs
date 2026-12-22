@@ -40,7 +40,7 @@ const COULEUR_CONTRE: Rgba = [0.78, 0.18, 0.18, 0.60];
 const COULEUR_CHOISI: Rgba = [0.85, 0.87, 0.92, 0.22];
 pub(crate) const SEUIL_POUR: i32 = 10;
 pub(crate) const SEUIL_CONTRE: i32 = -50;
-const VERSION: i64 = 11;
+const VERSION: i64 = 12;
 pub(crate) const SELECTION: &str = "selected-person";
 pub(crate) const CONTEXTE: &str = "reportcontextteam";
 pub(crate) const TYPE_EQUIPE: i64 = 1145176088;
@@ -426,7 +426,23 @@ fn marges(v: f64) -> Vec<(&'static str, Value)> {
 fn poser_carte(
     o: &mut Ouvert, parent: i64, src: &Sources, nom: &str, tailles: (f64, f64, f64, f64), kw: &Options,
 ) -> Result<i64> {
-    kw.remplir.unwrap_or(remplir_carte)(o, parent, src, nom, tailles, kw)
+    if let Some(remplir) = kw.remplir {
+        return remplir(o, parent, src, nom, tailles, kw);
+    }
+    // fond de la carte : couleur des tuiles (thème), un peu transparente
+    let c = remplir_carte(o, parent, src, nom, tailles, kw)?;
+    o.f.styler(&mut o.t, c, &[("background-color", rgba([0.0; 4]))])?;
+    let f = vide(o, src, c, "")?;
+    sans_clic(&mut o.t, f);
+    o.t.set_classes(f, vec![crate::ecrans::CLASSE_FOND.into()]);
+    let mut css = plein();
+    css.extend([
+        ("border-radius", Value::Float(CARTE_ARRONDI)),
+        ("opacity", Value::Float(crate::ecrans::TUILE_OPACITE)),
+    ]);
+    o.f.styler(&mut o.t, f, &css)?;
+    o.t.deplacer(f, c, Some(0))?;
+    Ok(c)
 }
 
 /// carte sous `parent`, pour la personne « binding »

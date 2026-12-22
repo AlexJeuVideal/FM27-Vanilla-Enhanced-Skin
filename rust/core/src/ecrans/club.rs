@@ -8,7 +8,7 @@ use super::*;
 use crate::hierarchie::index_de;
 use crate::pouces::chemin_arg;
 
-pub const VERSION: i64 = 14;
+pub const VERSION: i64 = 17;
 /// px, haut de page ; plus haut = le bas dépasse de l'écran
 const HAUTEUR: f64 = 528.0;
 /// en Grand : place gagnée pour grossir la page
@@ -18,9 +18,8 @@ const ECART: f64 = 16.0;
 /// %, colonnes de gauche et de droite
 const COTE: f64 = 25.0;
 const LOGO: f64 = 112.0;
-/// nom du club : Petit ; Grand et Moyen (la carte y est moins haute : un nom sur 2 lignes doit tenir)
-const NOM: f64 = 46.0;
-const NOM_REDUIT: f64 = 42.0;
+/// nom du club : un nom sur 2 lignes doit tenir (à 46, sans marge en Petit)
+const NOM: f64 = 42.0;
 const CL_NOM: &str = "uipicker-page-club-nom";
 const MAILLOT: (f64, f64) = (122.0, 150.0);
 /// voile noir sur la couleur du club (texte blanc lisible sur un club clair)
@@ -46,7 +45,7 @@ const SERRE: [(&str, &str, f64, f64); 2] = [
     ("uipicker-page-club-serre-bloc", "margin-top", -6.0, -3.0),
     ("uipicker-page-club-serre-case", "margin-top", -3.5, -2.0),
 ];
-/// Grand, Moyen : les résultats à droite du mot « Forme » (dessous en Petit)
+/// les résultats à droite du mot « Forme » (dessous, un nom sur 2 lignes était coupé)
 const CL_FORME: &str = "uipicker-page-club-forme";
 const CL_FORME_MOT: &str = "uipicker-page-club-forme-mot";
 /// px, hauteur imposée par FM (.site-header-container)
@@ -228,7 +227,7 @@ impl P<'_> {
         let nom = self.copier(INFOS, "nom du club", b, vec![], |t, r| t.liaison(r, "TextBinding").as_deref() == Some("club.LongName"))?;
         garder_classes(&mut self.o.t, nom, |k| k != "fm-club-primary-color");
         self.style(nom, css! { "color" => BLANC, "white-space" => "normal", "max-width" => pct(100.0) })?;
-        // taille par classe (règles : `site`) : un style intégré vaudrait pour les 3 tailles d'affichage
+        // taille par classe (règle : `site`)
         let police = crate::styles::propriete("font-size").map_or(0, |x| x.0);
         let reste: Regle = regle_de(&self.o, nom)?.into_iter().filter(|p| p.0 != police).collect();
         poser_regle(&mut self.o, nom, &reste)?;
@@ -662,15 +661,11 @@ fn site(o: &mut Ouvert, c: &Contexte, cl: &str) -> Result<()> {
     selecteur(o, i, 20, &[&[(cl, 3)], &[("site-header-container", 3)]]);
     let i = o.f.ajouter_regle(&[(id("font-size"), String::new(), px(NOM))])?;
     selecteur(o, i, 110, &[&[(CL_NOM, 3)]]);
-    for k in 0..2 {
-        let i = o.f.ajouter_regle(&[(id("font-size"), String::new(), px(NOM_REDUIT))])?;
-        selecteur(o, i, 120, &[&[(classe_texte(k), 3)], &[(CL_NOM, 3)]]);
-        let mot = |v: &str| vec![(7, Value::from(v))];
-        let i = o.f.ajouter_regle(&[(id("flex-direction"), String::new(), mot("row")), (id("align-items"), String::new(), mot("center"))])?;
-        selecteur(o, i, 120, &[&[(classe_texte(k), 3)], &[(CL_FORME, 3)]]);
-        let i = o.f.ajouter_regle(&[(id("margin-bottom"), String::new(), px(0.0)), (id("margin-right"), String::new(), px(10.0))])?;
-        selecteur(o, i, 120, &[&[(classe_texte(k), 3)], &[(CL_FORME_MOT, 3)]]);
-    }
+    let mot = |v: &str| vec![(7, Value::from(v))];
+    let i = o.f.ajouter_regle(&[(id("flex-direction"), String::new(), mot("row")), (id("align-items"), String::new(), mot("center"))])?;
+    selecteur(o, i, 110, &[&[(CL_FORME, 3)]]);
+    let i = o.f.ajouter_regle(&[(id("margin-bottom"), String::new(), px(0.0)), (id("margin-right"), String::new(), px(10.0))])?;
+    selecteur(o, i, 110, &[&[(CL_FORME_MOT, 3)]]);
     for (classe, propriete, grand, moyen) in SERRE {
         for (k, v) in [grand, moyen].into_iter().enumerate() {
             let i = o.f.ajouter_regle(&[(id(propriete), String::new(), px(v))])?;

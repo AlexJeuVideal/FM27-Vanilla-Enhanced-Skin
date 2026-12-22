@@ -478,7 +478,9 @@ impl Serveur {
             if self.actif(crate::installation::parent_ecran(script).unwrap_or(script)) {
                 self.lancer_fonction(script, "appliquer", s);
                 // l'écran moderne reprend des morceaux de la fonction classique : refait avec elle
-                for e in suivants(script).iter().filter(|n| fm27_core::ecrans::ecran(n).is_some()) {
+                // et ce qui passe après un écran moderne le retouche (points des courbes des Finances)
+                let ecran = |n: &str| fm27_core::ecrans::ecran(n).is_some();
+                for e in suivants(script).iter().filter(|n| ecran(script) || ecran(n)) {
                     self.si_actif(e, s);
                 }
             } else if i == 0 {

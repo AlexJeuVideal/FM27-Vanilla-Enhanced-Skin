@@ -2517,10 +2517,12 @@ fn traits_defilement(l: &Lecture, t: &mut Modele, f: &mut Feuille) -> Result<Vec
 // de RECADRAGE_PHOTO en haut et en bas (uv) : plus de barre au-dessus des photos détourées. Reprend les marques de l'essai
 const PHOTO: &str = "PersonPicture";
 const RECADRAGE_PHOTO: f64 = 0.01;
-const VERSION_PHOTO: &str = "uipicker-photo-bord-v1";
+// v3 : visage 3D de l'entraîneur (#manager-portrait) : FM ignore uv -> image un peu plus haute que son cadre, qui coupe
+const AGRANDI_ENTRAINEUR: f64 = 104.0; // %
+const VERSION_PHOTO: &str = "uipicker-photo-bord-v3";
 const PREFIXES_PHOTO: [&str; 2] = ["uipicker-photo-bord-v", "uipicker-essai-photo-bord-v"];
 
-fn photo_bord(t: &mut Modele) -> Result<Vec<String>> {
+fn photo_bord(t: &mut Modele, f: &mut Feuille) -> Result<Vec<String>> {
     let images: Vec<i64> = t.parcours(None).into_iter().filter(|&r| t.type_name(r).ends_with("SIImage")).collect();
     if images.is_empty() {
         return Ok(vec!["images introuvables (le jeu a changé ?), ignoré".into()]);
@@ -2529,6 +2531,10 @@ fn photo_bord(t: &mut Modele) -> Result<Vec<String>> {
         return Ok(vec![]);
     }
     for &r in &images {
+        if let Some(cadre) = t.parent_de(r).filter(|&p| t.nom(p) == "manager-portrait") {
+            f.styler(t, cadre, &[("overflow", mot("hidden"))])?;
+            f.styler(t, r, &[("height", pc(AGRANDI_ENTRAINEUR)), ("margin-top", pc(100.0 - AGRANDI_ENTRAINEUR))])?;
+        }
         let mut uv = Value::map();
         uv.set("x", Value::Float(0.0));
         uv.set("y", Value::Float(RECADRAGE_PHOTO));
@@ -2942,7 +2948,7 @@ pub fn appliquer(
         Ok(m)
     })?;
     executer_job(ateliers, originaux, SUSPENSIONS, &mut msgs, |_, t, f| suspensions_retour(t, f))?;
-    executer_job(ateliers, originaux, PHOTO, &mut msgs, |_, t, _| photo_bord(t))?;
+    executer_job(ateliers, originaux, PHOTO, &mut msgs, |_, t, f| photo_bord(t, f))?;
     executer_job(ateliers, originaux, LIGNE_ATTRIBUT, &mut msgs, |_, t, f| ligne_attribut(t, f))?;
     if opts.large_pour_contre() || opts.pc_dessous() || opts.large_pc_seuls() {
         executer_job(ateliers, originaux, LIGNE_PC_LARGE, &mut msgs, |l, t, f| ligne_pc_large(l, t, f))?;

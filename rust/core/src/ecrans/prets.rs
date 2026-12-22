@@ -5,7 +5,7 @@
 
 use super::*;
 
-pub const VERSION: i64 = 7;
+pub const VERSION: i64 = 9;
 /// px gagnés en bas : Grand, Moyen, Petit
 const BAS: [i32; 3] = [0, 48, 0];
 /// bord de la tuile, mis dans chaque taille pour descendre avec elle
@@ -21,7 +21,7 @@ const CHOISI_FOND: [f64; 4] = [1.0, 1.0, 1.0, 0.10];
 const CHOISI_LISERE: [f64; 4] = [1.0, 1.0, 1.0, 0.75];
 
 const BLOC: &str = "LoansPlayersBlock";
-const RAPPORT: &str = "LoanPlayerReportBlock";
+pub(super) const RAPPORT: &str = "LoanPlayerReportBlock";
 const RAPPORT2: &str = "LoanReportBlock";
 const TEMPS: &str = "ActiveLoanPlayingTimeBlock";
 const CARTE: &str = "InternationalDutyPlayersSmallRow";
@@ -50,15 +50,19 @@ impl P<'_> {
     // ---------- briques
     /// modèle de cellule de FM inclus tel quel, avec les données que le tableau lui donnait
     fn p_cellule(&mut self, parent: i64, modele: &str, maps: &[(&str, &str, i64)], css: Css) -> Result<i64> {
+        let guid = CELLULES.iter().find(|c| c.0 == modele).ok_or_else(|| absent(modele))?.1;
+        self.cellule(parent, modele, guid, maps, css)
+    }
+
+    pub(super) fn cellule(&mut self, parent: i64, modele: &str, guid: &str, maps: &[(&str, &str, i64)], css: Css) -> Result<i64> {
         let rm = self.remap(parent, maps, fus(css! { "flex-shrink" => 0 }, css))?;
         let (s, r) = self.trouver(RAPPORT, "cellule club", |t, r| t.template_alias(r) == "club-cell-medium")?;
-        let guid = CELLULES.iter().find(|c| c.0 == modele).ok_or_else(|| absent(modele))?.1;
         self.inclure(&s, r, rm, modele, guid)?;
         Ok(rm)
     }
 
     /// « i » de FM : aperçu du joueur au survol
-    fn p_info(&mut self, parent: i64) -> Result<i64> {
+    pub(super) fn p_info(&mut self, parent: i64) -> Result<i64> {
         self.p_cellule(parent, INFO_JOUEUR.0, &[("binding", "binding", TYPE_PERSONNE)], css! { "margin-right" => 4, "align-self" => "center" })
     }
 
@@ -77,7 +81,7 @@ impl P<'_> {
     }
 
     fn p_titre(&mut self, parent: i64, modele: &str, debug: &str) -> Result<i64> {
-        self.texte_de(modele, debug, parent, &FORT, css! { "margin-bottom" => 8, "flex-shrink" => 0 })
+        self.texte_de(modele, debug, parent, &STYLE_TITRE, css! { "margin-bottom" => 8, "flex-shrink" => 0 })
     }
 
     /// valeur au-dessus, libellé de FM dessous
@@ -88,7 +92,7 @@ impl P<'_> {
         Ok(())
     }
 
-    fn p_fiche_joueur(&self) -> Value {
+    pub(super) fn p_fiche_joueur(&self) -> Value {
         // cellule de la pyramide : fiche de « binding »
         self.src.s.sd(self.src.btn).and_then(|d| d.get("Events")).cloned().unwrap_or(Value::None)
     }
@@ -98,7 +102,7 @@ impl P<'_> {
         bouton_plein(&mut self.o, self.src, parent, &format!("{PREFIXE}Choisir"), ev)
     }
 
-    fn p_laisser_passer(&mut self, r: i64) {
+    pub(super) fn p_laisser_passer(&mut self, r: i64) {
         if typ(&self.o.t, r) == "SIButton" || !self.o.t.template_alias(r).is_empty() {
             return;
         }
@@ -418,7 +422,7 @@ impl P<'_> {
 
     /// titre d'un morceau de FM, au style de nos tuiles
     fn p_titre_fm(&mut self, r: i64, css: Css) -> Result<()> {
-        self.o.t.set_classes(r, FORT.iter().map(|c| c.to_string()).collect());
+        self.o.t.set_classes(r, STYLE_TITRE.iter().map(|c| c.to_string()).collect());
         regle_vide(&mut self.o.t, r);
         self.style(r, css)
     }
@@ -479,7 +483,7 @@ impl P<'_> {
     fn p_saison(&mut self, parent: i64) -> Result<()> {
         let tu = self.tuile(parent, vec![])?;
         let texte = self.tx("Saison en prêt", "Season on loan");
-        self.texte_fixe(&texte, tu, &FORT, css! { "margin-bottom" => 8 })?;
+        self.texte_fixe(&texte, tu, &STYLE_TITRE, css! { "margin-bottom" => 8 })?;
         let rg = self.rangee(tu, css! { "margin-bottom" => 10, "align-items" => "center", "justify-content" => "space-around" })?;
         for (debug, chemin) in [("Appearances", "LoanAppearances"), ("Goals", "LoanGoals"), ("Assists", "LoanAssists")] {
             self.p_chiffre(rg, RAPPORT2, debug, &format!("LoanReport.{chemin}"), vec![])?;

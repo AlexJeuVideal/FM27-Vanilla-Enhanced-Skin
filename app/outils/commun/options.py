@@ -35,6 +35,13 @@ _STYLE_AIDE = ("Tu préférais l'écran d'avant ? Choisis « Classique » : c'es
                "quand tu veux, FM fermé.",
                "Did you prefer the previous screen? Choose \"Classic\": it is the one from version 2.35. You can "
                "switch whenever you like, with FM closed.")
+# écrans de la v2.39 : même réglage, l'écran d'avant est celui de la v2.38
+_STYLE39_VALEURS = [("moderne", ("Moderne (nouveau, v2.39)", "Modern (new, v2.39)")),
+                    ("classique", ("Classique (comme avant la v2.39)", "Classic (as before v2.39)"))]
+_STYLE39_AIDE = ("Tu préférais la version d'avant ? Choisis « Classique » : c'est celle de la version 2.38. Tu peux "
+                 "changer quand tu veux, FM fermé.",
+                 "Did you prefer the previous version? Choose \"Classic\": it is the one from version 2.38. You can "
+                 "switch whenever you like, with FM closed.")
 
 OPTIONS = {
     # club_amical v42 (demande du joueur), validé le 2026-11-12 (v43)
@@ -300,6 +307,13 @@ OPTIONS = {
                     "script": "ecran_club", "afficher_aussi": "club_page_bas"},
     "ecran_staff": {"titre": _STYLE_TITRE, "valeurs": _STYLE_VALEURS, "aide": _STYLE_AIDE,
                     "script": "ecran_staff", "afficher_aussi": "staff_fm24"},
+    # v2.39 (2026-12-22) : idem ; pizza_style est lu par fiche_stats90 (dessin de la pizza de la fiche joueur)
+    "ecran_etat_esprit": {"titre": _STYLE_TITRE, "valeurs": _STYLE39_VALEURS, "aide": _STYLE39_AIDE,
+                    "script": "ecran_etat_esprit", "afficher_aussi": "etat_esprit_fm24"},
+    "ecran_finances": {"titre": _STYLE_TITRE, "valeurs": _STYLE39_VALEURS, "aide": _STYLE39_AIDE,
+                    "script": "ecran_finances", "afficher_aussi": "finances_tuile_unique"},
+    "pizza_style": {"titre": ("Style de la pizza", "Pizza style"), "valeurs": _STYLE39_VALEURS, "aide": _STYLE39_AIDE,
+                    "script": "fiche_stats90"},
     # 2026-10-31 (le joueur) : lu par club_bandeau_installations (bandeau du club) et club_infobulle_offres (bulle
     # « i » du club) : « sans » = section Installations retirée des deux (ni notes ni étoiles) ; pages Installations
     # du club pas touchées (notes_installations)

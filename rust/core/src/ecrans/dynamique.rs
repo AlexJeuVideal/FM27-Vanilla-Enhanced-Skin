@@ -7,7 +7,7 @@ use super::hierarchie::TYPE_RETOUR;
 use super::*;
 use crate::outils::{dynamique_vue_ensemble_appliquer, DYNAMIQUE_BUNDLE, DYNAMIQUE_COMPOSITIONS};
 
-pub const VERSION: i64 = 6;
+pub const VERSION: i64 = 8;
 pub(crate) const ECART: f64 = 16.0;
 /// %, cartes de gauche et de droite
 const COTE: f64 = 28.0;
@@ -102,7 +102,7 @@ impl P<'_> {
             self.boite(c, css! { "flex-shrink" => 0, "margin-right" => 14 }, icone)?;
             let b = self.boite(c, css! { "flex-direction" => "column", "flex-shrink" => 1, "min-width" => 0 }, &[])?;
             self.texte_de(RANGS, debug, b, &["body-sm", "global-text-secondary", "content-ellipsis", "content-no-wrap"], vec![])?;
-            self.texte_lie(&format!("Team.{chemin}"), b, &["thematic-sm", "global-text-primary"], css! { "font-size" => 28 })?;
+            self.texte_lie(&format!("Team.{chemin}"), b, &CHIFFRE, vec![])?;
             let ev = self.ecran("hierarchie")?;
             self.cliquable(c, "hierarchie", ev)?;
         }

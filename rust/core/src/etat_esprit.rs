@@ -17,6 +17,8 @@ use crate::uiargs::{arg_type, build_args, make_comparison_binding, parse_args, w
 use crate::value::Value;
 
 pub const VERSION: i64 = 2;
+/// cases de l'écran moderne (ecrans/etat_esprit.rs) : bord à bord, un filet entre elles
+const VERSION_FONDUE: i64 = 5;
 pub const VUE: &str = "ClubSquadHappinessTable";
 pub const FABRIQUE: &str = "PlayerTableFactory";
 const APRES: &str = "hierarchy-icon";
@@ -39,6 +41,9 @@ const COULEURS: [Option<&str>; 7] =
     [Some("#9E2430"), Some("#C4442D"), Some("#C9813A"), None, Some("#8FA22C"), Some("#2E9A48"), Some("#17705A")];
 const NEUTRE: [f64; 4] = [1.0, 1.0, 1.0, 0.06];
 const MARGE_CASE: f64 = 1.0;
+/// px, cases fondues : hauteur d'une ligne du tableau (FM bloque la cellule à 36), et filet entre deux cases
+pub(crate) const CASE_HAUTEUR: f64 = 52.0;
+const FILET: f64 = 2.0;
 const LOGO: f64 = 16.0;
 const TEXTE: f64 = 11.0;
 const NOM_LARGEUR: [(&str, f64, f64); 2] =
@@ -67,8 +72,8 @@ const TITRES_SOURCE: &str = "ScoutedProsAndCons";
 const TITRES: [&str; 2] = ["pros-heading", "cons-heading"];
 const MODELE_COLONNE: &str = "promises-count";
 
-pub fn nom_case() -> String {
-    format!("UIPickerCase-v{VERSION}")
+pub fn nom_case(fondues: bool) -> String {
+    format!("UIPickerCase-v{}", if fondues { VERSION_FONDUE } else { VERSION })
 }
 
 fn guid(sorte: &str) -> &'static str {
@@ -246,8 +251,13 @@ fn fabriques(a: &Atelier) -> Vec<i64> {
     a.noms().into_iter().filter(|(_, n)| n == FABRIQUE).map(|(p, _)| p).collect()
 }
 
-/// Nos colonnes dans PlayerTableFactory (les « uipicker-… » d'une autre version ou plus voulues enlevées) ;
-/// vrai si changé.
+/// Une colonne de CETTE fonction dans la fabrique. Jamais « uipicker- » seul : PlayerTableFactory porte aussi la
+/// colonne de selections_retirer (effacée à chaque pose complète jusqu'à la v2.38).
+fn a_nous(id: &str) -> bool {
+    id.starts_with("uipicker-happiness-") || id.starts_with("uipicker-case-")
+}
+
+/// Nos colonnes dans PlayerTableFactory (celles d'une autre version ou plus voulues enlevées) ; vrai si changé.
 pub fn fabrique_appliquer(a: &mut Atelier) -> Result<bool> {
     let mut change = false;
     for pid in fabriques(a) {
@@ -256,7 +266,7 @@ pub fn fabrique_appliquer(a: &mut Atelier) -> Result<bool> {
         let voulu: Vec<Value> = nouvelles().iter().map(|c| nouvelle_colonne(rows, c)).collect::<Result<_>>()?;
         let ici = |r: &Value| {
             let id = texte(r, "m_id");
-            !id.starts_with("uipicker-") || voulu.iter().any(|v| texte(v, "m_id") == id && v == r)
+            !a_nous(&id) || voulu.iter().any(|v| texte(v, "m_id") == id && v == r)
         };
         let avant = rows.len();
         rows.retain(ici);
@@ -281,7 +291,7 @@ pub fn fabrique_retirer(a: &mut Atelier) -> Result<bool> {
         let mut tt = a.lire(pid)?;
         let Some(rows) = tt.get_mut("m_rowData").and_then(Value::as_list_mut) else { continue };
         let avant = rows.len();
-        rows.retain(|r| !texte(r, "m_id").starts_with("uipicker-"));
+        rows.retain(|r| !a_nous(&texte(r, "m_id")));
         if rows.len() != avant {
             a.poser(pid, tt);
             change = true;
@@ -600,7 +610,7 @@ fn texte_direct(b: &mut Value) {
     }
 }
 
-fn construire_case(t: &mut Modele, f: &mut Feuille, sorte: &str, src: &Sources) -> Result<String> {
+fn construire_case(t: &mut Modele, f: &mut Feuille, sorte: &str, src: &Sources, fondues: bool) -> Result<String> {
     let (_, cellule, _, source) = CELLULES.iter().find(|c| c.0 == sorte).copied().unwrap_or(CELLULES[0]);
     let s = &src.cellules.iter().find(|(n, _)| n == source).ok_or_else(|| Error(format!("{source} introuvable")))?.1;
     let inattendue = || Error(format!("{sorte} : structure FM inattendue"));
@@ -646,7 +656,7 @@ fn construire_case(t: &mut Modele, f: &mut Feuille, sorte: &str, src: &Sources) 
         f.styler(t, txt, &style_texte())?;
         non_cliquable(t, txt);
     }
-    sd_set(t, cadre, "name", Value::from(nom_case()));
+    sd_set(t, cadre, "name", Value::from(nom_case(fondues)));
     sd_set(t, cadre, "name_UxmlAttributeFlags", Value::Int(1));
     t.set_classes(cadre, vec![]);
     let mut css = vec![
@@ -656,12 +666,18 @@ fn construire_case(t: &mut Modele, f: &mut Feuille, sorte: &str, src: &Sources) 
         ("align-items", mot("center")),
         ("align-self", mot("stretch")),
     ];
-    css.extend(marges(MARGE_CASE));
+    css.extend(marges(if fondues { 0.0 } else { MARGE_CASE }));
     f.styler(t, cadre, &css)?;
+    if fondues {
+        f.styler(t, cadre, &[("margin-bottom", px(FILET)), ("margin-right", px(FILET))])?;
+    }
     let mut r = t.parent_de(cadre).ok_or_else(inattendue)?;
     while r != racine {
         f.styler(t, r, &[("flex-grow", Value::Float(1.0)), ("align-self", mot("stretch"))])?;
         r = t.parent_de(r).ok_or_else(inattendue)?;
+    }
+    if fondues {
+        f.styler(t, expect, &[("height", px(CASE_HAUTEUR)), ("padding", px(0.0)), ("align-items", mot("stretch"))])?;
     }
     if categorie {
         let params = t.sd_mut(expect).and_then(|d| d.get_mut("Parameters")).and_then(Value::as_list_mut).ok_or_else(inattendue)?;
@@ -755,19 +771,28 @@ fn construire_case(t: &mut Modele, f: &mut Feuille, sorte: &str, src: &Sources) 
 
 /// Les 5 cases (tout ou rien) ; (posées ou déjà là, messages).
 pub fn cases_appliquer(ateliers: &mut [Atelier], originaux: &[Option<Atelier>]) -> Result<(bool, Vec<String>)> {
+    let (ok, msgs, ecrits) = cases(ateliers, originaux, false)?;
+    for (i, pid, v) in ecrits {
+        ateliers[i].poser(pid, v);
+    }
+    Ok((ok, msgs))
+}
+
+/// pareil, sans écrire ; `fondues` : celles de l'écran moderne
+pub(crate) fn cases(ateliers: &[Atelier], originaux: &[Option<Atelier>], fondues: bool) -> Result<crate::ecrans::Pose> {
     let mut places = Vec::new();
     for (_, nom, _, _) in CELLULES {
         let Some(p) = trouver(ateliers, nom) else {
-            return Ok((false, vec!["cases : cellules FM introuvables (renommées par une mise à jour ?), ignoré".into()]));
+            return Ok((false, vec!["cases : cellules FM introuvables (renommées par une mise à jour ?), ignoré".into()], vec![]));
         };
         places.push(p);
     }
     let mut a_jour = true;
     for (i, pid) in &places {
-        a_jour &= marques(&modele_de(&ateliers[*i], *pid)?).contains(&nom_case());
+        a_jour &= marques(&modele_de(&ateliers[*i], *pid)?).contains(&nom_case(fondues));
     }
     if a_jour {
-        return Ok((true, vec!["cases colorées : déjà appliqué".into()]));
+        return Ok((true, vec!["cases colorées : déjà appliqué".into()], vec![]));
     }
     let mut travail = Vec::new();
     for (i, pid) in &places {
@@ -787,30 +812,33 @@ pub fn cases_appliquer(ateliers: &mut [Atelier], originaux: &[Option<Atelier>]) 
         };
         let t = Modele::depuis(tt)?;
         if !marques(&t).is_empty() {
-            return Ok((false, vec!["cases : pas de sauvegarde d'origine propre, rien fait".into()]));
+            return Ok((false, vec!["cases : pas de sauvegarde d'origine propre, rien fait".into()], vec![]));
         }
         travail.push((*i, *pid, t, f));
     }
     let Some(src) = sources(ateliers, originaux)? else {
-        return Ok((false, vec!["cases : morceaux de FM (SIVisible, texte traduit, infobulle) introuvables, rien fait".into()]));
+        return Ok((false, vec!["cases : morceaux de FM (SIVisible, texte traduit, infobulle) introuvables, rien fait".into()], vec![]));
     };
     let mut msgs = Vec::new();
     for (k, (_, _, t, f)) in travail.iter_mut().enumerate() {
-        match construire_case(t, f, CELLULES[k].0, &src) {
+        match construire_case(t, f, CELLULES[k].0, &src, fondues) {
             Ok(m) => msgs.push(format!("cases : {m}")),
             Err(e) => {
                 msgs.push(format!("cases : {e}"));
                 msgs.push("cases : rien enregistré".into());
-                return Ok((false, msgs));
+                return Ok((false, msgs, vec![]));
             }
         }
     }
+    let mut ecrits = Vec::new();
     for (i, pid, mut t, f) in travail {
         t.finir();
-        f.enregistrer(&mut ateliers[i]);
-        ateliers[i].poser(pid, t.vers_value());
+        if f.modifiee {
+            ecrits.push((i, f.path_id, f.valeur));
+        }
+        ecrits.push((i, pid, t.vers_value()));
     }
-    Ok((true, msgs))
+    Ok((true, msgs, ecrits))
 }
 
 /// Cases remises d'origine (modèle et feuille) ; messages.
@@ -831,7 +859,7 @@ pub fn cases_retirer(ateliers: &mut [Atelier], originaux: &[Option<Atelier>]) ->
 pub const BLOC: &str = "SquadHappinessPlayerTableBlock";
 const FABRIQUE_GUID: &str = "49c25af415c53814d8d3ed658d867204"; // PlayerTableFactory
 
-fn tableaux_bloc(t: &Modele) -> Vec<i64> {
+pub(crate) fn tableaux_bloc(t: &Modele) -> Vec<i64> {
     t.parcours(None)
         .into_iter()
         .filter(|&r| {
@@ -886,6 +914,11 @@ pub fn bloc_retirer(ateliers: &mut [Atelier], originaux: &[Option<Atelier>]) -> 
     let Some(orig) = originaux.get(i).and_then(Option::as_ref).and_then(|o| o.lire(pid).ok()) else {
         return Ok(Some(format!("{BLOC} : pas de sauvegarde d'origine, rien fait")));
     };
+    // la feuille aussi : l'écran moderne y ajoute ses règles
+    let feuille = orig.get("inlineSheet").and_then(|s| s.get("m_PathID")).and_then(Value::as_i64);
+    if let Some((f, v)) = feuille.and_then(|f| Some((f, originaux[i].as_ref()?.lire(f).ok()?))) {
+        ateliers[i].poser(f, v);
+    }
     ateliers[i].poser(pid, orig);
     Ok(Some(format!("{BLOC} : remis d'origine")))
 }

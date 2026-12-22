@@ -18,7 +18,7 @@ import moteur_graphes as mg  # noqa: E402
 EXCLURE = set()   # noms de modèles d'écran à laisser tels quels (ex. {"ClubFinancesSummaryTile_2x2"})
 POINTS = [
     dict(modele=mg.POINT, nom=None, taille=8, opacite=None, discret=(5, 0.6),
-         zone=(70, 260), trait=None),
+         zone=(16, 32), trait=None),
 ]
 REPERES = []
 # =====================================================================================================
@@ -27,5 +27,6 @@ MARKER = os.path.join(backup.BACKUP_DIR, "graphes_finances.actif")
 
 if __name__ == "__main__":
     mg.EXCLURE = EXCLURE
+    mg.VERSION_POINTS = 5   # v5 (2026-12-22, le joueur : « elle est trop grosse ») : zone 16 x 32 au lieu de 70 x 260
     mg.MARKER, mg.POINTS, mg.REPERES, mg.COURBES = MARKER, POINTS, REPERES, True
     mg.main(sys.argv[1:])

@@ -1,6 +1,6 @@
 //! Points des courbes de FM (port de `commun/moteur_graphes.py`, skin v2.11), réglages de
 //! `finances/graphes_finances.py` : sur les courbes financières, le modèle de point `FinancesReportLineChartPoint`
-//! (COURBES), et ce point rapetissé (5 px, opacité 0.6) avec une zone de survol 70 x 260 (POINTS).
+//! (COURBES), et ce point rapetissé (5 px, opacité 0.6) avec une zone de survol 16 x 32 (POINTS).
 //!
 //! `graphes_attributs` garde son portage à part (`outils.rs`).
 
@@ -19,10 +19,10 @@ const REMPLACES: [&str; 3] = ["", "LineChartGeometry", "ClubFinancesLineChartPoi
 const TYPE: &str = "FM.UI.FMLineChart";
 const ZONE_NOM: &str = "UIPickerZoneSurvol";
 const TRAIT_NOM: &str = "UIPickerTrait";
-const VERSION_POINTS: &str = "4";
+const VERSION_POINTS: &str = "5";
 const TAILLE_FM: f64 = 8.0;
 const DISCRET: (f64, f64) = (5.0, 0.6);
-const ZONE: (f64, f64) = (70.0, 260.0);
+const ZONE: (f64, f64) = (16.0, 32.0);
 const OPACITE_ID: i64 = 458767;
 const CLES: [&str; 4] = [
     "DataPointTemplate",

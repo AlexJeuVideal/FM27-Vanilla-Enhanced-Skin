@@ -6,6 +6,41 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 
 ## Français
 
+### v2.39 (22 décembre 2026)
+
+**Dis-moi ce que tu en penses**
+Cette version change beaucoup d'écrans : tes retours m'intéressent, surtout sur la **taille de la police et des menus**. Le rendu change selon l'écran, la résolution et l'affichage choisi dans FM (Grand, Moyen, Petit). Texte trop petit, trop grand, coupé, menu trop serré ? Dis-le moi avec une capture, ton affichage et ta résolution.
+
+**Nouveaux écrans modernes**
+Ils sont posés de base quand tu installes le skin, et adaptés aux trois affichages.
+- **Portail** : le prochain match en grand, avec le stade en fond, la forme des deux équipes et un onglet « Autres confrontations ». Dessous, le calendrier en cartes, puis Classement / Programme / Actualités, et les statistiques des joueurs et des équipes : clique sur une statistique pour voir le premier en grand et les suivants. À droite, les tuiles se fondent dans une seule colonne, avec les plus utiles d'abord. Si tu avais déjà rangé tes tuiles, ton ordre est gardé.
+- **État d'esprit** (Effectif > Dynamique) : la liste des joueurs reste triable, dans le style des autres écrans modernes.
+- **Centre médical** : les blessés, la fiche du blessé choisi, les joueurs à risque et le bilan de la saison sur un seul écran.
+- **Finances > Vue d'ensemble** : l'écran en cartes, avec les courbes.
+- **Mon profil** (Portail > Carrière) : attributs, contrat, bilan au club, parcours et trophées de ton entraîneur en tuiles.
+
+**Fiche joueur**
+- **Pizza des stats /90 redessinée** : mêmes données et même code couleur, en plus doux et plus lisible. Le mode Moneyball garde la sienne.
+
+**Tu préférais avant ?**
+- État d'esprit, Finances et pizza : choisis « Classique » dans les réglages de l'app pour retrouver la version 2.38.
+- Portail, Centre médical et Mon profil : décoche-les pour retrouver l'écran de FM.
+
+**Couleurs**
+- **Tuiles un peu transparentes** : les tuiles ajoutées par le skin laissent voir le fond.
+- **Opacité de toutes les tuiles** : une nouvelle jauge dans la page Couleurs règle leur transparence d'un coup.
+
+**Style**
+- **Plus proche de FM** : les titres, les chiffres et les angles des écrans modernes reprennent le style du jeu.
+
+**Corrections**
+- **Bouton « Retirer de l'équipe » (Effectif > Sélections)** : il disparaissait quand on installait tout le skin. Il est de retour au bout de chaque ligne, quand FM permet de retirer le joueur de sa sélection.
+- **Page du club** : en Petit, un nom de club long s'affiche en entier.
+- **Entraîneur en 3D** : plus de barre au-dessus de son visage.
+- **Courbes des finances** : l'infobulle d'un point ne s'ouvre plus quand la souris est loin de lui.
+
+Après la mise à jour, réinstalle le skin depuis l'app, FM fermé, pour avoir ces changements dans le jeu.
+
 ### v2.38 (19 décembre 2026)
 
 **Corrections**
@@ -1504,6 +1539,41 @@ Six écrans du jeu refaits à neuf, dans un même style : des cartes aux couleur
 ---
 
 ## English
+
+### v2.39 (22 December 2026)
+
+**Tell me what you think**
+This version changes a lot of screens, and I would love your feedback, especially on the **size of the text and menus**. The result depends on your monitor, your resolution and the display size chosen in FM (Large, Medium, Small). Text too small, too big or cut off, menu too tight? Tell me, with a screenshot, your display size and your resolution.
+
+**New modern screens**
+They are added by default when you install the skin, and adapted to all three display sizes.
+- **Portal**: the next match in large, with the stadium behind it, the form of both teams and an "Other fixtures" tab. Below, the calendar as cards, then Table / Schedule / News, and the player and team stats: click a stat to see the leader in large and the next ones. On the right, the tiles blend into a single column, with the most useful ones first. If you had already arranged your tiles, your order is kept.
+- **Happiness** (Squad > Dynamics): the player list can still be sorted, in the style of the other modern screens.
+- **Medical Centre**: injured players, details of the selected one, players at risk and the season summary on a single screen.
+- **Finances > Overview**: the screen as cards, with the charts.
+- **My Profile** (Portal > Career): your manager's attributes, contract, club record, career and trophies as tiles.
+
+**Player profile**
+- **Redesigned per-90 stats pizza**: same data and same colour code, softer and easier to read. Moneyball mode keeps its own.
+
+**Did you prefer it before?**
+- Happiness, Finances and pizza: choose "Classic" in the app's settings to get the 2.38 version back.
+- Portal, Medical Centre and My Profile: untick them to get FM's own screen back.
+
+**Colours**
+- **Slightly transparent tiles**: the tiles added by the skin let the background show through.
+- **Opacity of every tile**: a new slider on the Colours page sets their transparency in one go.
+
+**Style**
+- **Closer to FM**: the titles, figures and corners of the modern screens now follow the game's own style.
+
+**Fixes**
+- **"Withdraw from squad" button (Squad > Internationals)**: it disappeared when the whole skin was installed. It is back at the end of each row, whenever FM lets you withdraw the player from his national team.
+- **Club page**: in Small, a long club name is shown in full.
+- **3D manager**: no more bar above their face.
+- **Finance charts**: a point's tooltip no longer opens when the mouse is far from it.
+
+After updating, reinstall the skin from the app, with FM closed, to get these changes in the game.
 
 ### v2.38 (19 December 2026)
 

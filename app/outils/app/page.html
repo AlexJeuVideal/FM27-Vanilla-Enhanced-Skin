@@ -883,6 +883,9 @@ const TXT = {
   cFicheAide: ["Seulement la grande tuile du milieu de la fiche joueur (postes, attributs, infos, polygone). Rien d'autre ne change. Le texte reste blanc : prends une couleur sombre.",
                "Only the big middle tile of the player profile (positions, attributes, info, polygon). Nothing else changes. Text stays white: pick a dark colour."],
   apFiche: ["Fiche joueur", "Player profile"],
+  cOpaciteTuiles: ["Opacité de toutes les tuiles", "Opacity of every tile"],
+  cOpaciteTuilesAide: ["Règle d'un coup la transparence des tuiles, de la grande tuile de la fiche joueur et des grands panneaux : leurs couleurs ne changent pas. Plus bas, chaque couleur garde aussi son curseur. Les tuiles ajoutées par le skin restent toujours un peu plus transparentes.",
+    "Sets the transparency of the tiles, the player profile big tile and the big panels in one go: their colours do not change. Below, each colour also keeps its own slider. Tiles added by the skin always stay a little more transparent."],
   cToutesTuiles: ["Une seule couleur pour toutes les tuiles", "One colour for every tile"],
   cToutesTuilesAide: ["Les grands panneaux, la grande tuile de la fiche joueur et les tuiles prennent tous la couleur de « Fond des tuiles ».",
                       "The big panels, the player profile big tile and the tiles all take the « Tile background » colour."],
@@ -2025,7 +2028,7 @@ const ORDRE_FONCTIONS = [
   "vues_alexjeuvideal", "colonne_personnalite", "colonne_temperament", "tactiques_forme_valeur",
   "rapport_recrutement_fm24", "recherches_ciblees", "recruteurs_colonnes", "club_infobulle_offres",
   "effectif_equipes", "effectif_boutons_entrainement", "effectif_repos_equipe", "dynamique_vue_ensemble",
-  "hierarchie_pyramide", "cercles_amis_cartes", "etat_esprit_fm24", "jeunes_candidats_fm24",
+  "hierarchie_pyramide", "cercles_amis_cartes", "etat_esprit_fm24", "ecran_etat_esprit", "ecran_medical", "jeunes_candidats_fm24",
   "fiche_joueur_plus", "fiche_contexte_equipe", "tuile_forme", "fiche_ordre_tuiles", "tuile_carriere", "tuile_blessures", "style_mediatique", "temperament_infos",
   "listes_pour_contre", "couleurs_polygone", "hors_defaut", "suspensions_noms_courts",
   "match_haut", "photos_match",
@@ -2539,6 +2542,7 @@ const REGLAGES_J = [
     ["suspensions_noms_courts", "fiche", "susp", ["Suspensions : noms courts", "Bans: short names"], null],
     ["hors_defaut", "fiche", "attributs", ["Options d'entraînement sous les attributs", "Training options under the attributes"], ["Pas en Large (Medium / Small, s'il y a la place).", "Not in Large (Medium / Small, when there is room)."]],
     ["fiche_stats90", "fiche", "attributs", ["Choix Attributs / Pizza / Stats /90", "Attributes / Pizza / Stats /90 choice"], ["Trois boutons à droite d'Infos : les attributs, la pizza par poste ou les stats de la saison par 90 minutes. Pas avec le mode Moneyball.", "Three buttons right of Info: attributes, pizza per position or season per-90 stats. Not with Moneyball mode."]],
+    ["o:pizza_style", "fiche", "attributs", ["Style de la pizza", "Pizza style"], null],
   ]],
   [["Tuiles du bas", "Bottom tiles"], [
     ["fiche_ordre_tuiles", "fiche", "tuiles", ["Ordre des tuiles", "Tile order"], ["Du skin : État d'esprit, Condition, Stats saison, Carrière, Forme, Blessures (Entraînement au menu de la tuile). Ou le tien : glisse les tuiles dans l'aperçu.", "Skin's: Happiness, Condition, Season stats, Career, Form, Injuries (Training in the tile's menu). Or yours: drag the tiles in the preview."]],
@@ -2599,7 +2603,8 @@ const jGuru = () => jActuelO("fiche_fmguru") === "guru";
 const jVerrou = nom => (jGuru() && (nom.startsWith("o:") || !E.joueur.avec_guru.includes(nom)))
   || jVerrouBase(nom);
 // 2026-11-19 (le joueur) : fiche du skin de base active = pas de réglage perso (tout verrouillé dessous)
-const jVerrouBase = nom => nom !== "o:fiche_skin_base" && jOChoix("fiche_skin_base") === "oui" && !jGuru() && !E.joueur.kinito_fiche;
+// (2026-12-22 : la fiche de base n'impose pas le dessin de la pizza : toujours réglable)
+const jVerrouBase = nom => nom !== "o:fiche_skin_base" && nom !== "o:pizza_style" && jOChoix("fiche_skin_base") === "oui" && !jGuru() && !E.joueur.kinito_fiche;
 const jV = nom => (jGuru() ? E.joueur.avec_guru.includes(nom) && jF(nom) : jF(nom));   // valeur vue (maquette)
 
 // fiches préfaites (une pour l'instant)
@@ -3587,10 +3592,20 @@ function blocBarres() {
   // case cochée : seule la ligne « Fond des tuiles » reste, panneaux et fiche la suivent
   const caseToutes = el("input", { type: "checkbox", checked: toutesTuiles });
   caseToutes.addEventListener("change", () => { toutesTuiles = caseToutes.checked; dessiner(); });
+  // jauge commune (2026-12-22, le joueur) : même opacité pour tuiles / fiche / grands panneaux, couleurs gardées (celle de
+  // FM si aucune n'est choisie) ; « comme le grand panneau » : les tuiles suivent déjà les panneaux
+  const cles = ["tuiles", ...TUILES_LIEES].filter(k => b[k] !== TUILES_PANNEAU);
+  const opActuelle = k => opaciteDe(hexOk(b[k]) || COULEURS_PROPOSEES[k]);
+  const opTuiles = curseurOpacite(opActuelle(cles[0]), pc => {
+    for (const k of cles) b[k] = avecOpacite(hexOk(b[k]) || COULEURS_PROPOSEES[k], pc);
+    majApercu(); });
+  opTuiles.curseur.addEventListener("change", () => dessiner());   // au lâcher : les lignes du dessous suivent
+  const ligneOpTuiles = el("div", { class: "ligne-couleur pleine" }, el("label", { class: "etiquette" }, t("cOpaciteTuiles")),
+    el("div", { class: "aide" }, t("cOpaciteTuilesAide")), opTuiles.boite);
   const lien = el("div", { class: "ligne-couleur pleine" }, el("label", { class: "case" }, caseToutes, t("cToutesTuiles")),
     el("div", { class: "aide" }, t("cToutesTuilesAide")));
   const [reglagesTuiles, etatTuiles] = sectionAutre(
-    toutesTuiles ? ["tuiles", "boutons", "menus", "polygone"] : ["panneaux", "fiche", "tuiles", "boutons", "menus", "polygone"], lien);
+    toutesTuiles ? ["tuiles", "boutons", "menus", "polygone"] : ["panneaux", "fiche", "tuiles", "boutons", "menus", "polygone"], el("div", { style: "display:contents" }, ligneOpTuiles, lien));
   const [reglagesScore, etatScore] = sectionAutre(["score_fond", "score_bande", "commentaire", "match_boutons", "match_effectif"]);
   const grille = (apercu, regl) => el("div", { class: "fond-grille large" }, el("div", {}, el("label", { class: "etiquette" }, t("apercuTitre")), apercu), regl);
   return {

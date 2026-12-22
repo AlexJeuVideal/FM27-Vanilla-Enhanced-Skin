@@ -20,20 +20,20 @@ const PAGE: &str = "ClubSiteBlock";
 const CARTE: &str = "CareerMilestoneYearRow";
 const GUID_CARTE: &str = "319a011ca9602c543a54c413cfa38cd0";
 const TYPE_LIGNE: i64 = 1850369140;
-const SOURCE_LISTE: (&str, &str) = ("TeamMeetingBlock", "Players");
-const SOURCE_LOGO: &str = "CompetitionLogo";
-const SOURCE_SURVOL: &str = "PlayerReportPreviewTooltip";
+pub(crate) const SOURCE_LISTE: (&str, &str) = ("TeamMeetingBlock", "Players");
+pub(crate) const SOURCE_LOGO: &str = "CompetitionLogo";
+pub(crate) const SOURCE_SURVOL: &str = "PlayerReportPreviewTooltip";
 pub(crate) const TYPE_IMAGE: u32 = 11;
 const MODE_AFFICHAGE: &str = "settings.AdaptiveScalingLevelIndex";
 const OP_EGAL: i32 = 2;
-const OP_SUPERIEUR: i32 = 4;
-const ID_MAX_CONTINENT: i32 = 7;
+pub(crate) const OP_SUPERIEUR: i32 = 4;
+pub(crate) const ID_MAX_CONTINENT: i32 = 7;
 const PREFIXE: &str = "UIPickerBandeauTrophees";
 const CL_BLOC: &str = "uipicker-bandeau-trophees-v3";
 const BARRE: &str = "unity-scroll-view__horizontal-scroller";
 const SCROLL_HORIZONTAL: i64 = 1;
-const BARRE_AUTO: i64 = 0;
-const BARRE_CACHEE: i64 = 2;
+pub(crate) const BARRE_AUTO: i64 = 0;
+pub(crate) const BARRE_CACHEE: i64 = 2;
 const OPACITE: i64 = 458767;
 const MARGE_BAS: f64 = 2.0;
 
@@ -123,7 +123,7 @@ fn remplacer_arg_val(a: &[u8], val: &[u8]) -> Result<Vec<u8>> {
     Ok(out)
 }
 
-fn visible(
+pub(crate) fn visible(
     l: &Lecture,
     t: &mut Modele,
     parent: i64,
@@ -155,6 +155,94 @@ fn par_mode(l: &Lecture, t: &mut Modele, parent: i64, nom: &str) -> Result<Optio
 
 // ---------- la carte (CareerMilestoneYearRow) ----------
 
+const MOTIF_IMAGE: &[u8] = b"GraphicsUtils+ResourceType";
+
+/// SIImage du chargeur d'images de FM (logo d'une compétition)
+pub(crate) fn est_logo(t: &Modele, r: i64) -> bool {
+    typ(t, r) == "SIImage" && t.sd(r).is_some_and(|sd| a_arguments(sd, MOTIF_IMAGE) && a_arguments(sd, b"comp.ObjectLookupData"))
+}
+
+pub(crate) fn est_survol(t: &Modele, r: i64) -> bool {
+    t.classes(r).iter().any(|c| c == "object-preview-hover-hotspot")
+}
+
+/// image de la compétition « row.Competition », en grand format
+pub(crate) fn image(o: &mut Ouvert, logo: &Ouvert, r: i64, parent: i64, taille: f64) -> Result<()> {
+    let im = o.t.cloner_externe(&logo.t, r, parent, None)?;
+    for c in o.t.enfants(im) {
+        o.t.retirer(c);
+    }
+    regle_vide(&mut o.t, im);
+    o.t.set_classes(im, vec![]);
+    if let Some(sd) = o.t.sd_mut(im) {
+        muter_arguments(sd, MOTIF_IMAGE, &mut |raw| {
+            let mut args = parse_args(raw)?;
+            for a in args.iter_mut() {
+                let (ty_a, j) = arg_type(a)?;
+                if ty_a.ends_with("GraphicsUtils+ResourceType]") {
+                    *a = remplacer_arg_val(a, &TYPE_IMAGE.to_le_bytes())?;
+                } else if ty_a.starts_with("SI.VisualScripting.GenericVisualArg`1[SI.Bindable.BindingPath]") {
+                    let rest = &a[j..];
+                    if rest.len() >= 2 {
+                        let ch = String::from_utf8_lossy(&rest[2..]);
+                        if let Some(su) = ch.strip_prefix("comp.") {
+                            let nv = format!("row.Competition.{su}");
+                            *a = remplacer_arg_val(a, &binding_path_bytes(&nv))?;
+                        }
+                    }
+                }
+            }
+            Ok(build_args(&args))
+        })?;
+    }
+    o.f.styler(
+        &mut o.t,
+        im,
+        &[
+            ("width", Value::Float(taille)),
+            ("height", Value::Float(taille)),
+            ("min-width", Value::Float(taille)),
+            ("min-height", Value::Float(taille)),
+            ("flex-shrink", Value::Float(0.0)),
+        ],
+    )?;
+    Ok(())
+}
+
+/// « i » de FM recopié sans son icône, bulle vidée ; rend (zone, bulle)
+pub(crate) fn zone_survol(l: &Lecture, o: &mut Ouvert, survol: &Ouvert, r: i64, parent: i64, hauteur: f64) -> Result<(i64, Option<i64>)> {
+    let z = o.t.cloner_externe(&survol.t, r, parent, None)?;
+    copier_usings_parcours(&mut o.t, &survol.t, r);
+    o.f.copier_de(&survol.f, &mut o.t, z)?;
+    o.t.retirer_styles(z);
+    o.t.set_classes(z, vec!["sitext-hover-cursor".into(), "align-items-center".into()]);
+    let bulle = bulle_du_i(l, o, z)?;
+    for c in o.t.enfants(z) {
+        if Some(c) != bulle {
+            o.t.retirer(c);
+        }
+    }
+    if let Some(b) = bulle {
+        for c in o.t.enfants(b) {
+            o.t.retirer(c);
+        }
+    }
+    o.f.styler(
+        &mut o.t,
+        z,
+        &[
+            ("max-width", pct(100.0)),
+            ("height", Value::Float(hauteur)),
+            ("min-height", Value::Float(hauteur)),
+            ("max-height", Value::Float(hauteur)),
+            ("flex-shrink", Value::Float(0.0)),
+            ("justify-content", Value::from("flex-start")),
+            ("overflow", Value::from("hidden")),
+        ],
+    )?;
+    Ok((z, bulle))
+}
+
 fn construire_carte(l: &Lecture, o: &mut Ouvert, tx: &Textes) -> Result<Vec<String>> {
     let expect = o
         .t
@@ -167,16 +255,12 @@ fn construire_carte(l: &Lecture, o: &mut Ouvert, tx: &Textes) -> Result<Vec<Stri
     let row = expect.and_then(|e| premier(&o.t, Some(e), |t, r| t.nom(r) == "Row"));
     let txt = expect.and_then(|e| premier(&o.t, Some(e), |t, r| t.nom(r) == "AchievementText"));
     let logo_o = l.ouvrir(SOURCE_LOGO, false)?;
-    let motif = b"GraphicsUtils+ResourceType";
     let logo_r = logo_o.as_ref().and_then(|s| {
-        premier(&s.t, None, |t, r| {
-            typ(t, r) == "SIImage"
-                && t.sd(r).is_some_and(|sd| a_arguments(sd, motif) && a_arguments(sd, b"comp.ObjectLookupData"))
-        })
+        premier(&s.t, None, est_logo)
     });
     let survol_o = l.ouvrir(SOURCE_SURVOL, false)?;
     let survol_r = survol_o.as_ref().and_then(|s| {
-        premier(&s.t, None, |t, r| t.classes(r).iter().any(|c| c == "object-preview-hover-hotspot"))
+        premier(&s.t, None, est_survol)
     });
 
     let mut manque = Vec::new();
@@ -238,75 +322,9 @@ fn construire_carte(l: &Lecture, o: &mut Ouvert, tx: &Textes) -> Result<Vec<Stri
         )?;
         let vi = visible(l, &mut o.t, cadre, "row.Competition.UniqueId", OP_SUPERIEUR, ID_MAX_CONTINENT, "", None)?;
         let p_img = vi.unwrap_or(cadre);
-        let im = o.t.cloner_externe(&logo_o.t, logo_r, p_img, None)?;
-        for c in o.t.enfants(im) {
-            o.t.retirer(c);
-        }
-        regle_vide(&mut o.t, im);
-        o.t.set_classes(im, vec![]);
-        if let Some(sd) = o.t.sd_mut(im) {
-            muter_arguments(sd, motif, &mut |raw| {
-                let mut args = parse_args(raw)?;
-                for a in args.iter_mut() {
-                    let (ty_a, j) = arg_type(a)?;
-                    if ty_a.ends_with("GraphicsUtils+ResourceType]") {
-                        *a = remplacer_arg_val(a, &TYPE_IMAGE.to_le_bytes())?;
-                    } else if ty_a.starts_with("SI.VisualScripting.GenericVisualArg`1[SI.Bindable.BindingPath]") {
-                        let rest = &a[j..];
-                        if rest.len() >= 2 {
-                            let ch = String::from_utf8_lossy(&rest[2..]);
-                            if let Some(su) = ch.strip_prefix("comp.") {
-                                let nv = format!("row.Competition.{su}");
-                                *a = remplacer_arg_val(a, &binding_path_bytes(&nv))?;
-                            }
-                        }
-                    }
-                }
-                Ok(build_args(&args))
-            })?;
-        }
-        o.f.styler(
-            &mut o.t,
-            im,
-            &[
-                ("width", Value::Float(t_cfg.image)),
-                ("height", Value::Float(t_cfg.image)),
-                ("min-width", Value::Float(t_cfg.image)),
-                ("min-height", Value::Float(t_cfg.image)),
-                ("flex-shrink", Value::Float(0.0)),
-            ],
-        )?;
+        image(o, &logo_o, logo_r, p_img, t_cfg.image)?;
 
-        // zone_survol
-        let z = o.t.cloner_externe(&survol_o.t, survol_r, carte, None)?;
-        copier_usings_parcours(&mut o.t, &survol_o.t, survol_r);
-        o.f.copier_de(&survol_o.f, &mut o.t, z)?;
-        o.t.retirer_styles(z);
-        o.t.set_classes(z, vec!["sitext-hover-cursor".into(), "align-items-center".into()]);
-        let bulle = bulle_du_i(l, o, z)?;
-        for c in o.t.enfants(z) {
-            if Some(c) != bulle {
-                o.t.retirer(c);
-            }
-        }
-        if let Some(b) = bulle {
-            for c in o.t.enfants(b) {
-                o.t.retirer(c);
-            }
-        }
-        o.f.styler(
-            &mut o.t,
-            z,
-            &[
-                ("max-width", pct(100.0)),
-                ("height", Value::Float(t_cfg.nom)),
-                ("min-height", Value::Float(t_cfg.nom)),
-                ("max-height", Value::Float(t_cfg.nom)),
-                ("flex-shrink", Value::Float(0.0)),
-                ("justify-content", Value::from("flex-start")),
-                ("overflow", Value::from("hidden")),
-            ],
-        )?;
+        let (z, bulle) = zone_survol(l, o, &survol_o, survol_r, carte, t_cfg.nom)?;
 
         let r_nom = text_direct(&mut o.t, txt, z, "row.Competition.Name", None)?;
         o.t.set_classes(r_nom, vec!["body-sm-regular".into(), "global-text-primary".into()]);

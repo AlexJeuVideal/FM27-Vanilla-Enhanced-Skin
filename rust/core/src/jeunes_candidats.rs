@@ -66,7 +66,7 @@ pub struct Textes {
 
 impl Textes {
     fn nom(&self) -> String {
-        format!("{PREFIXE}-v10{}", self.suffixe)
+        format!("{PREFIXE}-v11{}", self.suffixe)
     }
 }
 
@@ -129,6 +129,27 @@ fn plain(t: &mut Modele, model: i64, parent: i64, cls: &[&str], index: Option<us
     sd_set(t, r, "name", Value::from(name));
     sd_set(t, r, "name_UxmlAttributeFlags", Value::Int(if name.is_empty() { 0 } else { 1 }));
     Ok(r)
+}
+
+/// fond d'une de nos tuiles : calque vide derrière le contenu (couleur du thème, un peu transparent)
+fn fond_tuile(o: &mut Ouvert, model: i64, tuile: i64) -> Result<()> {
+    let f = plain(&mut o.t, model, tuile, &[CLASSE_FOND_TUILE], Some(0), "")?;
+    sd_set(&mut o.t, f, "pickingMode", Value::Int(1));
+    sd_set(&mut o.t, f, "pickingMode_UxmlAttributeFlags", Value::Int(1));
+    let cent = || mapv(&[("unit", Value::Int(2)), ("value", Value::Float(100.0))]);
+    o.f.styler(
+        &mut o.t,
+        f,
+        &[
+            ("position", Value::from("absolute")),
+            ("left", Value::Int(0)),
+            ("top", Value::Int(0)),
+            ("width", cent()),
+            ("height", cent()),
+            ("border-radius", Value::Int(3)),
+            ("opacity", Value::Float(crate::ecrans::TUILE_OPACITE)),
+        ],
+    )
 }
 
 fn blocs(t: &Modele) -> Vec<String> {
@@ -297,11 +318,12 @@ fn construire_bloc(o: &mut Ouvert, l: &Lecture, tx: &Textes) -> Result<Vec<Strin
         &mut o.t,
         actif,
         panneau,
-        &["align-items-center", "padding-horizontal-global-padding-regular", "padding-vertical-global-padding-regular", CLASSE_FOND_TUILE],
+        &["align-items-center", "padding-horizontal-global-padding-regular", "padding-vertical-global-padding-regular"],
         None,
         "",
     )?;
     o.f.styler(&mut o.t, note, &[("border-radius", Value::Int(3))])?;
+    fond_tuile(o, actif, note)?;
     let remap = o.t.cloner_simple(binder, note, None)?;
     regle_vide(&mut o.t, remap);
     o.t.set_classes(remap, vec!["align-items-center".into()]);
@@ -352,12 +374,12 @@ fn construire_bloc(o: &mut Ouvert, l: &Lecture, tx: &Textes) -> Result<Vec<Strin
             "padding-horizontal-global-padding-regular",
             "padding-vertical-global-padding-regular",
             "flex-grow-class",
-            CLASSE_FOND_TUILE,
         ],
         None,
         "",
     )?;
     o.f.styler(&mut o.t, pot, &[("border-radius", Value::Int(3)), ("margin-top", Value::Int(8))])?;
+    fond_tuile(o, actif, pot)?;
     for (txt, cls) in [
         (&tx.titre_potentiel, &["body-sm-strong", "global-text-primary"][..]),
         (&tx.sous_titre_potentiel, &["body-sm", "global-text-secondary"][..]),

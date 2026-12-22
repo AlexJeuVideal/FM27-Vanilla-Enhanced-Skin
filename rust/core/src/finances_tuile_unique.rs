@@ -29,9 +29,9 @@ const DECALER_TRAIT_CA: f64 = -1.0;
 const MOT_CLE_AUTO: i64 = 2;
 const MODE_AFFICHAGE: &str = "settings.AdaptiveScalingLevelIndex";
 const OP_SUPERIEUR: i32 = 4;
-const MODELE: &str = "FinanceOverviewGraphsBlock";
-const PREFIXE: &str = "UIPickerFinances";
-const NOM_RACINE: &str = "UIPickerFinances-v19";
+pub(crate) const MODELE: &str = "FinanceOverviewGraphsBlock";
+pub(crate) const PREFIXE: &str = "UIPickerFinances";
+pub(crate) const NOM_RACINE: &str = "UIPickerFinances-v19";
 const CLASSE: &str = "uipicker-finances-tuile-v19";
 const ENSEMBLE: &str = "ClubFinancesCardGridCompositionSet";
 const TUILE: &str = "FinancesOverviewGraphs";
@@ -41,8 +41,8 @@ const TUILE_CLASSES: [&str; 3] = [
     "padding-global-padding-large",
     "border-color-layout-modules-block-border-colour",
 ];
-const SOLDE_BLOC: &str = "FinancesProjectionsBalanceBlock_4x4";
-const CA_BLOC: &str = "FinancesProjectionsTurnoverBlock_4x4";
+pub(crate) const SOLDE_BLOC: &str = "FinancesProjectionsBalanceBlock_4x4";
+pub(crate) const CA_BLOC: &str = "FinancesProjectionsTurnoverBlock_4x4";
 const DETTES_SOURCE: &str = "FinancesDebtsAndLoansTile_4x2";
 const DETTES: &str = "DebtDataFrame";
 const BOUTON_SOURCE: &str = "InterfaceColoursPreferencesCard";
@@ -633,6 +633,19 @@ fn marques(t: &Modele) -> Vec<i64> {
     t.parcours(None).into_iter().filter(|&r| t.nom(r).starts_with(PREFIXE)).collect()
 }
 
+/// la page en une tuile, refaite depuis l'original (l'écran moderne part d'elle)
+pub(crate) fn construit(l: &Lecture) -> Result<std::result::Result<Ouvert, String>> {
+    let Some(mut o) = l.ouvrir(MODELE, true)? else { return Ok(Err("introuvable".into())) };
+    if !marques(&o.t).is_empty() {
+        return Ok(Err("pas de sauvegarde d'origine propre".into()));
+    }
+    let erreur = match Tuile::nouveau(l, &mut o) {
+        Err(e) => Some(e),
+        Ok(mut p) => p.construire()?,
+    };
+    Ok(erreur.map_or(Ok(o), Err))
+}
+
 pub fn modele_appliquer(l: &Lecture) -> Result<(bool, Vec<String>, Vec<Ecrit>)> {
     let Some(actuel) = l.ouvrir(MODELE, false)? else {
         return Ok((false, vec![format!("{MODELE} : introuvable (renommé par une mise à jour ?), ignoré")], vec![]));
@@ -641,20 +654,10 @@ pub fn modele_appliquer(l: &Lecture) -> Result<(bool, Vec<String>, Vec<Ecrit>)> 
     if old.iter().any(|&r| actuel.t.nom(r) == NOM_RACINE) {
         return Ok((true, vec![format!("{MODELE} : déjà appliqué")], vec![]));
     }
-    let Some(mut o) = l.ouvrir(MODELE, true)? else {
-        return Ok((false, vec![format!("{MODELE} : introuvable")], vec![]));
-    };
-    if !marques(&o.t).is_empty() {
-        return Ok((false, vec![format!("{MODELE} : pas de sauvegarde d'origine propre, ignoré")], vec![]));
-    }
-    match Tuile::nouveau(l, &mut o) {
+    let mut o = match construit(l)? {
+        Ok(o) => o,
         Err(e) => return Ok((false, vec![format!("{MODELE} : {e}, ignoré")], vec![])),
-        Ok(mut p) => {
-            if let Some(err) = p.construire()? {
-                return Ok((false, vec![format!("{MODELE} : {err}, ignoré")], vec![]));
-            }
-        }
-    }
+    };
     o.t.finir();
     let mut ecrits = Vec::new();
     if o.f.modifiee {
@@ -682,8 +685,8 @@ pub fn modele_retirer(ateliers: &mut [Atelier], originaux: &[Option<Atelier>]) -
 
 // ---------- grille (ui-tileslayouts) ----------
 
-fn compositions(a: &Atelier) -> Result<Vec<(i64, Value)>> {
-    let Some(ens_pid) = a.noms().into_iter().find(|(_, n)| n == ENSEMBLE).map(|(p, _)| p) else {
+fn compositions(a: &Atelier, ensemble: &str, fin: &str) -> Result<Vec<(i64, Value)>> {
+    let Some(ens_pid) = a.noms().into_iter().find(|(_, n)| n == ensemble).map(|(p, _)| p) else {
         return Ok(vec![]);
     };
     let ens = a.lire(ens_pid)?;
@@ -697,7 +700,7 @@ fn compositions(a: &Atelier) -> Result<Vec<(i64, Value)>> {
         for r in entry.get("m_value").and_then(Value::as_list).unwrap_or(&[]) {
             if r.get("m_FileID").and_then(Value::as_i64) == Some(0) {
                 if let Some(pid) = r.get("m_PathID").and_then(Value::as_i64) {
-                    if let Ok(tt) = a.lire(pid) {
+                    if let Some(tt) = a.lire(pid).ok().filter(|t| t.get("m_Name").and_then(Value::as_str).is_some_and(|n| n.ends_with(fin))) {
                         out.push((pid, tt));
                     }
                 }
@@ -711,7 +714,7 @@ fn entier(v: &Value, k: &str) -> i64 {
     v.get(k).and_then(Value::as_i64).unwrap_or(0)
 }
 
-fn voulu(orig: &Value, modele_tuile: &Value) -> (Value, Value) {
+fn voulu(orig: &Value, modele_tuile: &Value, tuile: &str) -> (Value, Value) {
     let comps = orig.get("m_gridComponents").and_then(Value::as_list).unwrap_or(&[]);
     let w = comps
         .iter()
@@ -725,7 +728,7 @@ fn voulu(orig: &Value, modele_tuile: &Value) -> (Value, Value) {
         .unwrap_or(0);
     let mut c = comps
         .iter()
-        .find(|c| c.get("m_elementID").and_then(Value::as_str) == Some(TUILE))
+        .find(|c| c.get("m_elementID").and_then(Value::as_str) == Some(tuile))
         .unwrap_or(modele_tuile)
         .clone();
     if let Some(loc) = c.get_mut("m_location") {
@@ -757,21 +760,26 @@ fn voulu(orig: &Value, modele_tuile: &Value) -> (Value, Value) {
 }
 
 pub fn grille(a: &mut Atelier, orig_a: &Atelier, retirer: bool) -> Result<(bool, Vec<String>)> {
-    let orig_list = compositions(orig_a)?;
+    une_seule(a, orig_a, retirer, ENSEMBLE, TUILE, "")
+}
+
+/// La tuile seule sur toute la page, dans les dispositions de `ensemble` dont le nom finit par `fin`.
+pub(crate) fn une_seule(a: &mut Atelier, orig_a: &Atelier, retirer: bool, ensemble: &str, tuile: &str, fin: &str) -> Result<(bool, Vec<String>)> {
+    let orig_list = compositions(orig_a, ensemble, fin)?;
     let origine: HashMap<i64, Value> = orig_list.iter().cloned().collect();
-    let actuelles = compositions(a)?;
+    let actuelles = compositions(a, ensemble, fin)?;
     if actuelles.is_empty() {
-        return Ok((false, vec![format!("{ENSEMBLE} : introuvable (renommé par une mise à jour ?), ignoré")]));
+        return Ok((false, vec![format!("{ensemble} : introuvable (renommé par une mise à jour ?), ignoré")]));
     }
     let modele_tuile = orig_list.iter().find_map(|(_, tt)| {
         tt.get("m_gridComponents")
             .and_then(Value::as_list)?
             .iter()
-            .find(|c| c.get("m_elementID").and_then(Value::as_str) == Some(TUILE))
+            .find(|c| c.get("m_elementID").and_then(Value::as_str) == Some(tuile))
             .cloned()
     });
     let Some(modele_tuile) = modele_tuile else {
-        return Ok((false, vec![format!("{ENSEMBLE} : tuile {TUILE} introuvable, ignoré")]));
+        return Ok((false, vec![format!("{ensemble} : tuile {tuile} introuvable, ignoré")]));
     };
     let mut msgs = Vec::new();
     let mut change = false;
@@ -787,7 +795,7 @@ pub fn grille(a: &mut Atelier, orig_a: &Atelier, retirer: bool) -> Result<(bool,
                 orig.get("m_optionalSlices").cloned().unwrap_or(Value::None),
             )
         } else {
-            voulu(orig, &modele_tuile)
+            voulu(orig, &modele_tuile, tuile)
         };
         let same_c = tt.get("m_gridComponents").is_some_and(|c| c.egal_py(&comps));
         let same_s = tt.get("m_optionalSlices").is_some_and(|s| s.egal_py(&coins));
@@ -800,10 +808,10 @@ pub fn grille(a: &mut Atelier, orig_a: &Atelier, retirer: bool) -> Result<(bool,
         tt.set("m_optionalSlices", coins);
         a.poser(pid, tt);
         change = true;
-        msgs.push(format!("{nom} : {}", if retirer { "d'origine".into() } else { format!("{TUILE} seule {loc_w}x{loc_h}") }));
+        msgs.push(format!("{nom} : {}", if retirer { "d'origine".into() } else { format!("{tuile} seule {loc_w}x{loc_h}") }));
     }
     if !change {
-        msgs.push(format!("{ENSEMBLE} : {}", if retirer { "déjà d'origine" } else { "déjà appliqué" }));
+        msgs.push(format!("{ensemble} : {}", if retirer { "déjà d'origine" } else { "déjà appliqué" }));
     }
     Ok((change, msgs))
 }

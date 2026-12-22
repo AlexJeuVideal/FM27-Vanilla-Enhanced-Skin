@@ -9,7 +9,7 @@ use crate::kinito_vues::{ev_copier, ev_liste};
 use crate::recruteurs_colonnes as rc;
 use crate::staff::{self as sf, Langue, Src};
 
-pub const VERSION: i64 = 6;
+pub const VERSION: i64 = 9;
 /// px gagnés en bas : Grand, Moyen, Petit (la grille de FM s'arrête à une rangée entière)
 const BAS: [i32; 3] = [0, 54, 28];
 /// %, colonnes de gauche et de droite
@@ -160,7 +160,6 @@ impl Vue<'_> {
         let css = css! { "flex-direction" => "row", "height" => BANDE, "flex-shrink" => 0, "padding" => 0, "margin-bottom" => ECART };
         let rang = self.p.carte(parent, css, "")?;
         let petit = ["body-sm", "global-text-secondary"];
-        let gros = ["thematic-sm", "global-text-primary"];
         let moyen = ["body-md", "global-text-secondary"];
         let court = ["body-sm", "global-text-secondary", "content-ellipsis", "content-no-wrap"];
         for g in &GROUPES {
@@ -169,13 +168,13 @@ impl Vue<'_> {
             let nom = self.p.tx(g.nom.0, g.nom.1);
             self.p.texte_fixe(&nom, b, &petit, vec![])?;
             let l = self.p.rangee(b, css! { "align-items" => "center" })?;
-            self.p.texte_lie("staffsubgroup.Count", l, &gros, css! { "font-size" => 28 })?;
+            self.p.texte_lie("staffsubgroup.Count", l, &CHIFFRE, vec![])?;
             self.p.texte_fixe("/", l, &moyen, css! { "margin-left" => 6, "margin-right" => 6 })?;
             self.p.texte_lie("staffsubgroup.MaxValue", l, &moyen, vec![])?;
         }
-        // responsabilités : les deux nombres de la tuile de FM
-        let part = || css! { "flex-grow" => 1, "flex-shrink" => 1, "flex-basis" => 0, "min-width" => 0 };
-        let rm = self.p.remap(rang, &[("teamcontainer", "club", 1380935244)], part())?;
+        // responsabilités : les deux nombres de la tuile de FM, case plus large (deux libellés)
+        let part = |large: f64| css! { "flex-grow" => large, "flex-shrink" => 1, "flex-basis" => 0, "min-width" => 0 };
+        let rm = self.p.remap(rang, &[("teamcontainer", "club", 1380935244)], part(1.5))?;
         let rm = self.p.remap(rm, &[("teamsettings", "teamcontainer.TeamSettingsEditSession", 1868711787)], css! { "flex-grow" => 1 })?;
         let (c, b) = self.case(rang, rm, "game-concepts-relationship_large")?;
         self.p.texte_de(RESP, "Responsibilities", b, &petit, vec![])?;
@@ -183,14 +182,14 @@ impl Vue<'_> {
         for (chemin, libelle) in
             [("ResponsibilitiesAssignedToStaffCount", "Delegated to Staff"), ("ResponsibilitiesAssignedToHumanCount", "Under control")]
         {
-            self.p.texte_lie(&format!("teamsettings.{chemin}"), l, &gros, css! { "font-size" => 28, "margin-right" => 6 })?;
+            self.p.texte_lie(&format!("teamsettings.{chemin}"), l, &[CHIFFRE[0], CHIFFRE[1], "content-no-wrap"], css! { "margin-right" => 6, "flex-shrink" => 0 })?;
             self.p.texte_de(RESP, libelle, l, &court, css! { "margin-right" => 14, "flex-shrink" => 1 })?;
         }
         let ev = self.p.ecran("responsabilites")?;
         self.p.cliquable(c, "responsabilites", ev)?;
         // analyse des données
         let ty = self.p.source(ANALYSE)?.t.toutes_refs().filter_map(|x| x.get("data")).find_map(type_analyse).unwrap_or(0);
-        let rm = self.p.remap(rang, &[("dataanalystinfo", "team.DataAnalystLevelInfo", ty)], part())?;
+        let rm = self.p.remap(rang, &[("dataanalystinfo", "team.DataAnalystLevelInfo", ty)], part(1.0))?;
         let (x, b) = self.case(rang, rm, "game-concepts-training-general_medium")?;
         let p = &mut self.p;
         if let Some(i) = p.o.t.enfants(x).first().copied() {

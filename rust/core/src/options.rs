@@ -190,7 +190,7 @@ mod tests {
 
     #[test]
     fn defauts_et_choix() {
-        assert_eq!(OPTIONS.len(), 30); // skin v2.36 (+ style des 5 écrans modernes)
+        assert_eq!(OPTIONS.len(), 33); // skin v2.36 (+ style des 5 écrans modernes)
         let s = skin("cycle");
         // défaut = première valeur (ou valeur forcée)
         for o in OPTIONS {

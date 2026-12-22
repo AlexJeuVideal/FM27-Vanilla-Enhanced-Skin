@@ -2189,7 +2189,10 @@ def traits_instance_hauteur(t):
 # gauche). Reprend aussi les marques de l'essai
 PHOTO = "PersonPicture"
 RECADRAGE_PHOTO = 0.01
-VERSION_PHOTO = "uipicker-photo-bord-v1"
+# v3 (2026-12-22, le joueur) : visage 3D de l'entraîneur (#manager-portrait) : FM ignore uv (vu en jeu, v2 à 4 % sans effet)
+# -> image un peu plus haute que son cadre, qui coupe ce qui dépasse
+AGRANDI_ENTRAINEUR = 104   # %
+VERSION_PHOTO = "uipicker-photo-bord-v3"
 PREFIXES_PHOTO = ("uipicker-photo-bord-v", "uipicker-essai-photo-bord-v")
 
 
@@ -2201,6 +2204,10 @@ def photo_bord(t):
         return []
     for r in images:
         sd = t.sd(r)
+        if t.name(t.parent[r]) == "manager-portrait":
+            t.styles.style(t, t.parent[r], {"overflow": "hidden"})
+            t.styles.style(t, r, {"height": {"unit": 2, "value": float(AGRANDI_ENTRAINEUR)},
+                                  "margin-top": {"unit": 2, "value": float(100 - AGRANDI_ENTRAINEUR)}})
         sd["uv"] = {"x": 0.0, "y": RECADRAGE_PHOTO, "width": 1.0, "height": 1.0 - 2 * RECADRAGE_PHOTO}
         sd["uv_UxmlAttributeFlags"] = 1
         cls = [c for c in (t.elem(r).get("m_Classes") or []) if not c.startswith(PREFIXES_PHOTO)]

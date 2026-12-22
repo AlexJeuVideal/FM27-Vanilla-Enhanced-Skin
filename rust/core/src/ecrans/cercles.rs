@@ -5,7 +5,7 @@ use super::*;
 use crate::cercles as ca;
 use crate::hierarchie::{self as hp, Options};
 
-pub const VERSION: i64 = 3;
+pub const VERSION: i64 = 5;
 /// liseré : noyau dur, secondaire A, secondaire B, autres
 const COULEURS: [[f64; 3]; 4] = [[0.95, 0.77, 0.25], [0.30, 0.56, 0.95], [0.88, 0.55, 0.26], [0.70, 0.74, 0.82]];
 const LISERE_LARGEUR: f64 = 3.0;

@@ -10,6 +10,8 @@
 
 use super::*;
 
+mod pizza;
+
 pub const NOM_FONCTION: &str = "fiche_stats90";
 pub const MARQUEUR: &str = "fiche_stats90";
 
@@ -673,7 +675,7 @@ fn retirer_ecran_s90(t: &mut Modele) -> Result<bool> {
     Ok(fait)
 }
 
-fn construire(l: &Lecture, t: &mut Modele, f: &mut Feuille) -> Result<Vec<String>> {
+fn construire(l: &Lecture, t: &mut Modele, f: &mut Feuille, moderne: bool) -> Result<Vec<String>> {
     let defait = retirer_ecran_s90(t)?;
     neutraliser_s90(f);
     let sw = aiguillage_fm(t);
@@ -696,6 +698,9 @@ fn construire(l: &Lecture, t: &mut Modele, f: &mut Feuille) -> Result<Vec<String
     ajouter(t, sw, &[CLASSE_AIG]);
     let (mut erreurs, aig) = vue_stats(&c, t, f, sw)?;
     erreurs += vue_pizza(&c, t, f, sw)?;
+    if moderne {
+        erreurs += pizza::moderniser(&c, t, f)?;
+    }
     let cache = cacher_bouton_fm(f, t, entete)?;
     selecteur(&c, t, f, entete)?;
     let devant = infos_devant(f, t)?;
@@ -721,10 +726,10 @@ fn construire(l: &Lecture, t: &mut Modele, f: &mut Feuille) -> Result<Vec<String
     Ok(msg)
 }
 
-fn s90_appliquer(l: &Lecture) -> Result<Etape> {
+fn s90_appliquer(l: &Lecture, moderne: bool) -> Result<Etape> {
     let Some(mut o) = l.ouvrir(MODELE, false)? else { return Ok((vec![format!("{MODELE} introuvable")], vec![])) };
     let mut ecrits = Vec::new();
-    if a_nom_classe(&o.t, NOM_S90, &sx(CLASSE_S90)) {
+    if a_nom_classe(&o.t, NOM_S90, &sx(CLASSE_S90)) && pizza::est_moderne(&o.t) == moderne {
         // fiche_joueur_plus refaite après nous : Infos de nouveau sous le polygone, gabarits d'une vue d'avant
         let mut msgs = Vec::new();
         if infos_devant(&mut o.f, &mut o.t)? {
@@ -739,7 +744,7 @@ fn s90_appliquer(l: &Lecture) -> Result<Etape> {
         }
         return Ok((prefixe(MODELE, msgs), ecrits));
     }
-    let m = construire(l, &mut o.t, &mut o.f)?;
+    let m = construire(l, &mut o.t, &mut o.f, moderne)?;
     if m.iter().any(|x| x.contains("introuvable")) {
         return Ok((prefixe(MODELE, m), vec![]));
     }
@@ -759,8 +764,10 @@ fn s90_retirer(l: &Lecture) -> Result<Etape> {
     Ok((vec![format!("{MODELE} : choix Stats /90 retiré (attributs / polygone de FM rendus)")], ecrits))
 }
 
-pub fn appliquer(ateliers: &mut [Atelier], originaux: &[Option<Atelier>]) -> Result<Vec<String>> {
-    passer(ateliers, originaux, &[s90_appliquer])
+/// `moderne` : dessin de la pizza (option `pizza_style`)
+pub fn appliquer(ateliers: &mut [Atelier], originaux: &[Option<Atelier>], moderne: bool) -> Result<Vec<String>> {
+    let etape: fn(&Lecture) -> Result<Etape> = if moderne { |l| s90_appliquer(l, true) } else { |l| s90_appliquer(l, false) };
+    passer(ateliers, originaux, &[etape])
 }
 
 pub fn retirer_tout(ateliers: &mut [Atelier], originaux: &[Option<Atelier>]) -> Result<Vec<String>> {
