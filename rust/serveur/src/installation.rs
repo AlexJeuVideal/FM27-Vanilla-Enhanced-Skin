@@ -422,8 +422,9 @@ impl Serveur {
     /// du skin de base et sans Moneyball : cochée avant que le choix 1 pose le skin.
     fn devenues_de_base(&self, s: &Sortie) {
         // ecran_prets (v2.36) : écran tout neuf, le Setup passé sur une ancienne version garde les marqueurs du joueur
-        // ecran_portail, ecran_medical, ecran_profil_entraineur : pareil (v2.39)
-        const DEVENUES: [&str; 5] = ["fiche_stats90", "ecran_prets", "ecran_portail", "ecran_medical", "ecran_profil_entraineur"];
+        // ecran_portail, ecran_medical, ecran_profil_entraineur : pareil (v2.39) ; ecran_data_hub, fiche_data (v2.41)
+        const DEVENUES: [&str; 7] =
+            ["fiche_stats90", "ecran_prets", "ecran_portail", "ecran_medical", "ecran_profil_entraineur", "ecran_data_hub", "fiche_data"];
         if self.guru() {
             return;
         }

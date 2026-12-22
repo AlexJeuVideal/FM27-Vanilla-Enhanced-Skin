@@ -6,7 +6,7 @@ fn main() {
     let mut ateliers: Vec<Atelier> =
         separateur::VTA.iter().map(|b| Atelier::ouvrir(&std::path::Path::new(&dossier).join(b)).unwrap()).collect();
     let originaux: Vec<Option<Atelier>> = ateliers.iter().map(|_| None).collect();
-    match moneyball::appliquer(&mut ateliers, &originaux) {
+    match moneyball::appliquer(&mut ateliers, &originaux, true) {
         Ok(m) => m.iter().for_each(|x| println!("{x}")),
         Err(e) => println!("ERREUR {e}"),
     }

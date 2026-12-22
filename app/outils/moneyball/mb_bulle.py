@@ -77,6 +77,7 @@ SUJET = "player."
 # doit tenir dans la hauteur de la pizza) ; bouton Pizza / Stats compact
 HAUT_LIGNE_LISTE = 22
 PADDING_BOUTON_VUE = 6
+LISTE = True   # False = sans bouton ni liste (ce que l'app pose encore : Rust v14)
 
 
 def vars_racine(t):
@@ -151,7 +152,7 @@ def construire(t, st):
         t.elem(contenu)["m_Classes"] = (t.elem(contenu).get("m_Classes") or []) + [CLASSE_HAUTE]
     m.HAUT_LIGNE_LISTE = HAUT_LIGNE_LISTE
     # v15 (retour testeur) : bouton Pizza / Stats /90 + liste, comme la fiche (même variable de session VAR_VUE)
-    erreurs = m.pizza_postes(t, st, src, racine, depart=DEPART_AUTO, liste=True)
+    erreurs = m.pizza_postes(t, st, src, racine, depart=DEPART_AUTO, liste=LISTE)
     vue_ok = bouton_vue_compact(t, st, racine)
     # v6 : boutons sans focus (comme les cases des bulles de FM) : le focus du 1er clic coupait la souris de la bulle
     for r in t.walk(racine):
@@ -174,7 +175,7 @@ def construire(t, st):
     msg = [f"pizza Moneyball v{VERSION} ({len(m.POSTES)} postes, sélecteur en haut, bouton Pizza / Stats /90) à la "
            f"place des attributs, case du polygone masquée"]
     msg.append("pieds dans Infos au-dessus des caractéristiques" if pieds_ok
-               else "pieds : bloc des gardiens d'infobulle_pieds introuvable (laissés tels quels)")
+               else "pieds : bloc des gardiens d'infobulle_pieds absent (laissés tels quels)")
     if not vue_ok:
         msg.append("bouton Pizza / Stats introuvable (laissé sous la pizza)")
     if erreurs:

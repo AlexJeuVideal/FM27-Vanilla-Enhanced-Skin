@@ -314,6 +314,24 @@ impl Lecture<'_> {
         Ok(Some(o))
     }
 
+    /// Modèle de FM (état actuel) parmi ceux du même nom : le premier qui convient.
+    pub fn ouvrir_si(&self, nom: &str, convient: &dyn Fn(&Modele) -> bool) -> Result<Option<Ouvert>> {
+        for (i, a) in self.ateliers.iter().enumerate() {
+            for (pid, _) in a.noms().into_iter().filter(|(_, n)| n == nom) {
+                let tt = a.lire(pid)?;
+                if tt.get("m_VisualTree").is_none() {
+                    continue;
+                }
+                let f = Feuille::lire(a, &tt)?;
+                let t = Modele::depuis(tt)?;
+                if convient(&t) {
+                    return Ok(Some(Ouvert { i, pid, t, f }));
+                }
+            }
+        }
+        Ok(None)
+    }
+
     /// Premier élément de type `type_fin` (fin du nom de type) d'un modèle de FM, ou, s'il n'y est plus, du premier
     /// modèle de `deplaces` qui l'a (FM 27.2 sort des morceaux dans leur propre modèle : radar des attributs, icônes
     /// capitaine…). Renvoie le modèle ouvert où il est.

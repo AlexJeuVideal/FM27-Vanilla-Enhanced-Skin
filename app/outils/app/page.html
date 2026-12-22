@@ -2028,7 +2028,7 @@ const ORDRE_FONCTIONS = [
   "vues_alexjeuvideal", "colonne_personnalite", "colonne_temperament", "tactiques_forme_valeur",
   "rapport_recrutement_fm24", "recherches_ciblees", "recruteurs_colonnes", "club_infobulle_offres",
   "effectif_equipes", "effectif_boutons_entrainement", "effectif_repos_equipe", "dynamique_vue_ensemble",
-  "hierarchie_pyramide", "cercles_amis_cartes", "etat_esprit_fm24", "ecran_etat_esprit", "ecran_medical", "jeunes_candidats_fm24",
+  "hierarchie_pyramide", "cercles_amis_cartes", "etat_esprit_fm24", "ecran_etat_esprit", "ecran_medical", "ecran_data_hub", "jeunes_candidats_fm24",
   "fiche_joueur_plus", "fiche_contexte_equipe", "tuile_forme", "fiche_ordre_tuiles", "tuile_carriere", "tuile_blessures", "style_mediatique", "temperament_infos",
   "listes_pour_contre", "couleurs_polygone", "hors_defaut", "suspensions_noms_courts",
   "match_haut", "photos_match",
@@ -2543,6 +2543,7 @@ const REGLAGES_J = [
     ["hors_defaut", "fiche", "attributs", ["Options d'entraînement sous les attributs", "Training options under the attributes"], ["Pas en Large (Medium / Small, s'il y a la place).", "Not in Large (Medium / Small, when there is room)."]],
     ["fiche_stats90", "fiche", "attributs", ["Choix Attributs / Pizza / Stats /90", "Attributes / Pizza / Stats /90 choice"], ["Trois boutons à droite d'Infos : les attributs, la pizza par poste ou les stats de la saison par 90 minutes. Pas avec le mode Moneyball.", "Three buttons right of Info: attributes, pizza per position or season per-90 stats. Not with Moneyball mode."]],
     ["o:pizza_style", "fiche", "attributs", ["Style de la pizza", "Pizza style"], null],
+    ["fiche_data", "fiche", "attributs", ["Bouton Data", "Data button"], ["En haut à droite du bloc : un clic affiche tous les graphiques du joueur en grand, un autre clic revient à la fiche. Aussi en mode Moneyball.", "Top right of the block: one click shows all the player's charts in large, another click goes back to the profile. Also in Moneyball mode."]],
   ]],
   [["Tuiles du bas", "Bottom tiles"], [
     ["fiche_ordre_tuiles", "fiche", "tuiles", ["Ordre des tuiles", "Tile order"], ["Du skin : État d'esprit, Condition, Stats saison, Carrière, Forme, Blessures (Entraînement au menu de la tuile). Ou le tien : glisse les tuiles dans l'aperçu.", "Skin's: Happiness, Condition, Season stats, Career, Form, Injuries (Training in the tile's menu). Or yours: drag the tiles in the preview."]],
@@ -2685,7 +2686,7 @@ function jViser(zones, oui) {
 
 // 2026-12-13 (le joueur : « ça DOIT être dans la fiche de base ») : fonctions devenues de base après coup (la MAJ auto
 // ne coche que les fonctions inconnues de l'ancienne app) : proposées d'office sous la fiche de base (pas si coupées)
-const DEVENUES_BASE_J = ["fiche_stats90"];
+const DEVENUES_BASE_J = ["fiche_stats90", "fiche_data"];
 function jProposerBase() {
   if (!jBase()) return;
   for (const n of DEVENUES_BASE_J) {

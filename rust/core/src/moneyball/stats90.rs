@@ -10,36 +10,36 @@
 
 use super::*;
 
-mod pizza;
+pub(super) mod pizza;
 
 pub const NOM_FONCTION: &str = "fiche_stats90";
 pub const MARQUEUR: &str = "fiche_stats90";
 
 const VERSION_S90: f64 = 8.0;
 const CLASSE_S90: &str = "uipicker-fiche-stats90-v8";
-const NOM_S90: &str = "UIPickerStats90";
+pub(super) const NOM_S90: &str = "UIPickerStats90";
 const NOM_VUE_S90: &str = "UIPickerStats90Vue";
 const NOM_PIZZA_S90: &str = "UIPickerStats90Pizza";
 const REPERE_S90: &str = "--uipicker-stats90";
-const NOM_CHOIX: &str = "UIPickerStats90Choix";
-const NOM_CACHE_FM: &str = "UIPickerStats90BoutonFM";
+pub(super) const NOM_CHOIX: &str = "UIPickerStats90Choix";
+pub(super) const NOM_CACHE_FM: &str = "UIPickerStats90BoutonFM";
 const CLASSE_AIG: &str = "uipicker-stats90-aiguillage";
 const PREF_ENTETE: &str = "uipicker-stats90-entete-r";
-const CHOIX_FM: &str = "polygonselected";
+pub(super) const CHOIX_FM: &str = "polygonselected";
 const PRE: &str = "uipickers90";
 const VAR_VUE_S90: &str = "uipickerficheaffichage";
 const VAR_POSTE_S90: &str = "uipickers90poste";
-const CHOIX: [&str; 3] =
+pub(super) const CHOIX: [&str; 3] =
     ["game-concepts-attributes_small", "data_display_radial-stepper_6_small_level-4", "game-concepts-stats_small"];
 const ICONE: f64 = 16.0;
 const HAUT_BOUTON: f64 = 24.0;
 const LIGNE_POLYGONE: &str = "UIPickerLignePolygone";
 const PREF_LIGNE: &str = "uipicker-stats90-ligne-r";
 const MOINS_MIEUX: [&str; 2] = ["perte", "enc"];
-const CLASSE_SURVOL: &str = "uipicker-mb-survol";
-const CURSEUR: &str = "sitext-hover-cursor";
+pub(super) const CLASSE_SURVOL: &str = "uipicker-mb-survol";
+pub(super) const CURSEUR: &str = "sitext-hover-cursor";
 
-type Props = Vec<(i64, String, Vec<(i64, Value)>)>;
+pub(super) type Props = Vec<(i64, String, Vec<(i64, Value)>)>;
 
 // ---------------------------------------------------------------- règles à nous
 fn regle_classe_s90(f: &mut Feuille, classe: &str, mut props: Props) -> Result<()> {
@@ -114,7 +114,7 @@ fn notre_aiguillage(t: &Modele) -> Option<i64> {
     premier(t, None, |t, r| a_classe(t, r, CLASSE_AIG))
 }
 
-fn entete_infos(t: &Modele) -> Option<i64> {
+pub(super) fn entete_infos(t: &Modele) -> Option<i64> {
     premier(t, None, |t, r| t.nom(r) == "InfoBlockHeaderFrame")
 }
 
@@ -251,7 +251,7 @@ fn maxima(cle: &str) -> Vec<f64> {
     POSTES.iter().map(|(_, s)| s.iter().find(|x| x.0 == cle).map_or_else(|| max_liste(cle), |x| x.1)).collect()
 }
 
-fn rangee(f: &mut Feuille, t: &mut Modele, dans: i64, coul: [f64; 3], a: f64) -> Result<i64> {
+pub(super) fn rangee(f: &mut Feuille, t: &mut Modele, dans: i64, coul: [f64; 3], a: f64) -> Result<i64> {
     let rg = plain(t, dans, None, &[], "")?;
     regle(f, t, rg, &[("flex-direction", mot("row")), ("width", fl(LARGEUR_PASTILLES)), ("height", fl(PASTILLE)), ("flex-shrink", fl(0.0))])?;
     for _ in 0..NB_PASTILLES {
@@ -276,7 +276,7 @@ fn rangee(f: &mut Feuille, t: &mut Modele, dans: i64, coul: [f64; 3], a: f64) ->
 }
 
 /// carré découpé dont le côté suit la valeur, pour un maximum (moins = mieux : à l'envers)
-fn pastilles_allumees(c: &Ctx, t: &mut Modele, f: &mut Feuille, parent: i64, cle: &str, maximum: f64, coul: [f64; 3]) -> Result<()> {
+pub(super) fn pastilles_allumees(c: &Ctx, t: &mut Modele, f: &mut Feuille, parent: i64, cle: &str, maximum: f64, coul: [f64; 3]) -> Result<()> {
     let clip = copie(t, &c.src.echelle, parent, None, false, false)?;
     let mut args = args_de(t, clip, "BindFunction")?;
     for a in args.iter_mut() {
@@ -375,7 +375,7 @@ fn pastilles_poste(c: &Ctx, t: &mut Modele, f: &mut Feuille, parent: i64, cle: &
 }
 
 /// texte coupé « … » : texte entier au survol (réglage de FM DisplayTooltipWhenElided)
-fn survol_entier(t: &mut Modele, r: i64) {
+pub(super) fn survol_entier(t: &mut Modele, r: i64) {
     for k in ["DisplayTooltipWhenElided", "displayTooltipWhenElided"] {
         sd_set(t, r, k, Value::Int(1));
         sd_set(t, r, &format!("{k}_UxmlAttributeFlags"), Value::Int(1));
@@ -509,7 +509,7 @@ fn vue_pizza(c: &Ctx, t: &mut Modele, f: &mut Feuille, sw: i64) -> Result<usize>
             ("overflow", mot("hidden")),
         ],
     )?;
-    let erreurs = pizza_modes(c, t, f, panneau, &MODES_FICHE, None, false)?;
+    let erreurs = pizza_modes(c, t, f, panneau, &MODES_FICHE, None, Liste::Non)?;
     sans_souris(t, vue);
     // curseur de FM sur les boutons de poste (main au survol, comme ses boutons)
     for r in t.parcours(Some(panneau)) {
@@ -523,7 +523,8 @@ fn vue_pizza(c: &Ctx, t: &mut Modele, f: &mut Feuille, sw: i64) -> Result<usize>
 }
 
 // ---------------------------------------------------------------- sélecteur
-fn selecteur(c: &Ctx, t: &mut Modele, f: &mut Feuille, entete: i64) -> Result<()> {
+/// `variable` : celle que les boutons `choix` (icônes) règlent, dans l'ordre
+pub(super) fn selecteur(c: &Ctx, t: &mut Modele, f: &mut Feuille, entete: i64, variable: &str, choix: &[&str]) -> Result<()> {
     let avant = regle_sauf(f, t, entete, &[FLEX_WRAP], vec![p(FLEX_WRAP, 7, mot("wrap"))])?;
     ajouter(t, entete, &[&format!("{PREF_ENTETE}{avant}")]);
     let zone = plain(t, entete, None, &[], NOM_CHOIX)?;
@@ -541,11 +542,11 @@ fn selecteur(c: &Ctx, t: &mut Modele, f: &mut Feuille, entete: i64) -> Result<()
     )?;
     let grp = copie(t, &c.src.groupe, zone, None, false, false)?;
     for k in ["SelectionBinding", "CurrentSelectedIdBinding"] {
-        sd_set(t, grp, k, mapv(&[("m_path", Value::from(VAR_VUE_S90))]));
+        sd_set(t, grp, k, mapv(&[("m_path", Value::from(variable))]));
         sd_set(t, grp, &format!("{k}_UxmlAttributeFlags"), Value::Int(1));
     }
     regle(f, t, grp, &[("flex-direction", mot("row")), ("flex-wrap", mot("wrap")), ("flex-shrink", fl(1.0)), ("min-width", fl(0.0))])?;
-    for (i, icone) in CHOIX.iter().enumerate() {
+    for (i, icone) in choix.iter().enumerate() {
         let b = copie(t, &c.src.bouton, grp, None, true, true)?;
         sd_set(t, b, "Events", mapv(&[("m_bytes", Value::List(vec![]))]));
         sd_set(t, b, "name", Value::from(""));
@@ -612,7 +613,7 @@ fn infos_remettre(t: &mut Modele) -> Result<bool> {
     Ok(false)
 }
 
-fn cacher_bouton_fm(f: &mut Feuille, t: &mut Modele, entete: i64) -> Result<bool> {
+pub(super) fn cacher_bouton_fm(f: &mut Feuille, t: &mut Modele, entete: i64) -> Result<bool> {
     let Some(k) = bouton_fm(t, entete) else { return Ok(false) };
     let cache = plain(t, entete, index_de(t, entete, k), &[], NOM_CACHE_FM)?;
     poser_regle(f, t, cache, display_none())?;
@@ -622,7 +623,7 @@ fn cacher_bouton_fm(f: &mut Feuille, t: &mut Modele, entete: i64) -> Result<bool
 
 // ---------------------------------------------------------------- pose / retrait
 /// retire le conteneur r en remettant ses enfants à sa place
-fn deballer(t: &mut Modele, r: i64) -> Result<()> {
+pub(super) fn deballer(t: &mut Modele, r: i64) -> Result<()> {
     let Some(p_) = t.parent_de(r) else { return Ok(()) };
     let mut i = index_de(t, p_, r).unwrap_or(0);
     for k in t.enfants(r) {
@@ -661,6 +662,12 @@ fn retirer_ecran_s90(t: &mut Modele) -> Result<bool> {
     if infos_remettre(t)? {
         fait = true;
     }
+    Ok(rendre_entete(t) || fait)
+}
+
+/// style de l'en-tête d'Infos d'avant le sélecteur
+pub(super) fn rendre_entete(t: &mut Modele) -> bool {
+    let mut fait = false;
     for r in t.parcours(None) {
         let cl = t.classes(r);
         if let Some(avant) = cl.iter().find(|c| c.starts_with(PREF_ENTETE)).cloned() {
@@ -672,7 +679,7 @@ fn retirer_ecran_s90(t: &mut Modele) -> Result<bool> {
             fait = true;
         }
     }
-    Ok(fait)
+    fait
 }
 
 fn construire(l: &Lecture, t: &mut Modele, f: &mut Feuille, moderne: bool) -> Result<Vec<String>> {
@@ -692,7 +699,7 @@ fn construire(l: &Lecture, t: &mut Modele, f: &mut Feuille, moderne: bool) -> Re
         Err(m) => return Ok(vec![m.replace("introuvables", "introuvable(s)")]),
     };
     let (d, rx, ry, ll, hl) = GEO_FICHE;
-    let c = Ctx { g: geo(d, rx, ry, ll, hl), sujet: "person.".into(), src: &src };
+    let c = Ctx { g: geo(d, rx, ry, ll, hl), sujet: "person.".into(), src: &src, moderne: false };
     enveloppe(&c, t, f, exp)?;
     chemin_aig(t, sw, VAR_VUE_S90);
     ajouter(t, sw, &[CLASSE_AIG]);
@@ -702,7 +709,7 @@ fn construire(l: &Lecture, t: &mut Modele, f: &mut Feuille, moderne: bool) -> Re
         erreurs += pizza::moderniser(&c, t, f)?;
     }
     let cache = cacher_bouton_fm(f, t, entete)?;
-    selecteur(&c, t, f, entete)?;
+    selecteur(&c, t, f, entete, VAR_VUE_S90, &CHOIX)?;
     let devant = infos_devant(f, t)?;
     let secteurs: usize = POSTES.iter().map(|(_, s)| s.len()).sum();
     let nb_stats: usize = COLONNES_LISTE.iter().flat_map(|g| g.iter()).map(|(_, c)| c.len()).sum();
@@ -767,9 +774,9 @@ fn s90_retirer(l: &Lecture) -> Result<Etape> {
 /// `moderne` : dessin de la pizza (option `pizza_style`)
 pub fn appliquer(ateliers: &mut [Atelier], originaux: &[Option<Atelier>], moderne: bool) -> Result<Vec<String>> {
     let etape: fn(&Lecture) -> Result<Etape> = if moderne { |l| s90_appliquer(l, true) } else { |l| s90_appliquer(l, false) };
-    passer(ateliers, originaux, &[etape])
+    passer(ateliers, originaux, &[&etape])
 }
 
 pub fn retirer_tout(ateliers: &mut [Atelier], originaux: &[Option<Atelier>]) -> Result<Vec<String>> {
-    passer(ateliers, originaux, &[s90_retirer])
+    passer(ateliers, originaux, &[&s90_retirer])
 }

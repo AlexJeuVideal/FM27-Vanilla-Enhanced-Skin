@@ -307,13 +307,13 @@ OPTIONS = {
                     "script": "ecran_club", "afficher_aussi": "club_page_bas"},
     "ecran_staff": {"titre": _STYLE_TITRE, "valeurs": _STYLE_VALEURS, "aide": _STYLE_AIDE,
                     "script": "ecran_staff", "afficher_aussi": "staff_fm24"},
-    # v2.39 (2026-12-22) : idem ; pizza_style est lu par fiche_stats90 (dessin de la pizza de la fiche joueur)
+    # v2.39 (2026-12-22) : idem ; pizza_style est lu par fiche_stats90 (dessin de la pizza de la fiche joueur) et le mode Moneyball (v2.41)
     "ecran_etat_esprit": {"titre": _STYLE_TITRE, "valeurs": _STYLE39_VALEURS, "aide": _STYLE39_AIDE,
                     "script": "ecran_etat_esprit", "afficher_aussi": "etat_esprit_fm24"},
     "ecran_finances": {"titre": _STYLE_TITRE, "valeurs": _STYLE39_VALEURS, "aide": _STYLE39_AIDE,
                     "script": "ecran_finances", "afficher_aussi": "finances_tuile_unique"},
     "pizza_style": {"titre": ("Style de la pizza", "Pizza style"), "valeurs": _STYLE39_VALEURS, "aide": _STYLE39_AIDE,
-                    "script": "fiche_stats90"},
+                    "script": "fiche_stats90", "aussi": ["moneyball"]},
     # 2026-10-31 (le joueur) : lu par club_bandeau_installations (bandeau du club) et club_infobulle_offres (bulle
     # « i » du club) : « sans » = section Installations retirée des deux (ni notes ni étoiles) ; pages Installations
     # du club pas touchées (notes_installations)
@@ -426,6 +426,17 @@ OPTIONS = {
                  "les mois s'affichent un peu moins vite.",
                  "The tactical understanding pie of each tactical session is always in the sessions list and in New "
                  "schedule. When on, it is also in every Overview box: months display a little more slowly."),
+    },
+    # 2026-12-22 (retour d'un joueur sur MacBook, affichage Large : texte trop petit) ; lu par ecrans/portail.rs
+    "portail_texte": {
+        "titre": ("Taille du texte du Portail (affichage Large)", "Portal text size (Large display)"),
+        "valeurs": [("normal", ("Normale", "Normal")), ("grand", ("Plus grande, plus lisible", "Bigger, easier to read"))],
+        "script": "ecran_portail",
+        "aide": ("Affichage Large seulement : en Moyen et en Petit, rien ne change. Plus grande : le match, le "
+                 "calendrier, le classement et les statistiques grossissent de 25 %, avec 5 matchs au lieu de 7 dans "
+                 "le calendrier et quelques lignes de classement en moins à l'écran.",
+                 "Large display only: nothing changes in Medium and Small. Bigger: the match, calendar, table and stats "
+                 "grow by 25%, with 5 matches instead of 7 in the calendar and a few fewer table rows on screen."),
     },
 }
 

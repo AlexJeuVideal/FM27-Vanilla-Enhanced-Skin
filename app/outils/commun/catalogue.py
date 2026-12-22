@@ -125,6 +125,9 @@ FONCTIONS = {
                           en="Player profile: 3 choices Attributes / Pizza / Stats /90 (season per-90 stats "
                              "instead of attributes)",
                           aide=RESET_DISPOSITIONS),
+    "fiche_data": dict(cat="joueur_fiche",   # v2.41
+                       fr="Fiche joueur : bouton Data (tous les graphiques du joueur en grand, à la place des attributs)",
+                       en="Player profile: Data button (all the player's charts in large, instead of the attributes)"),
     "couleurs_polygone": dict(cat="joueur_fiche",   # 2026-11-12, le joueur
                               fr="Chiffres du polygone aux couleurs des attributs (réglées dans le jeu)",
                               en="Polygon numbers in the attribute colours (set in game)"),
@@ -356,6 +359,12 @@ FONCTIONS = {
                                        "entraîneur en tuiles. Décoché : l'écran de FM",
                                     en="My Profile: your manager's attributes, contract, club record, career and "
                                        "trophies as tiles. Unticked: FM's own screen"),
+    "ecran_data_hub": dict(cat="effectif", textes=True,   # v2.41
+                           fr="Centre des données : tête de tes joueurs et logo de ton club sur les nuages de points, "
+                              "axes nommés, tuiles plus grandes. Décoché : l'écran de FM",
+                           en="Data Hub: your players' faces and your club's badge on the scatter charts, named axes, "
+                              "bigger tiles. Unticked: FM's own screen",
+                           aide=RESET_DISPOSITIONS),
     "etat_esprit_fm24": dict(cat="effectif",
                              fr="État d'esprit : colonnes de satisfaction comme FM24",
                              en="Happiness: satisfaction columns like FM24"),
@@ -671,7 +680,7 @@ OU = {
     "temperament_infos": ("Fiche joueur, survol d'un joueur", "Player profile, hovering a player"), "fiche_joueur_plus": _FICHE,
     "listes_pour_contre": _FICHE, "suspensions_noms_courts": _FICHE, "attributs_tout_cocher": _FICHE,
     "graphes_attributs": _FICHE, "fiche_ordre_tuiles": _FICHE, "tuile_carriere": _FICHE,
-    "tuile_blessures": _FICHE, "fiche_stats90": _FICHE,
+    "tuile_blessures": _FICHE, "fiche_stats90": _FICHE, "fiche_data": _FICHE,
     "couleurs_polygone": ("Fiche joueur, survol d'un joueur", "Player profile, hovering a player"),
     "fiche_contexte_equipe": ("Clic sur un de tes joueurs (partout)", "Clicking one of your players (anywhere)"),
     "tuile_forme": _SURVOL,
@@ -712,6 +721,7 @@ OU = {
     "ecran_finances": ("Club > Finances > Vue d'ensemble", "Club > Finances > Overview"),
     "ecran_portail": ("Portail > Vue d'ensemble", "Portal > Overview"),
     "ecran_medical": ("Effectif > Centre médical", "Squad > Medical Centre"),
+    "ecran_data_hub": ("Centre des données", "Data Hub"),
     "ecran_profil_entraineur": ("Portail > Carrière > Mon profil", "Portal > Career > My Profile"),
     "etat_esprit_fm24": ("Effectif > Dynamique > État d'esprit", "Squad > Dynamics > Happiness"),
     "jeunes_candidats_fm24": ("Boîte de réception (message des jeunes) > Jeunes candidats",
@@ -836,11 +846,14 @@ ORDRE_SKIN = [
     # écrans modernes (Rust seulement) : après les fonctions classiques des mêmes écrans et le thème
     "ecran_hierarchie", "ecran_cercles", "ecran_dynamique", "ecran_club", "ecran_staff", "ecran_prets",
     "ecran_etat_esprit", "ecran_finances", "ecran_portail", "ecran_medical", "ecran_profil_entraineur",
+    "ecran_data_hub",
     "graphes_finances",   # après les deux écrans des Finances, qui refont FinanceOverviewGraphsBlock
     # 2026-12-12 : choix Attributs / Polygone / Stats /90 de la fiche, après tout ce qui écrit PlayerAttributesLargeBlock
     "fiche_stats90",
     # mode Moneyball : tout en dernier, par-dessus la fiche, l'infobulle, les rapports (et rapport_recrutement_fm24)
     "moneyball",
+    # bouton Data de la fiche : enveloppe posée par-dessus fiche_stats90 ou le mode Moneyball
+    "fiche_data",
 ]
 
 # fonction activée ou retirée seule (app, menu) : ces fonctions sont relancées ensuite (« si-actif »), parce qu'elles
@@ -880,7 +893,7 @@ SUIVANTS = {
     # posée par kinito_cartes_jeunes) refait depuis l'original
     "kinito_cartes_jeunes": ["tuile_blessures", "moneyball"],
     # Kinito 26.20 : sa bande est dans PlayerReportHeader, que entete_fiche (entete_tuile) réécrit
-    "entete_fiche": ["kinito_entete_large", "fiche_stats90", "moneyball"],
+    "entete_fiche": ["kinito_entete_large", "fiche_stats90", "moneyball", "fiche_data"],
     # Kinito 26.14 / 26.15 (lancés par entrainement_individuel_equipes) et 26.17 : leurs morceaux partent quand ces
     # fonctions repartent de l'original
     "entrainement_individuel_boutons": ["entrainement_individuel_equipes", "moneyball"],
@@ -897,17 +910,17 @@ SUIVANTS = {
     # + moneyball (2026-12-10) : ses pizzas sont posées dans les modèles de la fiche, de l'infobulle, des rapports, que
     #   ces fonctions réécrivent
     # + fiche_stats90 (2026-12-12) : son choix est posé dans PlayerAttributesLargeBlock, que ces fonctions réécrivent
-    "style_mediatique": ["temperament_infos", "fiche_joueur_plus", "fiche_fmguru", "fiche_stats90", "moneyball"],
-    "hors_defaut": ["fiche_fmguru", "fiche_stats90", "moneyball"],
-    "attributs_tout_cocher": ["fiche_fmguru", "fiche_stats90", "moneyball"],
+    "style_mediatique": ["temperament_infos", "fiche_joueur_plus", "fiche_fmguru", "fiche_stats90", "moneyball", "fiche_data"],
+    "hors_defaut": ["fiche_fmguru", "fiche_stats90", "moneyball", "fiche_data"],
+    "attributs_tout_cocher": ["fiche_fmguru", "fiche_stats90", "moneyball", "fiche_data"],
     # Kinito 26.5 réécrit PlayerRecommendationsMainBlock depuis l'original : le rapport façon FM24 est refait dessus
     "kinito_rapports_vues": ["rapport_recrutement_fm24", "moneyball"],
-    "rapport_recrutement_fm24": ["moneyball"], "fiche_joueur_plus": ["fiche_stats90", "moneyball"],
-    "infobulle_pour_contre": ["moneyball"], "listes_pour_contre": ["fiche_stats90", "moneyball"],
-    "couleurs_polygone": ["fiche_stats90", "moneyball"],
-    "graphes_attributs": ["moneyball"], "suspensions_noms_courts": ["fiche_stats90", "moneyball"],
-    "fiche_ordre_tuiles": ["fiche_stats90", "moneyball"],
-    "kinito_entete_large": ["fiche_stats90", "moneyball"], "tuile_blessures": ["moneyball"],
+    "rapport_recrutement_fm24": ["moneyball"], "fiche_joueur_plus": ["fiche_stats90", "moneyball", "fiche_data"],
+    "infobulle_pour_contre": ["moneyball"], "listes_pour_contre": ["fiche_stats90", "moneyball", "fiche_data"],
+    "couleurs_polygone": ["fiche_stats90", "moneyball", "fiche_data"],
+    "graphes_attributs": ["moneyball"], "suspensions_noms_courts": ["fiche_stats90", "moneyball", "fiche_data"],
+    "fiche_ordre_tuiles": ["fiche_stats90", "moneyball", "fiche_data"],
+    "kinito_entete_large": ["fiche_stats90", "moneyball", "fiche_data"], "tuile_blessures": ["moneyball"],
     # menus Insérer colonne recopiés de l'original (ou ui-tableviews remis d'origine au retrait de
     # colonne_personnalite) : la rubrique Séparateur est remise dessus
     # + colonne_temperament : placée après Personnalité ; remise si ui-tableviews / le menu repart de l'original
@@ -932,6 +945,9 @@ SUIVANTS = {
     "photos_tactiques": ["pieds_cartes_terrain"],
     # comprehension_seances : cases de la Vue d'ensemble que Kinito echange_seances refait depuis l'original
     "kinito_echange_seances": ["comprehension_seances"],
+    # + fiche_data (v2.41) : son enveloppe est dans PlayerAttributesLargeBlock ; ses grands graphiques sont ceux du centre
+    #   des données, moderne ou non
+    "fiche_stats90": ["fiche_data"], "moneyball": ["fiche_data"], "ecran_data_hub": ["fiche_data"],
 }
 
 # scripts lancés par le skin sans être une fonction à interrupteur : script -> dossier
@@ -997,8 +1013,6 @@ ESSAIS = ["essai_noms_installations", "essai_retour_entrainement", "essai_ids_at
           "essai_traits_fiche",   # 2026-12-10 : caractéristiques de la fiche à leur hauteur (Grand)
           "essai_lueur_club",     # 2026-12-10 : lueur du club sous la 2e barre (SecondaryNavigationBar)
           "essai_ecrans_console",     # 2026-12-17 : écrans FM Console dans les menus PC
-          "essai_fiche_data",   # 2026-12-22 : fiche joueur, bouton Data (graphiques du joueur à la place du gros bloc)
-         "essai_data_hub",   # 2026-12-22 : centre des données, têtes sur les nuages de points, axes, grands graphiques
           "essai_rapport_profondeur",   # 2026-12-17 : Profondeur de l'effectif dans le menu Rapport d'équipe des pages
           "essai_tuiles_cachees",   # 2026-12-17 : tuiles de FM jamais proposées, ajoutées aux choix ⌄ (4 listes)
           ]

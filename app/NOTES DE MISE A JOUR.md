@@ -6,6 +6,23 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 
 ## Français
 
+### v2.41 (22 décembre 2026)
+
+**Portail**
+- **Texte plus grand, plus lisible** (affichage Grand) : un nouveau choix sous le Portail, dans l'app. Le match, le calendrier, le classement et les statistiques grossissent de 25 %. Le Portail de base ne change pas : coche ce choix si le texte est trop petit sur ton écran (MacBook par exemple).
+
+**Centre des données**
+- **Écran modernisé** : la tête de tes joueurs et le logo de ton club sur les nuages de points, les axes nommés et des tuiles plus grandes. Tu préfères celui de FM ? Décoche-le dans l'app.
+
+**Fiche joueur**
+- **Bouton Data** : en haut à droite du bloc, un clic affiche tous les graphiques du joueur en grand, un autre clic revient à la fiche. Il marche aussi en mode Moneyball.
+
+**Mode Moneyball**
+- **Pizza redessinée**, comme celle de la fiche joueur : fiche, infobulle, comparaisons, recrutement et entraînement individuel. Le choix « Classique » du style de la pizza rend aussi l'ancienne en Moneyball.
+- **Infobulle du joueur** : le bouton Pizza / Stats /90 est maintenant à droite d'Infos.
+
+Après la mise à jour, réinstalle le skin depuis l'app, FM fermé.
+
 ### v2.40 (22 décembre 2026)
 
 **Corrections**
@@ -1547,6 +1564,23 @@ Six écrans du jeu refaits à neuf, dans un même style : des cartes aux couleur
 ---
 
 ## English
+
+### v2.41 (22 December 2026)
+
+**Portal**
+- **Bigger, easier to read text** (Large display): a new choice under the Portal, in the app. The match, calendar, table and stats grow by 25%. The default Portal does not change: pick this if the text is too small on your screen (a MacBook, for example).
+
+**Data Hub**
+- **Modernised screen**: your players' faces and your club's badge on the scatter charts, named axes and bigger tiles. Prefer FM's own? Untick it in the app.
+
+**Player profile**
+- **Data button**: at the top right of the block, one click shows all the player's charts in large, another click goes back to the profile. It also works in Moneyball mode.
+
+**Moneyball mode**
+- **Redesigned pizza**, like the one on the player profile: profile, tooltip, comparisons, recruitment and individual training. The "Classic" pizza style also brings the old one back in Moneyball.
+- **Player tooltip**: the Pizza / Stats /90 button is now to the right of Info.
+
+After updating, reinstall the skin from the app, with FM closed.
 
 ### v2.40 (22 December 2026)
 

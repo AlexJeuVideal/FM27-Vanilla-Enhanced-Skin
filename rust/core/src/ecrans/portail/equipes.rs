@@ -9,6 +9,7 @@ use super::*;
 const LOGO_LIGNE: f64 = 26.0;
 /// 2e à 5e
 const SUIVANTES: i32 = 4;
+#[derive(Clone, Copy)]
 struct Taille {
     op: i32,
     mode: i32,
@@ -23,6 +24,15 @@ const TAILLES: [Taille; 2] = [
     Taille { op: OP_EGAL, mode: 2, haut: 646.0, logo: 170.0, chiffre: 44.0, nom: 20.0, ligne: [70.0, 34.0, 15.0, 18.0] },
     Taille { op: OP_INF_EGAL, mode: 1, haut: 438.0, logo: 110.0, chiffre: 32.0, nom: 16.0, ligne: [46.0, 26.0, 13.0, 16.0] },
 ];
+/// Large avec le texte plus grand : 340 px, comme les 10 lignes de droite
+const LISIBLE_LARGE: Taille =
+    Taille { op: OP_EGAL, mode: 0, haut: 340.0, logo: 68.0, chiffre: 30.0, nom: 15.0, ligne: [40.0, 24.0, 13.0, 16.0] };
+
+fn tailles(c: &Contexte) -> Vec<Taille> {
+    let [petit, autres] = TAILLES;
+    if lisible(c) { vec![petit, Taille { op: OP_EGAL, ..autres }, LISIBLE_LARGE] } else { vec![petit, autres] }
+}
+
 /// #HasStartedSwitch > [pas de données, #BindingTypes : les 10 stats]
 const TUILE_FM: &str = "CompetitionSiteTeamStatsTile_Nx8";
 const STAT: &str = "RecordLineTeam";
@@ -154,7 +164,7 @@ impl P<'_> {
         let racine = self.q_base(STAT, "Panneau", &["comp", "type", "stage"])?;
         let centre = || css! { "text-align" => "middle-center", "max-width" => pct(100.0), "flex-shrink" => 0 };
         let place = || css! { "align-self" => "center", "flex-shrink" => 0 };
-        for x in &TAILLES {
+        for x in &tailles(self.c) {
             let v = self.si_entier(racine, MODE_AFFICHAGE, x.op, x.mode)?;
             let c = self.colonne(v, css! { "height" => x.haut })?;
             let une = self.q_stat_de(c, fus(pleine(), css! { "overflow" => "hidden" }))?;
@@ -220,7 +230,7 @@ impl P<'_> {
         }
         let case = self.colonne(racine, css! { "align-self" => "stretch", "flex-shrink" => 0, "overflow" => "hidden" })?;
         poser_classes(&mut self.o.t, case, &[&classe("carte")]);
-        for x in &TAILLES {
+        for x in &tailles(self.c) {
             let [haut, cote, nom, val] = x.ligne;
             let v = self.si_entier(case, MODE_AFFICHAGE, x.op, x.mode)?;
             let c = self.rangee(v, css! { "height" => haut, "align-items" => "center", "padding-left" => 10, "padding-right" => 12 })?;

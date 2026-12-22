@@ -7,6 +7,7 @@ use super::*;
 
 /// du 1er au 5e
 const RANGS: i32 = 5;
+#[derive(Clone, Copy)]
 struct Taille {
     op: i32,
     mode: i32,
@@ -25,6 +26,16 @@ const TAILLES: [Taille; 2] = [
     Taille { op: OP_EGAL, mode: 2, haut: 282.0, portrait: 190.0, chiffre: 38.0, nom: 19.0, ligne: 92.0, photo: 60.0, nom_ligne: 15.0, chemin: "binding.Name" },
     Taille { op: OP_INF_EGAL, mode: 1, haut: 190.0, portrait: 125.0, chiffre: 32.0, nom: 15.0, ligne: 62.0, photo: 40.0, nom_ligne: 13.0, chemin: "binding.InitialSurname" },
 ];
+/// Large avec le texte plus grand : 340 px en tout, comme les 10 lignes de droite
+const LISIBLE_LARGE: Taille = Taille {
+    op: OP_EGAL, mode: 0, haut: 140.0, portrait: 86.0, chiffre: 30.0, nom: 14.0, ligne: 50.0, photo: 36.0, nom_ligne: 13.0, chemin: "binding.InitialSurname",
+};
+
+fn tailles(c: &Contexte) -> Vec<Taille> {
+    let [petit, autres] = TAILLES;
+    if lisible(c) { vec![petit, Taille { op: OP_EGAL, ..autres }, LISIBLE_LARGE] } else { vec![petit, autres] }
+}
+
 /// px, couleur du club du joueur
 const TRAIT: f64 = 3.0;
 /// px, au début d'une ligne : le rang, puis le « i » de FM
@@ -74,7 +85,7 @@ impl P<'_> {
         let nom = format!("{PREFIXE}Top-Top");
         let (case, joueur) = self.q_base_stat(&nom, vec![], css! { "flex-direction" => "column" })?;
         poser_classes(&mut self.o.t, case, &[]); // le survol n'éclaire que le 1er, pas tout le panneau
-        for x in &TAILLES {
+        for x in &tailles(self.c) {
             let v = self.si_entier(joueur, MODE_AFFICHAGE, x.op, x.mode)?;
             let c = self.colonne(v, css! { "align-self" => "stretch" })?;
             self.q_premier(c, x)?;
@@ -162,7 +173,7 @@ impl P<'_> {
         regles_effets(&mut self.o, e, "")?;
         let maps = [("binding", "stats.Player", TYPE_PERSONNE), ("person", "stats.Player", TYPE_PERSONNE)];
         let joueur = self.remap(e, &maps, css! { "align-self" => "stretch", "flex-shrink" => 0 })?;
-        for x in &TAILLES {
+        for x in &tailles(self.c) {
             let v = self.si_entier(joueur, MODE_AFFICHAGE, x.op, x.mode)?;
             self.style(v, css! { "align-self" => "stretch" })?;
             let css = css! {

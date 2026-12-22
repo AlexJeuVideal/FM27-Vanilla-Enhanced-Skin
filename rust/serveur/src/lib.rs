@@ -37,7 +37,7 @@ pub(crate) const LANGUES_NOMS: [(&str, &str); 12] = [
 ];
 
 /// Fonctions dont le script est porté en Rust (servies par ce serveur).
-const PORTES: [&str; 103] = [
+const PORTES: [&str; 105] = [
     // écrans modernes (skin v2.36), Rust seulement
     "ecran_hierarchie",
     "ecran_cercles",
@@ -51,6 +51,9 @@ const PORTES: [&str; 103] = [
     "ecran_portail",
     "ecran_medical",
     "ecran_profil_entraineur",
+    // skin v2.41
+    "ecran_data_hub",
+    "fiche_data",
     "stade_match",           // 2026-12-17 (stade_match.py v3)
     "pieds_cartes_terrain",  // 2026-12-17 (pieds_cartes_terrain.py v1)
     "comprehension_seances", // 2026-12-17 (comprehension_seances.py v1)
@@ -4280,6 +4283,7 @@ impl Serveur {
             }
         }
         let outil = fm27_core::Outil::nouveau(&self.skin, jeu, mb::NOM_FONCTION, mb::MARQUEUR, &[]);
+        let moderne = fm27_core::options::get_effectif(&self.skin, "pizza_style").as_deref() != Some(fm27_core::ecrans::CLASSIQUE);
         let g = &outil.gardien;
         let faire = || -> fm27_core::typetree::Result<Vec<String>> {
             let chemins: Vec<std::path::PathBuf> = separateur::VTA.iter().map(|b| jeu.join(b)).collect();
@@ -4293,7 +4297,7 @@ impl Serveur {
             if !appliquer {
                 outil.desmarquer()?;
             }
-            msgs.extend(if appliquer { mb::appliquer(&mut ateliers, &originaux)? } else { mb::retirer_tout(&mut ateliers, &originaux)? });
+            msgs.extend(if appliquer { mb::appliquer(&mut ateliers, &originaux, moderne)? } else { mb::retirer_tout(&mut ateliers, &originaux)? });
             let tuiles = jeu.join(mb::TUILES_BUNDLE);
             let orig_tuiles = {
                 let s = g.backup_path(&tuiles);
@@ -4518,7 +4522,7 @@ impl Serveur {
             let (modeles, autres) = ateliers.split_at_mut(2);
             let tx = |fr: &str, en: &str| self.texte_skin(fr, en);
             let l = Lecture { ateliers: modeles, originaux: &originaux[..2] };
-            let c = ecrans::Contexte { l: &l, tx: &tx, suffixe: self.suffixe_langue(), theme };
+            let c = ecrans::Contexte { l: &l, tx: &tx, suffixe: self.suffixe_langue(), theme, option: &|n| fm27_core::options::get_effectif(&self.skin, n) };
             let pose = if moderne { (e.appliquer)(&c) } else { (e.retirer)(&c, classique_pose) };
             // une fonction dont l'écran moderne se sert a été coupée : la version classique, jamais un écran à moitié fait
             let (moderne, pose) = match pose {
@@ -5012,7 +5016,7 @@ mod tests {
         let (base, s) = serveur_banc("etat");
         let e = s.etat();
         assert_eq!(e["langue"], "en");
-        assert_eq!(e["fonctions"].as_array().unwrap().len(), 95); // skin v2.39 (+ 3) ; skin v2.37 (+ tactiques_jeunes) ; skin v2.36 (+ ecran_prets) ; v2.35 (+ 3) ; v2.33 (+ selections_retirer) ; v2.27 (+ moneyball) ; v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
+        assert_eq!(e["fonctions"].as_array().unwrap().len(), 97); // skin v2.41 (+ 2) ; skin v2.39 (+ 3) ; skin v2.37 (+ tactiques_jeunes) ; skin v2.36 (+ ecran_prets) ; v2.35 (+ 3) ; v2.33 (+ selections_retirer) ; v2.27 (+ moneyball) ; v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
         assert_eq!(e["categories"].as_array().unwrap().len(), 22);
         // serveur.py installe() : une empreinte écrite dans backups (pas un marqueur)
         assert_eq!(e["installation"]["installe"], false);
@@ -5044,8 +5048,8 @@ mod tests {
         assert_eq!(code, 200);
         assert!(corps.contains("\"fonctions\""));
         let v: Value = serde_json::from_str(&corps).unwrap();
-        assert_eq!(v["fonctions"].as_array().unwrap().len(), 95); // skin v2.39 (+ 3) ; skin v2.37 (+ tactiques_jeunes) ; skin v2.36 (+ ecran_prets) ; v2.35 (+ 3) ; v2.33 (+ selections_retirer) ; v2.27 (+ moneyball) ; v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
-        assert_eq!(v["options"].as_array().unwrap().len(), 33); // skin v2.39 (+ 3) ; skin v2.36 (+ 5) ; skin v2.35 (+ stade_match_voile, comprehension_seances_vue) ; v2.17 (medias_entrainement retirée)
+        assert_eq!(v["fonctions"].as_array().unwrap().len(), 97); // skin v2.41 (+ 2) ; skin v2.39 (+ 3) ; skin v2.37 (+ tactiques_jeunes) ; skin v2.36 (+ ecran_prets) ; v2.35 (+ 3) ; v2.33 (+ selections_retirer) ; v2.27 (+ moneyball) ; v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
+        assert_eq!(v["options"].as_array().unwrap().len(), 34); // skin v2.41 (+ portail_texte) ; skin v2.39 (+ 3) ; skin v2.36 (+ 5) ; skin v2.35 (+ stade_match_voile, comprehension_seances_vue) ; v2.17 (medias_entrainement retirée)
         assert!(v["fonctions"][0].get("options").is_some());
         let fmguru = v["options"]
             .as_array()

@@ -37,6 +37,7 @@ pub(crate) use css;
 
 pub mod cercles;
 pub mod club;
+pub mod data_hub;
 pub mod dynamique;
 pub mod etat_esprit;
 pub mod finances;
@@ -77,6 +78,8 @@ pub const ECRANS: &[Ecran] = &[
     Ecran { nom: "ecran_portail", parent: None, appliquer: portail::appliquer, retirer: portail::retirer, bundles: portail::BUNDLES, autres: Some(portail::autres) },
     Ecran { nom: "ecran_medical", parent: None, appliquer: medical::appliquer, retirer: medical::retirer, bundles: medical::BUNDLES, autres: Some(medical::autres) },
     Ecran { nom: "ecran_profil_entraineur", parent: None, appliquer: profil_entraineur::appliquer, retirer: profil_entraineur::retirer, bundles: &[], autres: None },
+    Ecran { nom: "ecran_data_hub", parent: None, appliquer: data_hub::appliquer, retirer: data_hub::retirer, bundles: data_hub::BUNDLES, autres: Some(data_hub::grille) },
+    crate::moneyball::fiche_data::ECRAN,
 ];
 
 pub fn ecran(nom: &str) -> Option<&'static Ecran> {
@@ -541,6 +544,8 @@ pub struct Contexte<'a> {
     pub tx: &'a dyn Fn(&str, &str) -> String,
     pub suffixe: String,
     pub theme: bool,
+    /// valeur choisie d'une option du skin
+    pub option: &'a dyn Fn(&str) -> Option<String>,
 }
 
 impl Contexte<'_> {

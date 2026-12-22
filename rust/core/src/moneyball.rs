@@ -21,6 +21,7 @@ use crate::value::Value;
 
 /// fiche Stats /90 hors mode Moneyball (`fiche_stats90.py`) : briques de ce module
 pub mod grille_fiche;
+pub mod fiche_data;
 pub mod stats90;
 
 pub const NOM_FONCTION: &str = "moneyball";
@@ -35,13 +36,18 @@ pub const REFAITES: [&str; 2] = ["entete_fiche", "fiche_joueur_plus"];
 
 // ---------------------------------------------------------------- mb_fiche
 const MODELE: &str = "PlayerAttributesLargeBlock";
-const VERSION: f64 = 37.0; // 37 (2026-12-13) : vue liste forcée (polygonselected) ; 36 : jauge de la tactique alignée
+const VERSION: f64 = 42.0; // 42 (2026-12-22) : pizza moderne, bouton Pizza / Stats dans l'en-tête d'Infos ; 37 (2026-12-13) : vue liste forcée (polygonselected) ; 36 : jauge de la tactique alignée
 const ALIGN_CONTENT: i64 = 131072;
 const FLEX_WRAP: i64 = 131086;
 const VISIBILITE: i64 = 65551;
 const NOM: &str = "UIPickerMoneyball";
-const CLASSE: &str = "uipicker-essai-moneyball-fiche-v37";
+const CLASSE: &str = "uipicker-essai-moneyball-fiche-v42";
+/// enveloppe de la variable « Pizza / Stats » autour du panneau et d'Infos
+/// déclare le choix Pizza / Stats autour du panneau ET d'Infos (fiche, infobulle)
+const NOM_VUE_INFOS: &str = "UIPickerMbVueInfos";
 const REPERE: &str = "--uipicker-moneyball";
+/// repère des règles de l'essai Python (essai_pizza_moneyball)
+const REPERE_ESSAI: &str = "--uipicker-pizza-moderne";
 const VAR_POSTE: &str = "uipickermbposte";
 const VAR_ARC: &str = "uipickermbarc";
 const CLASSE_CACHE: &str = "uipicker-mb-cache";
@@ -152,7 +158,6 @@ const MAX_HORS_POSTES: [(&str, f64); 16] = [
     ("pd", 0.4), ("pcl", 2.5), ("occ", 1.5), ("press", 12.0), ("pressr", 4.0), ("tacd", 0.5), ("degag", 5.0),
     ("tcon", 0.8), ("blocs", 2.0),
 ];
-const SANS_PASTILLES: [&str; 2] = ["perte", "enc"];
 
 type Poste = (&'static str, &'static [(&'static str, f64)]);
 const POSTES: [Poste; 11] = [
@@ -265,6 +270,11 @@ fn traduit(texte: &str) -> String {
     texte.to_string()
 }
 
+/// [`sx`] + dessin de la pizza (autre style choisi : la pose est refaite)
+fn sxp(classe: &str, moderne: bool) -> String {
+    format!("{}{}", sx(classe), if moderne { "" } else { "-classique" })
+}
+
 /// classe de version + suffixe de langue (autre langue : la pose est refaite, textes traduits)
 fn sx(classe: &str) -> String {
     let s = LANGUE.read().map(|l| l.0.clone()).unwrap_or_default();
@@ -274,6 +284,13 @@ fn sx(classe: &str) -> String {
 // liste Stats /90
 const VAR_VUE: &str = "uipickermbvue";
 const NOM_BOUTON_VUE: &str = "UIPickerMbBoutonVue";
+/// liste Stats /90 d'une pizza : aucune, avec son bouton dessous, ou bouton dans l'en-tête d'Infos ([`bouton_infos`])
+#[derive(Clone, Copy, PartialEq)]
+enum Liste {
+    Non,
+    Bouton,
+    Infos,
+}
 type Groupe = (&'static str, &'static [&'static str]);
 const COLONNES_LISTE: [&[Groupe]; 3] = [
     &[("Attaque", &["buts", "xg", "xgt", "tirs", "tc", "tcp", "pd", "xa", "dri"]), ("Gardien", &["xgev", "arr", "arrp", "enc"])],
@@ -514,13 +531,18 @@ fn pid(css: &str) -> i64 {
 }
 
 fn selecteurs(f: &mut Feuille, idx: usize, valeur: &str, type_part: i64, specificite: i64) -> Result<()> {
+    selecteurs_parts(f, idx, &[(valeur, type_part)], specificite)
+}
+
+fn selecteurs_parts(f: &mut Feuille, idx: usize, parts: &[(&str, i64)], specificite: i64) -> Result<()> {
+    let parts = parts.iter().map(|(v, ty)| mapv(&[("m_Value", Value::from(*v)), ("m_Type", Value::Int(*ty))])).collect();
     let sel = mapv(&[
         ("m_Specificity", Value::Int(specificite)),
         ("ruleIndex", Value::Int(idx as i64)),
         (
             "m_Selectors",
             Value::List(vec![mapv(&[
-                ("m_Parts", Value::List(vec![mapv(&[("m_Value", Value::from(valeur)), ("m_Type", Value::Int(type_part))])])),
+                ("m_Parts", Value::List(parts)),
                 ("m_PreviousRelationship", Value::Int(0)),
             ])]),
         ),
@@ -554,7 +576,7 @@ fn neutraliser(f: &mut Feuille) {
             let a_repere = rg
                 .get("m_Properties")
                 .and_then(Value::as_list)
-                .is_some_and(|l| l.iter().any(|p| p.get("m_CustomName").and_then(Value::as_str) == Some(REPERE)));
+                .is_some_and(|l| l.iter().any(|p| [Some(REPERE), Some(REPERE_ESSAI)].contains(&p.get("m_CustomName").and_then(Value::as_str))));
             let sels = rg.get("m_ComplexSelectors").and_then(Value::as_list).is_some_and(|l| !l.is_empty());
             if a_repere && sels {
                 rg.set("m_ComplexSelectors", Value::List(vec![]));
@@ -567,7 +589,11 @@ fn neutraliser(f: &mut Feuille) {
     }
 }
 
-fn bandes(f: &mut Feuille, diametre: f64) -> Result<()> {
+fn bandes(f: &mut Feuille, g: &Geo, moderne: bool) -> Result<()> {
+    if moderne {
+        return stats90::pizza::regles_classes(f, g, regle_classe);
+    }
+    let diametre = g.d;
     let zero = mapv(&[("r", fl(0.0)), ("g", fl(0.0)), ("b", fl(0.0)), ("a", fl(0.0))]);
     for (i, c) in COULEURS.iter().enumerate() {
         let prec = if i > 0 { BORNES[i - 1] } else { 0.0 };
@@ -823,6 +849,8 @@ struct Geo {
     hg: f64,
     tv: Option<f64>,
     tl: Option<f64>,
+    /// hauteur d'une ligne de la liste Stats /90
+    ligne: f64,
 }
 
 fn geo(d: f64, rx: f64, ry: f64, ll: f64, hl: f64) -> Geo {
@@ -836,6 +864,7 @@ fn geo(d: f64, rx: f64, ry: f64, ll: f64, hl: f64) -> Geo {
         hg: (2.0 * (ry + hl / 2.0)).trunc() + 8.0,
         tv: None,
         tl: None,
+        ligne: HAUT_LIGNE_LISTE,
     }
 }
 
@@ -845,6 +874,8 @@ struct Ctx<'a> {
     g: Geo,
     sujet: String,
     src: &'a Sources,
+    /// dessin moderne de la pizza (option `pizza_style`)
+    moderne: bool,
 }
 
 fn texte_fixe(t: &mut Modele, src: &Src, parent: i64, texte: &str, classes: &[&str]) -> Result<i64> {
@@ -960,6 +991,7 @@ fn rendre_choix(t: &mut Modele) -> usize {
 
 fn retirer_ecran(t: &mut Modele, f: Option<&mut Feuille>) -> Result<bool> {
     let rendu = rendre_choix(t) > 0;
+    let rendu = defaire_bouton_infos(t)? || rendu;
     if let Some(f) = f {
         for r in t.parcours(None) {
             let cl = t.classes(r);
@@ -1457,6 +1489,9 @@ fn sans_souris(t: &mut Modele, racine: i64) {
         }
     }
     for r in t.parcours(Some(racine)) {
+        if a_classe(t, r, stats90::CLASSE_SURVOL) {
+            continue; // texte coupé : texte entier au survol
+        }
         if !boutons.contains(&r) {
             if let Some(sd) = t.sd_mut(r) {
                 sd.set("pickingMode", Value::Int(1));
@@ -1469,15 +1504,19 @@ fn sans_souris(t: &mut Modele, racine: i64) {
     }
 }
 
-fn pizza_modes(c: &Ctx, t: &mut Modele, f: &mut Feuille, racine: i64, modes: &[(f64, bool)], pieds: Option<i64>, liste: bool) -> Result<usize> {
+fn pizza_modes(c: &Ctx, t: &mut Modele, f: &mut Feuille, racine: i64, modes: &[(f64, bool)], pieds: Option<i64>, liste: Liste) -> Result<usize> {
+    let debut = f.nombre_regles()?;
     let sw = copie(t, &c.src.aiguillage, racine, None, false, false)?;
     lier(t, sw, MODE, true);
     regle(f, t, sw, &[("flex-grow", fl(1.0)), ("flex-direction", mot("column"))])?;
     let mut erreurs = 0;
-    for &(echelle, droite) in modes {
+    for (mode, &(echelle, droite)) in modes.iter().enumerate() {
         let enfant = plain(t, sw, None, &[], "")?;
         regle(f, t, enfant, &[("flex-grow", fl(1.0)), ("flex-direction", mot("column"))])?;
-        erreurs += pizza_postes(c, t, f, enfant, pieds, true, echelle, droite, liste)?;
+        erreurs += pizza_postes(c, t, f, enfant, pieds, mode, echelle, droite, liste)?;
+    }
+    if c.moderne {
+        stats90::pizza::une_fois(t, f, debut);
     }
     Ok(erreurs)
 }
@@ -1489,10 +1528,10 @@ fn pizza_postes(
     f: &mut Feuille,
     racine: i64,
     pieds: Option<i64>,
-    depart: bool,
+    mode: usize,
     echelle: f64,
     droite: bool,
-    liste: bool,
+    liste: Liste,
 ) -> Result<usize> {
     let g = c.g;
     let vars_ = copie(t, &c.src.regleur, racine, None, false, false)?;
@@ -1543,7 +1582,7 @@ fn pizza_postes(
         poser_args_fn(&mut fnv, &args);
         fns.push(fnv);
     }
-    sd_set(t, vars_, "BindFunction", Value::List(if depart { fns } else { vec![] }));
+    sd_set(t, vars_, "BindFunction", Value::List(fns));
     sd_set(t, vars_, "BindFunction_UxmlAttributeFlags", Value::Int(1));
     regle(f, t, vars_, &[("flex-grow", fl(1.0)), ("flex-direction", mot(if droite { "row" } else { "column" }))])?;
     let plot = plain(t, vars_, None, &[], "")?;
@@ -1619,6 +1658,11 @@ fn pizza_postes(
             sd_set(t, pv, "ReferenceVariables", Value::List(vec![]));
         }
         regle(f, t, pv, &[("width", fl(g.lg)), ("height", fl(g.hg))])?;
+        if c.moderne {
+            let dessin = stats90::pizza::Dessin::pour(&g, stats, echelle, mode);
+            erreurs += stats90::pizza::dessiner(c, t, f, pv, stats, &dessin)?;
+            continue;
+        }
         for b in BORNES {
             let d = g.d * b;
             let cr = plain(t, pv, None, &[], "")?;
@@ -1708,7 +1752,7 @@ fn pizza_postes(
     regle(f, t, grp, &[("flex-direction", mot(if droite { "column" } else { "row" })), ("flex-shrink", fl(0.0))])?;
     for (libelle_poste, _) in POSTES.iter() {
         let b = bouton_vide(c, t, grp)?;
-        texte_fixe(t, &c.src.nombre, b, libelle_poste, &["body-sm", "global-text-primary"])?;
+        texte_fixe(t, &c.src.nombre, b, libelle_poste, &["body-sm", "global-text-primary", stats90::CURSEUR])?;
         if droite {
             regle(
                 f,
@@ -1730,8 +1774,8 @@ fn pizza_postes(
         let pp = copie_ici(t, pd, vars_, None, true)?;
         regle(f, t, pp, &[("position", mot("absolute")), ("right", fl(8.0)), ("bottom", fl(4.0)), ("width", fl(300.0))])?;
     }
-    if liste {
-        erreurs += vue_liste(c, t, f, vars_, plot, if droite { None } else { Some(genres) }, Some(col))?;
+    if liste != Liste::Non {
+        erreurs += vue_liste(c, t, f, vars_, plot, if droite { None } else { Some(genres) }, Some(col), liste)?;
     }
     Ok(erreurs)
 }
@@ -1763,35 +1807,7 @@ fn pastilles(c: &Ctx, t: &mut Modele, f: &mut Feuille, parent: i64, cle: &str, c
             ("margin-right", fl(8.0)),
         ],
     )?;
-    let rangee = |t: &mut Modele, f: &mut Feuille, dans: i64, a: f64| -> Result<i64> {
-        let rg = plain(t, dans, None, &[], "")?;
-        regle(
-            f,
-            t,
-            rg,
-            &[("flex-direction", mot("row")), ("width", fl(LARGEUR_PASTILLES)), ("height", fl(PASTILLE)), ("flex-shrink", fl(0.0))],
-        )?;
-        for _ in 0..NB_PASTILLES {
-            let d = plain(t, rg, None, &[], "")?;
-            regle(
-                f,
-                t,
-                d,
-                &plus(
-                    vec![
-                        ("width", fl(PASTILLE)),
-                        ("height", fl(PASTILLE)),
-                        ("margin-right", fl(ECART_PASTILLE)),
-                        ("flex-shrink", fl(0.0)),
-                        ("background-color", rgba(coul, a)),
-                    ],
-                    rond(9999.0),
-                ),
-            )?;
-        }
-        Ok(rg)
-    };
-    let fond = rangee(t, f, pts, 0.16)?;
+    let fond = stats90::rangee(f, t, pts, coul, 0.16)?;
     regle(
         f,
         t,
@@ -1805,27 +1821,10 @@ fn pastilles(c: &Ctx, t: &mut Modele, f: &mut Feuille, parent: i64, cle: &str, c
             ("flex-direction", mot("row")),
         ],
     )?;
-    let clip = copie(t, &c.src.echelle, pts, None, false, false)?;
-    regler_echelle(t, clip, &format!("{}{}{FIN}", c.sujet, stat(cle).0), LARGEUR_PASTILLES / max_liste(cle))?;
-    regle(
-        f,
-        t,
-        clip,
-        &[
-            ("width", fl(0.0)),
-            ("height", fl(0.0)),
-            ("min-width", fl(0.0)),
-            ("min-height", fl(0.0)),
-            ("flex-shrink", fl(0.0)),
-            ("overflow", mot("hidden")),
-            ("flex-direction", mot("column")),
-            ("justify-content", mot("center")),
-        ],
-    )?;
-    rangee(t, f, clip, 1.0)?;
-    Ok(())
+    stats90::pastilles_allumees(c, t, f, pts, cle, max_liste(cle), coul)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn vue_liste(
     c: &Ctx,
     t: &mut Modele,
@@ -1834,8 +1833,10 @@ fn vue_liste(
     plot: i64,
     genres: Option<i64>,
     selecteur: Option<i64>,
+    liste: Liste,
 ) -> Result<usize> {
-    if let Some(l) = t.sd_mut(vars_).and_then(|sd| sd.get_mut("ValueVariables")).and_then(Value::as_list_mut) {
+    let l = t.sd_mut(vars_).filter(|_| liste == Liste::Bouton);
+    if let Some(l) = l.and_then(|sd| sd.get_mut("ValueVariables")).and_then(Value::as_list_mut) {
         l.push(var_vue());
     }
     let zone = plain(t, vars_, index_de(t, vars_, plot), &[], "")?;
@@ -1900,7 +1901,9 @@ fn vue_liste(
             erreurs += groupe_liste(c, t, f, colonne, titre, cles, n_g > 0)?;
         }
     }
-    bouton_vue(c, t, f, zone)?;
+    if liste == Liste::Bouton {
+        bouton_vue(c, t, f, zone)?;
+    }
     Ok(erreurs)
 }
 
@@ -1918,7 +1921,7 @@ fn groupe_liste(c: &Ctx, t: &mut Modele, f: &mut Feuille, colonne: i64, titre: &
             &[
                 ("flex-direction", mot("row")),
                 ("align-items", mot("center")),
-                ("height", fl(HAUT_LIGNE_LISTE)),
+                ("height", fl(c.g.ligne)),
                 ("flex-shrink", fl(0.0)),
                 ("border-bottom-width", fl(1.0)),
                 ("border-bottom-color", rgba([1.0, 1.0, 1.0], 0.06)),
@@ -1927,17 +1930,8 @@ fn groupe_liste(c: &Ctx, t: &mut Modele, f: &mut Feuille, colonne: i64, titre: &
         let texte = stat(cle).1.replace("/90", "");
         let lib = texte_fixe(t, &c.src.nombre, ligne, &texte, &["body-sm", "global-text-primary", "content-ellipsis"])?;
         regle(f, t, lib, &[("flex-grow", fl(1.0)), ("flex-shrink", fl(1.0)), ("min-width", fl(0.0))])?;
-        if SANS_PASTILLES.contains(cle) {
-            let vide = plain(t, ligne, None, &[], "")?;
-            regle(
-                f,
-                t,
-                vide,
-                &[("width", fl(LARGEUR_PASTILLES)), ("flex-shrink", fl(0.0)), ("margin-left", fl(6.0)), ("margin-right", fl(6.0))],
-            )?;
-        } else {
-            pastilles(c, t, f, ligne, cle, coul)?;
-        }
+        stats90::survol_entier(t, lib);
+        pastilles(c, t, f, ligne, cle, coul)?;
         let boite_v = plain(t, ligne, None, &[], "")?;
         regle(f, t, boite_v, &[("width", fl(LARGEUR_VALEUR_LISTE)), ("flex-shrink", fl(0.0)), ("align-items", mot("flex-end"))])?;
         let (v, ok) = valeur_stat(c, t, boite_v, cle)?;
@@ -1974,30 +1968,158 @@ fn bouton_vue(c: &Ctx, t: &mut Modele, f: &mut Feuille, zone: i64) -> Result<()>
         sd_set(t, grp, &format!("{k}_UxmlAttributeFlags"), Value::Int(1));
     }
     regle(f, t, grp, &[("flex-direction", mot("row")), ("flex-shrink", fl(0.0))])?;
-    for libelle in ["Pizza", "Stats /90"] {
+    for icone in &stats90::CHOIX[1..] {
         let b = bouton_vide(c, t, grp)?;
-        texte_fixe(t, &c.src.nombre, b, libelle, &["body-sm", "global-text-primary"])?;
-        regle(f, t, b, &[("margin-right", fl(4.0)), ("padding-left", fl(12.0)), ("padding-right", fl(12.0))])?;
+        let ic = plain(t, b, None, &[icone, stats90::CURSEUR], "")?;
+        regle(f, t, ic, &[("width", fl(16.0)), ("height", fl(16.0)), ("flex-shrink", fl(0.0))])?;
+        regle(
+            f,
+            t,
+            b,
+            &[
+                ("margin-right", fl(4.0)),
+                ("padding-left", fl(12.0)),
+                ("padding-right", fl(12.0)),
+                ("justify-content", mot("center")),
+                ("align-items", mot("center")),
+            ],
+        )?;
     }
     Ok(())
 }
 
-fn construire_fiche(l: &Lecture, t: &mut Modele, f: &mut Feuille) -> Result<Vec<String>> {
+const BOUTON: &str = "uipicker-mb-bouton";
+/// FM : « active » quand le bouton est choisi
+const INACTIF: &str = "buttons-segmented-button-row-inactive-regular-placement-leading";
+
+fn vars_de(t: &mut Modele, r: i64) -> Option<&mut Vec<Value>> {
+    t.sd_mut(r)?.get_mut("ValueVariables")?.as_list_mut()
+}
+
+/// boutons de postes et de vue : une bande arrondie, le choisi rempli de l'accent, les autres en gris sans traits
+fn moderniser_boutons(t: &mut Modele, f: &mut Feuille) -> Result<()> {
+    let blanc = |a: f64| rgba([1.0; 3], a);
+    for (survol, alpha) in [(false, 0.0), (true, 0.12)] {
+        let idx = f.ajouter_regle(&[
+            p(pid("background-color"), 4, blanc(alpha)),
+            (-1, REPERE.to_string(), vec![(2, fl(VERSION))]),
+        ])?;
+        let mut parts = vec![(BOUTON, 3), (INACTIF, 3)];
+        if survol {
+            parts.push(("hover", 4));
+        }
+        selecteurs_parts(f, idx, &parts, if survol { 31 } else { 21 })?;
+    }
+    for grp in t.parcours(None) {
+        let sel = t.sd(grp).and_then(|sd| sd.get("SelectionBinding")).and_then(|b| b.get("m_path")).and_then(Value::as_str);
+        if !typ(t, grp).ends_with("ButtonGroup")
+            || !sel.is_some_and(|s| [VAR_POSTE, VAR_VUE].contains(&s))
+            || t.parent_de(grp).is_some_and(|pa| t.nom(pa) == stats90::NOM_CHOIX)
+        {
+            continue;
+        }
+        let regle_grp = t.elem(grp).and_then(|e| e.get("m_RuleIndex")).and_then(Value::as_i64).unwrap_or(-1);
+        let dir = pid("flex-direction");
+        let colonne = usize::try_from(regle_grp).is_ok_and(|i| {
+            f.valeurs(i).is_ok_and(|l| l.iter().any(|x| x.0 == dir && x.2.iter().any(|v| v.1.as_str() == Some("column"))))
+        });
+        let mut css: Css = vec![("background-color", blanc(0.06))];
+        css.extend(["padding-top", "padding-bottom", "padding-left", "padding-right"].map(|k| (k, fl(3.0))));
+        f.styler(t, grp, &plus(css, rond(10.0)))?;
+        let boutons = t.enfants(grp);
+        for &b in &boutons {
+            let mut css = rond(7.0);
+            css.extend(["border-top-width", "border-bottom-width", "border-left-width", "border-right-width"].map(|k| (k, fl(0.0))));
+            css.push((if colonne { "margin-bottom" } else { "margin-right" }, fl(if Some(&b) == boutons.last() { 0.0 } else { 2.0 })));
+            f.styler(t, b, &css)?;
+            ajouter(t, b, &[BOUTON]);
+            // gris ; FM le passe en blanc dans le bouton choisi
+            for x in t.parcours(Some(b)) {
+                let cl = t.classes(x);
+                if cl.iter().any(|c| c == "global-text-primary") {
+                    let gris = |c: String| if c == "global-text-primary" { "global-text-secondary".into() } else { c };
+                    t.set_classes(x, cl.into_iter().map(gris).collect());
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+/// bouton Pizza / Stats à droite du titre « Infos », comme la fiche normale : le choix est déclaré une seule fois, dans une
+/// enveloppe autour de `dedans` (le panneau et Infos)
+fn bouton_infos(c: &Ctx, t: &mut Modele, f: &mut Feuille, dedans: i64, entete: i64, classes: &[&str]) -> Result<()> {
+    let pa = t.parent_de(dedans).ok_or_else(|| Error("bloc sans parent".into()))?;
+    let env = copie(t, &c.src.regleur, pa, index_de(t, pa, dedans), false, false)?;
+    sd_set(t, env, "name", Value::from(NOM_VUE_INFOS));
+    sd_set(t, env, "ValueVariables", Value::List(vec![var_vue()]));
+    sd_set(t, env, "ValueVariables_UxmlAttributeFlags", Value::Int(1));
+    sd_set(t, env, "BindFunction", Value::List(vec![]));
+    sd_set(t, env, "BindFunction_UxmlAttributeFlags", Value::Int(1));
+    if t.sd(env).and_then(|sd| sd.get("ReferenceVariables")).is_some() {
+        sd_set(t, env, "ReferenceVariables", Value::List(vec![]));
+    }
+    t.set_classes(env, classes.iter().map(|c| c.to_string()).collect());
+    regle(
+        f,
+        t,
+        env,
+        &[
+            ("flex-grow", fl(1.0)),
+            ("flex-shrink", fl(1.0)),
+            ("min-width", fl(0.0)),
+            ("min-height", fl(0.0)),
+            ("flex-direction", mot("column")),
+        ],
+    )?;
+    t.deplacer(dedans, env, None)?;
+    stats90::selecteur(c, t, f, entete, VAR_VUE, &stats90::CHOIX[1..])?;
+    if let Some(r) = premier(t, Some(entete), |t, r| t.nom(r) == stats90::NOM_CHOIX) {
+        sans_souris(t, r);
+    }
+    Ok(())
+}
+
+/// défait [`bouton_infos`] (sans enveloppe : le sélecteur est celui de fiche_stats90, laissé)
+fn defaire_bouton_infos(t: &mut Modele) -> Result<bool> {
+    let envs = nommes(t, NOM_VUE_INFOS);
+    if envs.is_empty() {
+        return Ok(false);
+    }
+    for r in nommes(t, stats90::NOM_CHOIX) {
+        retirer(t, r);
+    }
+    stats90::rendre_entete(t);
+    for r in nommes(t, stats90::NOM_CACHE_FM).into_iter().chain(envs) {
+        stats90::deballer(t, r)?;
+    }
+    Ok(true)
+}
+
+fn construire_fiche(l: &Lecture, t: &mut Modele, f: &mut Feuille, moderne: bool) -> Result<Vec<String>> {
     neutraliser(f);
     retirer_ecran(t, Some(f))?;
     let Some(vue) = cible(t) else {
         return Ok(vec!["vue des attributs (aiguillage polygonselected) introuvable".into()]);
     };
+    let (Some(exp), Some(entete)) =
+        (premier(t, None, |t, r| typ(t, r).ends_with("ExpandableContentElement")), stats90::entete_infos(t))
+    else {
+        return Ok(vec!["bloc ou en-tête d'Infos introuvable".into()]);
+    };
+    if ![vue, entete].iter().all(|r| t.parcours(Some(exp)).contains(r)) {
+        return Ok(vec!["bloc commun à Infos et aux attributs introuvable".into()]);
+    }
     let forces = forcer_liste(t);
     let src = match sources(l)? {
         Ok(s) => s,
         Err(m) => return Ok(vec![m]),
     };
     let (d, rx, ry, ll, hl) = GEO_FICHE;
-    let c = Ctx { g: geo(d, rx, ry, ll, hl), sujet: "person.".into(), src: &src };
-    bandes(f, c.g.d)?;
+    let c = Ctx { g: geo(d, rx, ry, ll, hl), sujet: "person.".into(), src: &src, moderne };
+    bandes(f, &c.g, c.moderne)?;
     let pieds = premier(t, Some(vue), |t, r| t.nom(r) == PIEDS);
-    let racine = plain(t, vue, None, &[sx(CLASSE).as_str()], NOM)?;
+    let racine = plain(t, vue, None, &[sxp(CLASSE, moderne).as_str()], NOM)?;
     attacher(t, racine);
     regle(
         f,
@@ -2020,10 +2142,13 @@ fn construire_fiche(l: &Lecture, t: &mut Modele, f: &mut Feuille) -> Result<Vec<
     }
     attacher(t, vue);
     let pc_ok = pour_contre_a_droite(l, &c, t, f)?;
-    let erreurs = pizza_modes(&c, t, f, racine, &MODES_FICHE, pieds, true)?;
+    let erreurs = pizza_modes(&c, t, f, racine, &MODES_FICHE, pieds, Liste::Infos)?;
     sans_souris(t, racine);
     sd_set(t, racine, "pickingMode", Value::Int(0));
     sd_set(t, racine, "pickingMode_UxmlAttributeFlags", Value::Int(1));
+    stats90::cacher_bouton_fm(f, t, entete)?;
+    bouton_infos(&c, t, f, exp, entete, &["flex-grow-class", "align-self-stretch"])?;
+    moderniser_boutons(t, f)?;
     let secteurs: usize = POSTES.iter().map(|(_, s)| s.len()).sum();
     let mut msg = vec![format!(
         "pizza Moneyball v{VERSION} posée ({} postes, {secteurs} secteurs) par-dessus les attributs",
@@ -2065,12 +2190,12 @@ fn a_nom_classe(t: &Modele, nom: &str, classe: &str) -> bool {
 
 type Etape = (Vec<String>, Vec<Ecrit>);
 
-fn fiche_appliquer(l: &Lecture) -> Result<Etape> {
+fn fiche_appliquer(l: &Lecture, moderne: bool) -> Result<Etape> {
     let Some(mut o) = l.ouvrir(MODELE, false)? else { return Ok((vec![format!("{MODELE} introuvable")], vec![])) };
-    if a_nom_classe(&o.t, NOM, &sx(CLASSE)) {
+    if a_nom_classe(&o.t, NOM, &sxp(CLASSE, moderne)) {
         return Ok((vec![], vec![]));
     }
-    let m = construire_fiche(l, &mut o.t, &mut o.f)?;
+    let m = construire_fiche(l, &mut o.t, &mut o.f, moderne)?;
     let mut ecrits = Vec::new();
     if !m.iter().any(|x| x.contains("introuvable")) {
         ecrire(&mut o, &mut ecrits);
@@ -2091,20 +2216,20 @@ fn fiche_retirer(l: &Lecture) -> Result<Etape> {
 
 // ---------------------------------------------------------------- mb_bulle
 const BULLE: &str = "PlayerAttributesTooltipBlock";
-const BULLE_VERSION: i64 = 14;
+const BULLE_VERSION: i64 = 20; // 20 (2026-12-22) : pizza moderne, liste Stats /90, bouton dans l'en-tête d'Infos
 const NOM_BULLE: &str = "UIPickerMoneyballBulle";
 const CLASSE_INFOS: &str = "uipicker-mb-infos-aere";
 const NOM_TRAIT: &str = "UIPickerMoneyballTraitPiedsBulle";
 const NOM_PIEDS: &str = "UIPickerMoneyballPiedsBulle";
-const CLASSE_BULLE: &str = "uipicker-essai-moneyball-bulle-v14";
+const CLASSE_BULLE: &str = "uipicker-essai-moneyball-bulle-v20";
 const CLASSE_HAUTE: &str = "uipicker-mb-bulle-haute";
 pub const TUILES_BUNDLE: &str = "ui-tileslayouts_assets_all.bundle";
 const COMPOSITION: &str = "PlayerReportTooltipGridComposition";
 const BLOC_GRILLE: &str = "PlayerAttributesBlock";
 const RANGEES_EN_PLUS: i64 = 2;
 
-fn retirer_ecran_bulle(t: &mut Modele) -> bool {
-    let mut fait = false;
+fn retirer_ecran_bulle(t: &mut Modele) -> Result<bool> {
+    let mut fait = defaire_bouton_infos(t)?;
     let a_retirer: Vec<i64> =
         t.parcours(None).into_iter().filter(|&r| [NOM_BULLE, NOM_PIEDS, NOM_TRAIT].contains(&t.nom(r).as_str())).collect();
     for r in a_retirer {
@@ -2135,7 +2260,7 @@ fn retirer_ecran_bulle(t: &mut Modele) -> bool {
             }
         }
     }
-    fait
+    Ok(fait)
 }
 
 fn masquer(t: &mut Modele, r: i64) {
@@ -2180,9 +2305,36 @@ fn vars_racine(t: &Modele) -> Option<i64> {
     })
 }
 
-fn construire_bulle(l: &Lecture, t: &mut Modele, f: &mut Feuille) -> Result<Vec<String>> {
+/// légende des genres hors de l'aiguillage Pizza / Stats, centrée en bas : elle sert aussi aux pastilles de la liste
+fn legende_en_bas(t: &mut Modele, f: &mut Feuille, racine: i64) -> Result<()> {
+    let titre = traduit(GENRES[0].0);
+    let texte = premier(t, Some(racine), |t, r| t.sd(r).and_then(|sd| sd.get("text")).and_then(Value::as_str) == Some(titre.as_str()));
+    let genres = texte.and_then(|r| t.parent_de(r)).and_then(|r| t.parent_de(r)).filter(|&r| t.enfants(r).len() == GENRES.len());
+    let (Some(genres), Some(&vars_)) = (genres, t.enfants(racine).first()) else { return Ok(()) };
+    t.deplacer(genres, vars_, None)?;
+    regle(
+        f,
+        t,
+        genres,
+        &[
+            ("flex-direction", mot("row")),
+            ("justify-content", mot("center")),
+            ("align-items", mot("center")),
+            ("flex-shrink", fl(0.0)),
+            ("margin-top", fl(2.0)),
+            ("margin-bottom", fl(4.0)),
+        ],
+    )?;
+    for item in t.enfants(genres) {
+        let css = [("flex-direction", mot("row")), ("align-items", mot("center")), ("margin-left", fl(4.0)), ("margin-right", fl(4.0))];
+        regle(f, t, item, &css)?;
+    }
+    Ok(())
+}
+
+fn construire_bulle(l: &Lecture, t: &mut Modele, f: &mut Feuille, moderne: bool) -> Result<Vec<String>> {
     neutraliser(f);
-    retirer_ecran_bulle(t);
+    retirer_ecran_bulle(t)?;
     let attrs = premier(t, None, |t, r| {
         t.liaison(r, "Binding").as_deref() == Some("player.IsGoalkeeper") && typ(t, r).ends_with("BindableSwitchElement")
     });
@@ -2192,6 +2344,14 @@ fn construire_bulle(l: &Lecture, t: &mut Modele, f: &mut Feuille) -> Result<Vec<
     };
     let bloc = premier(t, None, |t, r| t.nom(r) == "UIPickerPolygoneInfobulle").unwrap_or(attrs);
     let contenu = t.parent_de(bloc).ok_or_else(|| Error("bloc sans parent".into()))?;
+    let dedans = premier(t, None, |t, r| t.nom(r) == "Content");
+    let entete = premier(t, None, |t, r| t.nom(r) == "InfoHeader").and_then(|r| t.enfants(r).first().copied());
+    let (Some(dedans), Some(entete)) = (dedans, entete) else {
+        return Ok(vec!["#Content ou #InfoHeader introuvable".into()]);
+    };
+    if ![bloc, entete].iter().all(|r| t.parcours(Some(dedans)).contains(r)) {
+        return Ok(vec!["bloc commun à Infos et aux attributs introuvable".into()]);
+    }
     let src = match sources(l)? {
         Ok(s) => s,
         Err(m) => return Ok(vec![m]),
@@ -2199,7 +2359,8 @@ fn construire_bulle(l: &Lecture, t: &mut Modele, f: &mut Feuille) -> Result<Vec<
     let mut g = geo(210.0, 250.0, 140.0, 150.0, 34.0);
     g.tv = Some(13.0);
     g.tl = Some(11.0);
-    let c = Ctx { g, sujet: "player.".into(), src: &src };
+    g.ligne = 22.0; // Attaque + Gardien = 13 lignes : dans la hauteur de la pizza
+    let c = Ctx { g, sujet: "player.".into(), src: &src, moderne };
     regle_classe(f, CLASSE_MASQUE, display_none())?;
     masquer(t, bloc);
     for r in t.parcours(None) {
@@ -2221,11 +2382,16 @@ fn construire_bulle(l: &Lecture, t: &mut Modele, f: &mut Feuille) -> Result<Vec<
             attacher(t, r);
         }
     }
-    bandes(f, c.g.d)?;
-    let racine = plain(t, contenu, index_de(t, contenu, bloc), &[sx(CLASSE_BULLE).as_str()], NOM_BULLE)?;
+    bandes(f, &c.g, c.moderne)?;
+    let racine = plain(t, contenu, index_de(t, contenu, bloc), &[sxp(CLASSE_BULLE, moderne).as_str()], NOM_BULLE)?;
     attacher(t, racine);
     regle(f, t, racine, &[("flex-grow", fl(1.0)), ("flex-direction", mot("column"))])?;
-    let erreurs = pizza_postes(&c, t, f, racine, None, true, 1.0, false, false)?;
+    let debut = f.nombre_regles()?;
+    let erreurs = pizza_postes(&c, t, f, racine, None, 2, 1.0, false, Liste::Infos)?;
+    legende_en_bas(t, f, racine)?;
+    if moderne {
+        stats90::pizza::une_fois(t, f, debut);
+    }
     for r in t.parcours(Some(racine)) {
         if typ(t, r).ends_with("SIButton") {
             sd_set(t, r, "focusable", Value::Int(0));
@@ -2233,6 +2399,8 @@ fn construire_bulle(l: &Lecture, t: &mut Modele, f: &mut Feuille) -> Result<Vec<
         }
     }
     sans_souris(t, racine);
+    bouton_infos(&c, t, f, dedans, entete, &["height-100-percent", "width-100-percent"])?;
+    moderniser_boutons(t, f)?;
     let pieds_ok = pieds_dans_infos(t)?;
     if let Some(droite) = premier(t, None, |t, r| t.nom(r) == "RightBlock") {
         regle_classe(f, CLASSE_INFOS, vec![p(pid("margin-bottom"), 3, px(10.0))])?;
@@ -2250,7 +2418,7 @@ fn construire_bulle(l: &Lecture, t: &mut Modele, f: &mut Feuille) -> Result<Vec<
     msg.push(if pieds_ok {
         "pieds dans Infos au-dessus des caractéristiques".into()
     } else {
-        "pieds : bloc des gardiens d'infobulle_pieds introuvable (laissés tels quels)".into()
+        "pieds : bloc des gardiens d'infobulle_pieds absent (laissés tels quels)".into()
     });
     if erreurs > 0 {
         msg.push(format!("{erreurs} valeur(s) sans chemin remplacé"));
@@ -2258,12 +2426,12 @@ fn construire_bulle(l: &Lecture, t: &mut Modele, f: &mut Feuille) -> Result<Vec<
     Ok(msg)
 }
 
-fn bulle_appliquer(l: &Lecture) -> Result<Etape> {
+fn bulle_appliquer(l: &Lecture, moderne: bool) -> Result<Etape> {
     let Some(mut o) = l.ouvrir(BULLE, false)? else { return Ok((vec![format!("{BULLE} introuvable")], vec![])) };
-    if a_nom_classe(&o.t, NOM_BULLE, &sx(CLASSE_BULLE)) {
+    if a_nom_classe(&o.t, NOM_BULLE, &sxp(CLASSE_BULLE, moderne)) {
         return Ok((vec![], vec![]));
     }
-    let m = construire_bulle(l, &mut o.t, &mut o.f)?;
+    let m = construire_bulle(l, &mut o.t, &mut o.f, moderne)?;
     let mut ecrits = Vec::new();
     if !m.iter().any(|x| x.contains("introuvable")) {
         ecrire(&mut o, &mut ecrits);
@@ -2273,7 +2441,7 @@ fn bulle_appliquer(l: &Lecture) -> Result<Etape> {
 
 fn bulle_retirer(l: &Lecture) -> Result<Etape> {
     let Some(mut o) = l.ouvrir(BULLE, false)? else { return Ok((vec![], vec![])) };
-    if !retirer_ecran_bulle(&mut o.t) {
+    if !retirer_ecran_bulle(&mut o.t)? {
         return Ok((vec![], vec![]));
     }
     neutraliser(&mut o.f);
@@ -2439,9 +2607,9 @@ fn role_retirer(l: &Lecture) -> Result<Etape> {
 }
 
 // ---------------------------------------------------------------- mb_partout
-const PARTOUT_VERSION: f64 = 16.0; // 16 : PortalAbilityTablesTemplate (mail d'entraînement) dans VIDES ; 15 : vue liste forcée (polygonselected)
+const PARTOUT_VERSION: f64 = 20.0; // 20 (2026-12-22) : pizza moderne ; 16 : PortalAbilityTablesTemplate (mail d'entraînement) dans VIDES ; 15 : vue liste forcée (polygonselected)
 const NOM_PARTOUT: &str = "UIPickerMoneyballPartout";
-const CLASSE_PARTOUT: &str = "uipicker-essai-moneyball-partout-v16";
+const CLASSE_PARTOUT: &str = "uipicker-essai-moneyball-partout-v20";
 const MODELES_PARTOUT: [&str; 6] = [
     "AttributesTableTemplateIndividualTraining",
     "ScoutingReportBlock_Large",
@@ -2671,7 +2839,7 @@ fn vider(c: &Ctx, t: &mut Modele, f: &mut Feuille, panneau_nom: &str) -> Result<
         attacher(t, k);
         ajouter(t, k, &[CLASSE_MASQUE]);
     }
-    let boite = plain(t, panneau, None, &[sx(CLASSE_PARTOUT).as_str()], NOM_PARTOUT)?;
+    let boite = plain(t, panneau, None, &[sxp(CLASSE_PARTOUT, c.moderne).as_str()], NOM_PARTOUT)?;
     regle(
         f,
         t,
@@ -2690,7 +2858,7 @@ fn vider(c: &Ctx, t: &mut Modele, f: &mut Feuille, panneau_nom: &str) -> Result<
     Ok(vec![format!("attributs de la progression masqués, texte au milieu (#{panneau_nom})")])
 }
 
-fn construire_partout(src: &Sources, t: &mut Modele, f: &mut Feuille, nom: &str) -> Result<Vec<String>> {
+fn construire_partout(src: &Sources, t: &mut Modele, f: &mut Feuille, nom: &str, moderne: bool) -> Result<Vec<String>> {
     neutraliser(f);
     nettoyer_partout(t);
     let bl = blocs(t);
@@ -2699,18 +2867,18 @@ fn construire_partout(src: &Sources, t: &mut Modele, f: &mut Feuille, nom: &str)
     }
     let g = geo_partout(nom);
     regle_classe(f, CLASSE_MASQUE, display_none())?;
-    bandes(f, g.d)?;
+    bandes(f, &g, moderne)?;
     let (mut msgs, mut erreurs, mut masques) = (Vec::new(), 0usize, 0usize);
     let slot = if SANS_TRAITS.contains(&nom) { sans_traits(t, f)? } else { None };
     for (parent, index, suj, portee) in bl {
-        let c = Ctx { g, sujet: suj, src };
+        let c = Ctx { g, sujet: suj, src, moderne };
         for r in a_masquer_partout(t, portee) {
             attacher(t, r);
             ajouter(t, r, &[CLASSE_MASQUE]);
             masques += 1;
         }
         attacher(t, parent);
-        let racine = plain(t, parent, Some(index), &[sx(CLASSE_PARTOUT).as_str()], NOM_PARTOUT)?;
+        let racine = plain(t, parent, Some(index), &[sxp(CLASSE_PARTOUT, moderne).as_str()], NOM_PARTOUT)?;
         attacher(t, racine);
         regle(f, t, racine, &[("flex-direction", mot("column")), ("flex-shrink", fl(0.0)), ("align-items", mot("center"))])?;
         if GRANDS.contains(&nom) {
@@ -2726,7 +2894,8 @@ fn construire_partout(src: &Sources, t: &mut Modele, f: &mut Feuille, nom: &str)
         } else {
             &MODES_PARTOUT
         };
-        erreurs += pizza_modes(&c, t, f, racine, modes, slot, !PETITS.iter().any(|p| nom.contains(p)))?;
+        let liste = if PETITS.iter().any(|p| nom.contains(p)) { Liste::Non } else { Liste::Bouton };
+        erreurs += pizza_modes(&c, t, f, racine, modes, slot, liste)?;
         sans_souris(t, racine);
         msgs.push(format!("pizza v{PARTOUT_VERSION} sur « {} »", c.sujet));
     }
@@ -2738,6 +2907,7 @@ fn construire_partout(src: &Sources, t: &mut Modele, f: &mut Feuille, nom: &str)
         }
         msgs.push("caractéristiques masquées, pieds sans cadre par-dessus la pizza".into());
     }
+    moderniser_boutons(t, f)?;
     let mut out = vec![format!("{} ; {masques} éléments d'attributs masqués", msgs.join(", "))];
     if erreurs > 0 {
         out.push(format!("{erreurs} valeur(s) sans chemin remplacé"));
@@ -2745,7 +2915,7 @@ fn construire_partout(src: &Sources, t: &mut Modele, f: &mut Feuille, nom: &str)
     Ok(out)
 }
 
-fn partout_appliquer(l: &Lecture) -> Result<Etape> {
+fn partout_appliquer(l: &Lecture, moderne: bool) -> Result<Etape> {
     let src = match sources(l)? {
         Ok(s) => s,
         Err(m) => return Ok((vec![m], vec![])),
@@ -2762,7 +2932,7 @@ fn partout_appliquer(l: &Lecture) -> Result<Etape> {
             vec![]
         };
         let vide = VIDES.iter().find(|v| v.0 == nom).map(|v| v.1);
-        let fait_attr = (!MODELES_PARTOUT.contains(&nom) && vide.is_none()) || a_nom_classe(&o.t, NOM_PARTOUT, &sx(CLASSE_PARTOUT));
+        let fait_attr = (!MODELES_PARTOUT.contains(&nom) && vide.is_none()) || a_nom_classe(&o.t, NOM_PARTOUT, &sxp(CLASSE_PARTOUT, moderne));
         let a_forcer = o
             .t
             .parcours(None)
@@ -2774,9 +2944,9 @@ fn partout_appliquer(l: &Lecture) -> Result<Etape> {
         neutraliser(&mut o.f);
         nettoyer_partout(&mut o.t);
         let mut res = if MODELES_PARTOUT.contains(&nom) {
-            construire_partout(&src, &mut o.t, &mut o.f, nom)?
+            construire_partout(&src, &mut o.t, &mut o.f, nom, moderne)?
         } else if let Some(pn) = vide {
-            let c = Ctx { g: geo(320.0, 320.0, 250.0, 160.0, 44.0), sujet: "person.".into(), src: &src };
+            let c = Ctx { g: geo(320.0, 320.0, 250.0, 160.0, 44.0), sujet: "person.".into(), src: &src, moderne };
             vider(&c, &mut o.t, &mut o.f, pn)?
         } else {
             vec![]
@@ -2821,7 +2991,7 @@ fn partout_retirer(l: &Lecture) -> Result<Etape> {
 // ---------------------------------------------------------------- mb_comparaison
 const NOM_COMP: &str = "UIPickerMoneyballComparaison";
 const NOM_ENVELOPPE: &str = "UIPickerMoneyballComparaisonVue";
-const CLASSE_COMP: &str = "uipicker-essai-moneyball-comparaison-v9";
+const CLASSE_COMP: &str = "uipicker-essai-moneyball-comparaison-v14";
 const ONGLET: &str = "OnThePitchComparisonAttributesTab";
 const ENSEMBLE: &str = "PlayerAttributesComparison";
 const JOUEURS: [&str; 2] = ["selectedleftplayer.", "selectedrightplayer."];
@@ -2855,7 +3025,7 @@ fn nettoyer_comp(t: &mut Modele) -> Result<bool> {
     Ok(nettoyer_prefixe(t, &[CLASSE_MASQUE, CLASSE_FIXE, CLASSE_GRANDIT], &[PREFIXE_POLY]) || fait)
 }
 
-fn onglet(t: &mut Modele) -> Result<Vec<String>> {
+fn onglet(t: &mut Modele, moderne: bool) -> Result<Vec<String>> {
     let mut n = 0;
     let svs: Vec<i64> =
         t.parcours(None).into_iter().filter(|&r| typ(t, r).ends_with("SIVisible") && t.nom(r).starts_with("is-")).collect();
@@ -2878,7 +3048,7 @@ fn onglet(t: &mut Modele) -> Result<Vec<String>> {
         return Ok(vec!["#is-left-player-goalkeeper introuvable".into()]);
     };
     let pa = t.parent_de(gauche).ok_or_else(|| Error("sans parent".into()))?;
-    plain(t, pa, None, &[sx(CLASSE_COMP).as_str()], NOM_COMP)?;
+    plain(t, pa, None, &[sxp(CLASSE_COMP, moderne).as_str()], NOM_COMP)?;
     Ok(vec![format!("onglet Attributs : {n} blocs d'attributs masqués (pied / taille gardés)")])
 }
 
@@ -2920,11 +3090,44 @@ fn bouton_sur_le_cote(src: &Sources, t: &mut Modele, f: &mut Feuille, fr: i64, r
                 ("justify-content", mot(if cote == gauche { "flex-start" } else { "flex-end" })),
             ],
         )?;
+        // l'un sous l'autre : côte à côte, #Left / #Right volaient la largeur des listes
+        if let Some(&grp) = t.enfants(bas).first() {
+            f.styler(t, grp, &[("flex-direction", mot("column"))])?;
+            for b in t.enfants(grp) {
+                f.styler(t, b, &[("margin-right", fl(0.0)), ("margin-bottom", fl(4.0))])?;
+            }
+        }
     }
     Ok(())
 }
 
-fn ensemble(src: &Sources, t: &mut Modele, f: &mut Feuille) -> Result<Vec<String>> {
+/// Grand : la part fixe d'une ligne de la liste (pastilles, valeur, marges) x 3 colonnes est plus large qu'une moitié ;
+/// marges et valeur réduites, chaque moitié coupe ce qui dépasse
+fn compacter(t: &mut Modele, f: &mut Feuille, rangee: i64) -> Result<()> {
+    for col in t.enfants(rangee) {
+        f.styler(t, col, &[("min-width", fl(0.0)), ("overflow", mot("hidden"))])?;
+    }
+    for sw in t.parcours(Some(rangee)) {
+        if t.liaison(sw, "Binding").as_deref() != Some(VAR_VUE) {
+            continue;
+        }
+        let Some(&c1) = t.enfants(sw).get(1) else { continue };
+        let css = [("padding-left", fl(2.0)), ("padding-right", fl(2.0)), ("min-width", fl(0.0)), ("overflow", mot("hidden"))];
+        f.styler(t, c1, &css)?;
+        for colonne in t.enfants(c1) {
+            f.styler(t, colonne, &[("margin-left", fl(4.0)), ("margin-right", fl(4.0))])?;
+            for ligne in t.enfants(colonne) {
+                if let [_, pastilles, valeur] = t.enfants(ligne)[..] {
+                    f.styler(t, pastilles, &[("margin-left", fl(3.0)), ("margin-right", fl(3.0))])?;
+                    f.styler(t, valeur, &[("width", fl(40.0))])?;
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+fn ensemble(src: &Sources, t: &mut Modele, f: &mut Feuille, moderne: bool) -> Result<Vec<String>> {
     let Some(cadre) = premier(t, None, |t, r| t.nom(r) == "Attributes-frame") else {
         return Ok(vec!["#Attributes-frame introuvable".into()]);
     };
@@ -2934,7 +3137,7 @@ fn ensemble(src: &Sources, t: &mut Modele, f: &mut Feuille) -> Result<Vec<String
         }
     }
     let g = geo(260.0, 300.0, 180.0, 150.0, 38.0);
-    bandes(f, g.d)?;
+    bandes(f, &g, moderne)?;
     attacher(t, cadre);
     regle_classe(f, CLASSE_FIXE, vec![p(pid("flex-shrink"), 2, fl(0.0))])?;
     let fr = t.enfants(cadre).into_iter().find(|&k| t.nom(k) == "Frame");
@@ -2948,7 +3151,7 @@ fn ensemble(src: &Sources, t: &mut Modele, f: &mut Feuille) -> Result<Vec<String
         (Some(fr), Some(dr)) => {
             regle_classe(f, CLASSE_GRANDIT, vec![p(pid("flex-grow"), 2, fl(1.0))])?;
             ajouter(t, fr, &[CLASSE_GRANDIT]);
-            let rangee = plain(t, fr, index_de(t, fr, dr), &[sx(CLASSE_COMP).as_str()], NOM_COMP)?;
+            let rangee = plain(t, fr, index_de(t, fr, dr), &[sxp(CLASSE_COMP, moderne).as_str()], NOM_COMP)?;
             attacher(t, fr);
             regle(
                 f,
@@ -2965,7 +3168,7 @@ fn ensemble(src: &Sources, t: &mut Modele, f: &mut Feuille) -> Result<Vec<String
             rangee
         }
         _ => {
-            let rangee = plain(t, cadre, None, &[sx(CLASSE_COMP).as_str()], NOM_COMP)?;
+            let rangee = plain(t, cadre, None, &[sxp(CLASSE_COMP, moderne).as_str()], NOM_COMP)?;
             regle(
                 f,
                 t,
@@ -2983,7 +3186,7 @@ fn ensemble(src: &Sources, t: &mut Modele, f: &mut Feuille) -> Result<Vec<String
     attacher(t, rangee);
     let mut erreurs = 0;
     for sujet in JOUEURS {
-        let c = Ctx { g, sujet: sujet.into(), src };
+        let c = Ctx { g, sujet: sujet.into(), src, moderne };
         let col = plain(t, rangee, None, &["flex-basis-0"], "")?;
         regle(
             f,
@@ -2996,12 +3199,14 @@ fn ensemble(src: &Sources, t: &mut Modele, f: &mut Feuille) -> Result<Vec<String
                 ("justify-content", mot("center")),
             ],
         )?;
-        erreurs += pizza_modes(&c, t, f, col, &MODES_COMP, None, true)?;
+        erreurs += pizza_modes(&c, t, f, col, &MODES_COMP, None, Liste::Bouton)?;
     }
     sans_souris(t, rangee);
+    compacter(t, f, rangee)?;
     if let (Some(fr), Some(_)) = (fr, droite) {
         bouton_sur_le_cote(src, t, f, fr, rangee)?;
     }
+    moderniser_boutons(t, f)?;
     let mut msg = vec!["Vue d'ensemble : polygone masqué, 2 pizzas (joueur de gauche / de droite) avec leur sélecteur".to_string()];
     if erreurs > 0 {
         msg.push(format!("{erreurs} valeur(s) sans chemin remplacé"));
@@ -3009,7 +3214,7 @@ fn ensemble(src: &Sources, t: &mut Modele, f: &mut Feuille) -> Result<Vec<String
     Ok(msg)
 }
 
-fn comparaison_appliquer(l: &Lecture) -> Result<Etape> {
+fn comparaison_appliquer(l: &Lecture, moderne: bool) -> Result<Etape> {
     let src = match sources(l)? {
         Ok(s) => s,
         Err(m) => return Ok((vec![m], vec![])),
@@ -3020,13 +3225,13 @@ fn comparaison_appliquer(l: &Lecture) -> Result<Etape> {
             msgs.push(format!("{nom} introuvable"));
             continue;
         };
-        if a_nom_classe(&o.t, NOM_COMP, &sx(CLASSE_COMP)) {
+        if a_nom_classe(&o.t, NOM_COMP, &sxp(CLASSE_COMP, moderne)) {
             continue;
         }
         neutraliser(&mut o.f);
         nettoyer_comp(&mut o.t)?;
         regle_classe(&mut o.f, CLASSE_MASQUE, display_none())?;
-        let res = if nom == ONGLET { onglet(&mut o.t)? } else { ensemble(&src, &mut o.t, &mut o.f)? };
+        let res = if nom == ONGLET { onglet(&mut o.t, moderne)? } else { ensemble(&src, &mut o.t, &mut o.f, moderne)? };
         let introuvable = res.iter().any(|x| x.contains("introuvable"));
         msgs.extend(prefixe(nom, res));
         if introuvable {
@@ -3214,7 +3419,7 @@ fn bandeau_retirer(l: &Lecture) -> Result<Etape> {
 }
 
 // ---------------------------------------------------------------- enchaînement
-type FnEtape = fn(&Lecture) -> Result<Etape>;
+type FnEtape<'a> = &'a dyn Fn(&Lecture) -> Result<Etape>;
 
 fn passer(ateliers: &mut [Atelier], originaux: &[Option<Atelier>], etapes: &[FnEtape]) -> Result<Vec<String>> {
     let mut msgs = Vec::new();
@@ -3228,12 +3433,20 @@ fn passer(ateliers: &mut [Atelier], originaux: &[Option<Atelier>], etapes: &[FnE
     Ok(msgs)
 }
 
-/// les 6 étapes, dans l'ordre de `moneyball.py` (la grille de l'infobulle à part : [`grille`])
-pub fn appliquer(ateliers: &mut [Atelier], originaux: &[Option<Atelier>]) -> Result<Vec<String>> {
+/// les 6 étapes, dans l'ordre de `moneyball.py` (la grille de l'infobulle à part : [`grille`]) ;
+/// `moderne` : dessin de la pizza (option `pizza_style`)
+pub fn appliquer(ateliers: &mut [Atelier], originaux: &[Option<Atelier>], moderne: bool) -> Result<Vec<String>> {
     passer(
         ateliers,
         originaux,
-        &[fiche_appliquer, bulle_appliquer, role_appliquer, partout_appliquer, comparaison_appliquer, bandeau_appliquer],
+        &[
+            &|l| fiche_appliquer(l, moderne),
+            &|l| bulle_appliquer(l, moderne),
+            &role_appliquer,
+            &|l| partout_appliquer(l, moderne),
+            &|l| comparaison_appliquer(l, moderne),
+            &bandeau_appliquer,
+        ],
     )
 }
 
@@ -3241,7 +3454,7 @@ pub fn retirer_tout(ateliers: &mut [Atelier], originaux: &[Option<Atelier>]) -> 
     passer(
         ateliers,
         originaux,
-        &[bandeau_retirer, comparaison_retirer, partout_retirer, role_retirer, bulle_retirer, fiche_retirer, elaguer_tous],
+        &[&bandeau_retirer, &comparaison_retirer, &partout_retirer, &role_retirer, &bulle_retirer, &fiche_retirer, &elaguer_tous],
     )
 }
 
@@ -3318,5 +3531,5 @@ fn elaguer_restes(l: &Lecture) -> Result<Etape> {
 
 /// Mode coupé par une version d'avant la v2.36 : ses règles encore dans les feuilles (repère du mode) enlevées.
 pub fn nettoyer_restes(ateliers: &mut [Atelier], originaux: &[Option<Atelier>]) -> Result<Vec<String>> {
-    passer(ateliers, originaux, &[elaguer_restes])
+    passer(ateliers, originaux, &[&elaguer_restes])
 }

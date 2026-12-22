@@ -924,6 +924,31 @@ def pizza_modes(t, st, src, racine, modes, pieds=None, depart=True, liste=False)
     return erreurs
 
 
+def dessin(t, st, src, pv, stats):
+    """la pizza d'un poste (cercles, secteurs, légendes, séparateurs) dans pv ; renvoie le nombre de valeurs sans chemin"""
+    n, erreurs = len(stats), 0
+    for b in BORNES:   # repères : un cercle par palier
+        d = DIAMETRE * b
+        c = plain(t, pv, None, [])
+        regle(st, t, c, {"position": "absolute", "left": LARGEUR_GRAPHE / 2 - d / 2,
+                         "top": HAUTEUR_GRAPHE / 2 - d / 2, "width": d, "height": d,
+                         **bordure(1, {"r": 1, "g": 1, "b": 1, "a": 0.16}), **rond()})
+    for k, (cle, maximum) in enumerate(stats):
+        chemin, libelle, pourcent = STATS[cle]
+        secteur(t, st, src, pv, k, n, chemin, maximum)
+        if not legende(t, st, src, pv, k, n, chemin, libelle, pourcent):
+            erreurs += 1
+    for k in range(n):   # séparateurs : trait du centre au bord, entre deux stats
+        axe = plain(t, pv, None, [])
+        regle(st, t, axe, {"position": "absolute", "left": LARGEUR_GRAPHE / 2 - 1,
+                           "top": HAUTEUR_GRAPHE / 2 - DIAMETRE / 2, "width": 2, "height": DIAMETRE},
+              rotate=k * 360.0 / n)
+        trait = plain(t, axe, None, [])
+        regle(st, t, trait, {"width": 2, "height": DIAMETRE / 2,
+                             "background-color": {"r": 1, "g": 1, "b": 1, "a": 0.35}})
+    return erreurs
+
+
 def pizza_postes(t, st, src, racine, pieds=None, depart=True, echelle=1.0, droite=False, liste=False):
     """pizza + sélecteur de postes en haut (fiche et infobulle) ; renvoie le nombre de valeurs sans chemin.
     v19 : echelle = pizza réduite (taille de mise en page réduite aussi) ; droite = sélecteur en colonne à droite"""
@@ -998,25 +1023,7 @@ def pizza_postes(t, st, src, racine, pieds=None, depart=True, echelle=1.0, droit
         if "ReferenceVariables" in sd:
             sd["ReferenceVariables"] = []
         regle(st, t, pv, {"width": LARGEUR_GRAPHE, "height": HAUTEUR_GRAPHE})
-        for b in BORNES:   # repères : un cercle par palier
-            d = DIAMETRE * b
-            c = plain(t, pv, None, [])
-            regle(st, t, c, {"position": "absolute", "left": LARGEUR_GRAPHE / 2 - d / 2,
-                             "top": HAUTEUR_GRAPHE / 2 - d / 2, "width": d, "height": d,
-                             **bordure(1, {"r": 1, "g": 1, "b": 1, "a": 0.16}), **rond()})
-        for k, (cle, maximum) in enumerate(stats):
-            chemin, libelle, pourcent = STATS[cle]
-            secteur(t, st, src, pv, k, n, chemin, maximum)
-            if not legende(t, st, src, pv, k, n, chemin, libelle, pourcent):
-                erreurs += 1
-        for k in range(n):   # séparateurs : trait du centre au bord, entre deux stats
-            axe = plain(t, pv, None, [])
-            regle(st, t, axe, {"position": "absolute", "left": LARGEUR_GRAPHE / 2 - 1,
-                               "top": HAUTEUR_GRAPHE / 2 - DIAMETRE / 2, "width": 2, "height": DIAMETRE},
-                  rotate=k * 360.0 / n)
-            trait = plain(t, axe, None, [])
-            regle(st, t, trait, {"width": 2, "height": DIAMETRE / 2,
-                                 "background-color": {"r": 1, "g": 1, "b": 1, "a": 0.35}})
+        erreurs += dessin(t, st, src, pv, stats)
     # liste des postes
     # v14 (le joueur : « en haut partout, de gauche à droite ») : rangée au-dessus du graphe
     # v19 (droite) : colonne à droite, boutons l'un sous l'autre, pieds en dessous

@@ -1,12 +1,12 @@
 //! Pizza de la fiche joueur, dessin moderne (v2.39, option `pizza_style`) : chaque poste de la pizza classique est redessiné
 //! sur place. Mêmes données, postes, boutons, légende et paliers rouge -> vert, teintes adoucies ; le genre colore le nom.
 //! Piste de fond pâle, parts espacées, centre évidé, repères fins, liseré au bout de la part (il cache aussi le bord
-//! crénelé du découpage). Le mode Moneyball garde sa pizza.
+//! crénelé du découpage). Le mode Moneyball a le même dessin (v2.41) : diamètre, étiquettes et textes d'après le cadre de
+//! chaque place ([`Dessin::pour`]).
 
 use super::*;
 
 const CLASSE_PIZZA: &str = "uipicker-pizza-moderne-v2";
-const DIAMETRE: f64 = 440.0;
 /// centre évidé (part du rayon) : valeur 0 = au bord du creux
 const CREUX: f64 = 0.14;
 const ECART: f64 = 2.4;
@@ -16,10 +16,76 @@ const PALIERS: [[f64; 3]; 5] =
 const REPERES: [f64; 3] = [0.25, 0.50, 0.75];
 /// du disque au coin de l'étiquette
 const ECART_ETIQ: f64 = 12.0;
-/// demi-hauteur d'une étiquette (Petit : FM grossit les textes x 1,17)
+/// demi-hauteur maximum d'une étiquette (Petit : FM grossit les textes x 1,17)
 const DEMI_HAUT: f64 = 21.0;
-/// Grand / Moyen : dessin réduit, textes grossis (valeur, nom)
+/// fiche, Grand / Moyen : dessin réduit, textes grossis (valeur, nom)
 const TAILLES_REDUIT: (f64, f64) = (19.0, 14.0);
+/// grossissement des textes par FM : Grand, Moyen, Petit
+const GONFLE: [f64; 3] = [1.0, 1.09, 1.17];
+
+/// mise en page d'une pizza dans son cadre
+#[derive(Clone, Copy)]
+pub(in crate::moneyball) struct Dessin {
+    diametre: f64,
+    /// demi-hauteur d'une étiquette
+    haut: f64,
+    /// (valeur, nom) ; None : tailles des classes de FM
+    textes: Option<(f64, f64)>,
+    /// étiquettes réparties en hauteur de chaque côté (petites places : elles se toucheraient en haut et en bas)
+    colonnes: bool,
+}
+
+/// diamètre et demi-hauteur maximum d'une étiquette (17 = noms encore lisibles dans les petites places)
+fn mesures(g: &Geo) -> (f64, f64) {
+    let haut = (g.hg / 15.0).floor().clamp(17.0, DEMI_HAUT);
+    (g.hg - 2.0 * ECART_ETIQ - 4.0 * haut - 4.0, haut)
+}
+
+impl Dessin {
+    /// `mode` : 0 Grand, 1 Moyen, 2 Petit ; étiquettes autour du disque si aucun texte n'en touche un autre (largeurs estimées)
+    pub(in crate::moneyball) fn pour(g: &Geo, stats: &[(&str, f64)], echelle: f64, mode: usize) -> Self {
+        let (diametre, haut) = mesures(g);
+        let gonfle = GONFLE[mode];
+        // comme un texte de FM à l'écran (16 et 12 px), sans dépasser la hauteur de l'étiquette
+        let tailles = |h: f64| ((0.905 * h / gonfle).min(16.0 / echelle), (0.667 * h / gonfle).min(12.0 / echelle));
+        let mut d = Dessin { diametre, haut, textes: Some(tailles(haut)), colonnes: false };
+        let n = stats.len();
+        let petit = tailles(haut).1 * gonfle;
+        let boites: Vec<[f64; 4]> = stats
+            .iter()
+            .enumerate()
+            .map(|(k, (cle, _))| {
+                let (x, y, cote) = d.point(g, k, n);
+                let large = (0.56 * traduit(stat(cle).1).chars().count() as f64).max(4.5) * petit;
+                [x - large * (1.0 - cote) / 2.0, x + large * (1.0 + cote) / 2.0, y - haut, y + haut]
+            })
+            .collect();
+        d.colonnes = boites.iter().enumerate().any(|(i, a)| {
+            boites[i + 1..].iter().any(|b| a[0] < b[1] && b[0] < a[1] && a[2] < b[3] - 1.0 && b[2] < a[3] - 1.0)
+        });
+        if d.colonnes {
+            d.haut = haut.min(g.hg / n.div_ceil(2) as f64 / 2.0);
+            d.textes = Some(tailles(d.haut));
+        }
+        d
+    }
+
+    /// (x, y, côté) de l'étiquette k : son coin le plus proche est à ECART_ETIQ du disque
+    fn point(&self, g: &Geo, k: usize, n: usize) -> (f64, f64, f64) {
+        let d = self.diametre / 2.0 + ECART_ETIQ;
+        if self.colonnes {
+            let droite = n.div_ceil(2); // à gauche, du bas vers le haut
+            let (cote, i, m) = if k < droite { (1.0, k, droite) } else { (-1.0, n - 1 - k, n - droite) };
+            let y = g.hg * (i as f64 + 0.5) / m as f64;
+            let dy = ((y - g.hg / 2.0).abs() - self.haut).max(0.0);
+            return (g.lg / 2.0 + cote * (d * d - dy * dy).max(0.0).sqrt().max(6.0), y, cote);
+        }
+        let a = ((k as f64 + 0.5) * 360.0 / n as f64).to_radians();
+        let (sx, cy) = (a.sin(), -a.cos());
+        let cote = if sx.abs() < 0.05 { 0.0 } else { sx.signum() };
+        (g.lg / 2.0 + d * sx, g.hg / 2.0 + d * cy + self.haut * (1.6 * cy).clamp(-1.0, 1.0), cote)
+    }
+}
 
 /// fraction du rayon d'une valeur (0 à 1)
 fn creuser(b: f64) -> f64 {
@@ -34,8 +100,13 @@ pub(super) fn est_moderne(t: &Modele) -> bool {
     vue(t).is_some_and(|r| a_classe(t, r, CLASSE_PIZZA))
 }
 
-fn regles_classes(f: &mut Feuille) -> Result<()> {
-    let rayon = DIAMETRE / 2.0;
+/// `poser` : règle « .classe » avec le repère de l'écran qui la porte
+pub(in crate::moneyball) fn regles_classes(
+    f: &mut Feuille,
+    g: &Geo,
+    poser: fn(&mut Feuille, &str, Props) -> Result<()>,
+) -> Result<()> {
+    let rayon = mesures(g).0 / 2.0;
     let mut bandes = vec![
         ("piste".to_string(), rayon * (1.0 - CREUX), [1.0, 1.0, 1.0], 0.05),
         ("lisere".to_string(), LISERE, [0.95, 0.96, 0.97], 0.9),
@@ -47,7 +118,7 @@ fn regles_classes(f: &mut Feuille) -> Result<()> {
     }
     let rien = || vec![(4, rgba([0.0; 3], 0.0))];
     for (quoi, largeur, couleur, alpha) in bandes {
-        regle_classe_s90(
+        poser(
             f,
             &format!("uipicker-pizza-{quoi}"),
             vec![
@@ -62,23 +133,23 @@ fn regles_classes(f: &mut Feuille) -> Result<()> {
     Ok(())
 }
 
-/// taille = creux + (DIAMETRE - creux) x valeur / maximum + plus (FM : min + pente x valeur)
-fn regler_taille(t: &mut Modele, r: i64, maximum: f64, plus: f64) -> Result<()> {
+/// taille = creux + (diamètre - creux) x valeur / maximum + plus (FM : min + pente x valeur)
+fn regler_taille(t: &mut Modele, r: i64, diametre: f64, maximum: f64, plus: f64) -> Result<()> {
     let mut args = args_de(t, r, "BindFunction")?;
     let singles: Vec<usize> = (0..args.len()).filter(|&i| args[i].0 == T_SINGLE).collect();
     if singles.len() < 2 {
         return Err(Error("échelle : arguments inattendus".into()));
     }
-    let mini = DIAMETRE * CREUX + plus;
+    let mini = diametre * CREUX + plus;
     args[singles[0]].1 = (mini as f32).to_le_bytes().to_vec();
-    args[singles[1]].1 = ((mini + DIAMETRE * (1.0 - CREUX) / maximum) as f32).to_le_bytes().to_vec();
+    args[singles[1]].1 = ((mini + diametre * (1.0 - CREUX) / maximum) as f32).to_le_bytes().to_vec();
     poser_args(t, r, "BindFunction", &args);
     Ok(())
 }
 
 /// piste + part découpée à la valeur (une bande par palier), puis liseré dans son propre calque
 #[allow(clippy::too_many_arguments)]
-fn part(c: &Ctx, t: &mut Modele, f: &mut Feuille, pv: i64, k: usize, n: usize, chemin: &str, maximum: f64) -> Result<()> {
+fn part(c: &Ctx, t: &mut Modele, f: &mut Feuille, pv: i64, diametre: f64, k: usize, n: usize, chemin: &str, maximum: f64) -> Result<()> {
     let perdu = || Error("pizza : secteur inattendu".into());
     secteur(c, t, f, pv, k, n, chemin, maximum)?;
     let calque = t.enfants(pv).last().copied().ok_or_else(perdu)?;
@@ -87,7 +158,7 @@ fn part(c: &Ctx, t: &mut Modele, f: &mut Feuille, pv: i64, k: usize, n: usize, c
     let angle = k as f64 * 360.0 / n as f64 + ECART / 2.0;
     for (i, &j) in jauges.iter().enumerate() {
         t.set_classes(j, vec![format!("uipicker-pizza-part-{i}")]);
-        let d = DIAMETRE * creuser(BORNES[i]);
+        let d = diametre * creuser(BORNES[i]);
         let css = [
             ("position", mot("absolute")),
             ("left", pc(50.0)),
@@ -110,8 +181,8 @@ fn part(c: &Ctx, t: &mut Modele, f: &mut Feuille, pv: i64, k: usize, n: usize, c
         retirer(t, r);
     }
     t.set_classes(lisere, vec!["uipicker-pizza-lisere".into()]);
-    regler_taille(t, clip, maximum, 0.0)?;
-    regler_taille(t, clip2, maximum, 2.0)?;
+    regler_taille(t, clip, diametre, maximum, 0.0)?;
+    regler_taille(t, clip2, diametre, maximum, 2.0)?;
     // au-delà du maximum, le liseré reste au bord du disque
     regle(
         f,
@@ -123,8 +194,8 @@ fn part(c: &Ctx, t: &mut Modele, f: &mut Feuille, pv: i64, k: usize, n: usize, c
             ("min-width", fl(0.0)),
             ("min-height", fl(0.0)),
             ("flex-shrink", fl(0.0)),
-            ("max-width", fl(DIAMETRE)),
-            ("max-height", fl(DIAMETRE)),
+            ("max-width", fl(diametre)),
+            ("max-height", fl(diametre)),
         ],
     )?;
     let css = [("position", mot("absolute")), ("left", fl(0.0)), ("top", fl(0.0)), ("width", pc(100.0)), ("height", pc(100.0))];
@@ -133,18 +204,14 @@ fn part(c: &Ctx, t: &mut Modele, f: &mut Feuille, pv: i64, k: usize, n: usize, c
 
 /// valeur en gros, nom en petit ; le coin le plus proche est à ECART_ETIQ du disque, le texte part vers l'extérieur
 #[allow(clippy::too_many_arguments)]
-fn etiquette(c: &Ctx, t: &mut Modele, f: &mut Feuille, pv: i64, k: usize, n: usize, cle: &str, reduit: bool) -> Result<bool> {
-    let a = ((k as f64 + 0.5) * 360.0 / n as f64).to_radians();
-    let (sx, cy) = (a.sin(), -a.cos());
-    let d = DIAMETRE / 2.0 + ECART_ETIQ;
-    let x = c.g.lg / 2.0 + d * sx;
-    let y = c.g.hg / 2.0 + d * cy + DEMI_HAUT * (1.6 * cy).clamp(-1.0, 1.0);
-    let (cote, cale) = if sx.abs() < 0.05 {
-        (0.0, "center")
-    } else if sx > 0.0 {
-        (1.0, "flex-start")
+fn etiquette(c: &Ctx, t: &mut Modele, f: &mut Feuille, pv: i64, k: usize, n: usize, cle: &str, dessin: &Dessin) -> Result<bool> {
+    let (x, y, cote) = dessin.point(&c.g, k, n);
+    let cale = if cote == 0.0 {
+        "center"
+    } else if cote > 0.0 {
+        "flex-start"
     } else {
-        (-1.0, "flex-end")
+        "flex-end"
     };
     let boite = plain(t, pv, None, &[], "")?;
     regle(
@@ -153,10 +220,10 @@ fn etiquette(c: &Ctx, t: &mut Modele, f: &mut Feuille, pv: i64, k: usize, n: usi
         boite,
         &[
             ("position", mot("absolute")),
-            ("top", fl(y - DEMI_HAUT)),
+            ("top", fl(y - dessin.haut)),
             ("width", fl(c.g.ll)),
             ("left", fl(x - c.g.ll * (1.0 - cote) / 2.0)),
-            ("height", fl(2.0 * DEMI_HAUT)),
+            ("height", fl(2.0 * dessin.haut)),
             ("justify-content", mot("center")),
             ("align-items", mot(cale)),
         ],
@@ -165,15 +232,23 @@ fn etiquette(c: &Ctx, t: &mut Modele, f: &mut Feuille, pv: i64, k: usize, n: usi
     t.set_classes(v, vec!["heading-small-16px".into(), "global-text-primary".into()]);
     let nom = texte_fixe(t, &c.src.nombre, boite, stat(cle).1, &["body-xs-regular", "global-text-secondary"])?;
     let mut css = vec![("color", rgba(GENRES[genre(cle)].1, 1.0))];
-    if reduit {
-        css.push(("font-size", fl(TAILLES_REDUIT.1)));
-        regle(f, t, v, &[("font-size", fl(TAILLES_REDUIT.0))])?;
+    if let Some((gros, petit)) = dessin.textes {
+        css.push(("font-size", fl(petit)));
+        regle(f, t, v, &[("font-size", fl(gros))])?;
     }
     regle(f, t, nom, &css)?;
     Ok(ok)
 }
 
-fn dessiner(c: &Ctx, t: &mut Modele, f: &mut Feuille, pv: i64, stats: &[(&str, f64)], reduit: bool) -> Result<usize> {
+/// un poste, dans l'élément qui porte la variable de l'arc ; nombre de valeurs sans chemin remplacé
+pub(in crate::moneyball) fn dessiner(
+    c: &Ctx,
+    t: &mut Modele,
+    f: &mut Feuille,
+    pv: i64,
+    stats: &[(&str, f64)],
+    dessin: &Dessin,
+) -> Result<usize> {
     let n = stats.len();
     for r in t.enfants(pv) {
         retirer(t, r);
@@ -181,7 +256,7 @@ fn dessiner(c: &Ctx, t: &mut Modele, f: &mut Feuille, pv: i64, stats: &[(&str, f
     let arc = (ECHELLE_ARC as f64 * (360.0 / n as f64 - ECART) / 360.0).round() as i64;
     sd_set(t, pv, "ValueVariables", Value::List(vec![var(VAR_ARC, &format!("Int|{arc}|"))]));
     for b in REPERES {
-        let d = DIAMETRE * creuser(b);
+        let d = dessin.diametre * creuser(b);
         let cercle = plain(t, pv, None, &[], "")?;
         let css = vec![
             ("position", mot("absolute")),
@@ -193,11 +268,11 @@ fn dessiner(c: &Ctx, t: &mut Modele, f: &mut Feuille, pv: i64, stats: &[(&str, f
         regle(f, t, cercle, &plus(plus(css, bordure(1.0, rgba([1.0; 3], 0.10))), rond(9999.0)))?;
     }
     for (k, (cle, maximum)) in stats.iter().enumerate() {
-        part(c, t, f, pv, k, n, stat(cle).0, *maximum)?;
+        part(c, t, f, pv, dessin.diametre, k, n, stat(cle).0, *maximum)?;
     }
     let mut erreurs = 0;
     for (k, (cle, _)) in stats.iter().enumerate() {
-        erreurs += usize::from(!etiquette(c, t, f, pv, k, n, cle, reduit)?);
+        erreurs += usize::from(!etiquette(c, t, f, pv, k, n, cle, dessin)?);
     }
     sans_souris(t, pv);
     Ok(erreurs)
@@ -218,12 +293,14 @@ pub(super) fn moderniser(c: &Ctx, t: &mut Modele, f: &mut Feuille) -> Result<usi
     if postes.len() != POSTES.len() * MODES_FICHE.len() {
         return Err(Error(format!("pizza : {} postes, structure inconnue", postes.len())));
     }
-    regles_classes(f)?;
+    regles_classes(f, &c.g, regle_classe_s90)?;
+    let (diametre, haut) = mesures(&c.g);
     let debut = f.nombre_regles()?;
     let mut erreurs = 0;
     for (i, &pv) in postes.iter().enumerate() {
         let reduit = MODES_FICHE[i / POSTES.len()].0 < 1.0;
-        erreurs += dessiner(c, t, f, pv, POSTES[i % POSTES.len()].1, reduit)?;
+        let dessin = Dessin { diametre, haut, textes: reduit.then_some(TAILLES_REDUIT), colonnes: false };
+        erreurs += dessiner(c, t, f, pv, POSTES[i % POSTES.len()].1, &dessin)?;
     }
     une_fois(t, f, debut);
     ajouter(t, pizza, &[CLASSE_PIZZA]);
@@ -231,7 +308,7 @@ pub(super) fn moderniser(c: &Ctx, t: &mut Modele, f: &mut Feuille) -> Result<usi
 }
 
 /// règles ajoutées depuis `debut` : une seule de chaque (mêmes styles pour les 3 affichages), sans celles que rien n'utilise
-fn une_fois(t: &mut Modele, f: &mut Feuille, debut: usize) {
+pub(in crate::moneyball) fn une_fois(t: &mut Modele, f: &mut Feuille, debut: usize) {
     let Some(regles) = f.valeur.get_mut("m_Rules").and_then(Value::as_list_mut) else { return };
     let neuves = regles.split_off(debut);
     let mut places = std::collections::HashMap::new();

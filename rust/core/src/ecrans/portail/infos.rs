@@ -18,6 +18,8 @@ const ECART: f64 = 8.0;
 const HAUT_ENTETE: f64 = 32.0;
 /// contenu d'une ligne du sélecteur ; la ligne s'étire jusqu'à LIGNE_MAX
 pub(super) const HAUT_LIGNE: f64 = 38.0;
+/// option « texte plus grand » : au moins ça (photo de 34 px entière)
+const LIGNE_LISIBLE: f64 = 34.0;
 pub(super) const LIGNE_MAX: f64 = 72.0;
 const PHOTO: f64 = 34.0;
 /// %, largeur du panneau de gauche
@@ -293,8 +295,9 @@ impl P<'_> {
 
     /// une ligne du sélecteur : une sur deux plus claire, celle de la stat choisie marquée
     pub(super) fn q_case(&mut self, lignes: i64, k: usize, variable: &str) -> Result<i64> {
+        let min = if lisible(self.c) { LIGNE_LISIBLE } else { HAUT_LIGNE };
         let css = css! {
-            "justify-content" => "center", "min-height" => HAUT_LIGNE, "max-height" => LIGNE_MAX, "overflow" => "hidden",
+            "justify-content" => "center", "min-height" => min, "max-height" => LIGNE_MAX, "overflow" => "hidden",
             "border-radius" => CARTE_ARRONDI,
         };
         let carte = classe("carte");

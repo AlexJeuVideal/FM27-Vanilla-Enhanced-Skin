@@ -1743,5 +1743,14 @@
 "996": "Portale e calendario",
 "997": "Portale: calendario",
 "998": "Osservazione e contratti",
-"999": "Scuro morbido"
+"999": "Scuro morbido",
+"1785": "Cerchiato: il tuo club. In grigio o senza cerchio: gli altri.",
+"1786": "Centro dati",
+"1787": "Centro dati: volti dei tuoi giocatori e stemma del tuo club nei grafici a dispersione, assi con nome, riquadri più grandi. Deselezionato: la schermata di FM",
+"1788": "Pulsante Dati",
+"1789": "Scheda giocatore: pulsante Dati (tutti i grafici del giocatore in grande, al posto degli attributi)",
+"1790": "In alto a destra nel blocco: un clic mostra tutti i grafici del giocatore in grande, un altro clic torna alla scheda. Anche in modalità Moneyball.",
+"1791": "Più grande, più leggibile",
+"1793": "Dimensione del testo del Portale (modalità Large)",
+"1794": "Solo in modalità Large: in Medium e Small non cambia nulla. Più grande: partita, calendario, classifica e statistiche crescono del 25 %, con 5 partite invece di 7 nel calendario e qualche riga di classifica in meno sullo schermo."
 }

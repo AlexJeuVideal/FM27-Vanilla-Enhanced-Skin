@@ -1743,5 +1743,14 @@
 "996": "Portal und Kalender",
 "997": "Portal: Kalender",
 "998": "Scouting und Verträge",
-"999": "Weiches Dunkel"
+"999": "Weiches Dunkel",
+"1785": "Eingekreist: dein Verein. Grau oder ohne Kreis: die anderen.",
+"1786": "Datenzentrum",
+"1787": "Datenzentrum: Gesichter deiner Spieler und Wappen deines Vereins in den Punktdiagrammen, beschriftete Achsen, größere Kacheln. Ohne Häkchen: der FM-Bildschirm",
+"1788": "Daten-Button",
+"1789": "Spielerprofil: Daten-Button (alle Diagramme des Spielers groß, anstelle der Attribute)",
+"1790": "Oben rechts im Block: Ein Klick zeigt alle Diagramme des Spielers groß an, ein weiterer Klick führt zurück zum Profil. Auch im Moneyball-Modus.",
+"1791": "Größer, besser lesbar",
+"1793": "Textgröße des Portals (Anzeige Large)",
+"1794": "Nur Anzeige Large: In Medium und Small ändert sich nichts. Größer: Spiel, Kalender, Tabelle und Statistiken wachsen um 25 %, dafür sind 5 statt 7 Spiele im Kalender und ein paar Tabellenzeilen weniger zu sehen."
 }

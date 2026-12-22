@@ -483,7 +483,7 @@ impl Serveur {
                 for e in suivants(script).iter().filter(|n| ecran(script) || ecran(n)) {
                     self.si_actif(e, s);
                 }
-            } else if i == 0 {
+            } else if i == 0 && !o.aussi.iter().any(|n| self.actif(n)) {
                 s.ligne(self.tr(
                     "(fonction pas activée : l'option servira quand elle le sera)",
                     "(feature not enabled: the option will be used when it is)",

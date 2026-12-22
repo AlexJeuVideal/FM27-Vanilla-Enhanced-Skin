@@ -22,6 +22,15 @@ mod tuiles;
 const VERSION: i64 = 16;
 /// affichage Large de FM (x 1,5) : contenu réduit
 const ZOOM_LARGE: f64 = 0.75;
+/// option « portail_texte » : texte 25 % plus gros en Large. Place comptée en 16:9 (844 px de haut, 870 de large) : au-delà,
+/// les 10 stats sont coupées
+const ZOOM_LISIBLE: f64 = 0.9375;
+/// px, le match ; matchs joués et à venir du calendrier ; part du classement et des statistiques
+const LISIBLE_MATCH: f64 = 230.0;
+const LISIBLE_FRISE: [(&str, i32); 2] = [("previousamount", 2), ("futureamount", 3)];
+const LISIBLE_PARTS: [f64; 2] = [45.0, 55.0];
+pub const OPTION_TEXTE: &str = "portail_texte";
+const LISIBLE: &str = "grand";
 /// match : part de la hauteur (%), puis bornes en px ; le reste va au classement et aux statistiques
 const HAUT_MATCH: (f64, f64, f64) = (25.5, 250.0, 330.0);
 const HAUT_CALENDRIER: f64 = 190.0;
@@ -47,6 +56,10 @@ const FORT_LIGNE: [&str; 4] = ["body-sm-strong", "global-text-primary", "content
 const PETIT_LIGNE: [&str; 4] = ["body-sm", "global-text-primary", "content-no-wrap", "content-ellipsis"];
 const GROS: [&str; 2] = ["heading-xl", "global-text-primary"];
 const GROS_LIGNE: [&str; 4] = ["heading-xl", "global-text-primary", "content-no-wrap", "content-ellipsis"];
+
+fn lisible(c: &Contexte) -> bool {
+    (c.option)(OPTION_TEXTE).as_deref() == Some(LISIBLE)
+}
 
 fn souple() -> Css {
     css! { "flex-grow" => 1, "flex-shrink" => 1, "flex-basis" => 0, "min-width" => 0, "min-height" => 0 }
@@ -221,7 +234,7 @@ impl P<'_> {
 
     /// une page par taille d'affichage : normale, ou agrandie puis réduite (Large)
     fn q_page(&mut self, cadre: i64) -> Result<()> {
-        let z = ZOOM_LARGE;
+        let z = if lisible(self.c) { ZOOM_LISIBLE } else { ZOOM_LARGE };
         let v = self.si_entier(cadre, MODE_AFFICHAGE, OP_SUP, 0)?;
         let v = etendu(&mut self.o, v)?;
         let plein = css! { "position" => "absolute", "left" => 0, "right" => 0, "top" => 0, "bottom" => 0, "flex-direction" => "column" };
@@ -230,6 +243,9 @@ impl P<'_> {
         let large = self.q_plein_si(cadre, MODE_AFFICHAGE, 0)?;
         let copie = self.o.t.cloner(normal, large, None)?;
         regle_vide(&mut self.o.t, copie);
+        if lisible(self.c) {
+            self.q_lisible(copie)?;
+        }
         let (marge, cote) = (pct((1.0 - 1.0 / z) * 50.0), pct(100.0 / z));
         let css = css! {
             "position" => "absolute", "left" => marge.clone(), "top" => marge, "width" => cote.clone(), "height" => cote,
@@ -237,6 +253,27 @@ impl P<'_> {
         };
         self.style(copie, css)?;
         self.echelle(copie, z, z)
+    }
+
+    /// page Large de l'option « texte plus grand » : moins de matchs, plus de place aux statistiques
+    fn q_lisible(&mut self, page: i64) -> Result<()> {
+        let parties = || absent(format!("{BLOC} : parties de la page"));
+        let &[rencontre, calendrier, bas] = self.o.t.enfants(page).as_slice() else { return Err(parties()) };
+        let &[gauche, droite] = self.o.t.enfants(bas).as_slice() else { return Err(parties()) };
+        self.style(rencontre, css! { "min-height" => LISIBLE_MATCH })?;
+        for (r, part) in [gauche, droite].into_iter().zip(LISIBLE_PARTS) {
+            self.style(r, css! { "flex-grow" => part })?;
+        }
+        let mut n = 0;
+        for r in self.o.t.parcours(Some(calendrier)) {
+            for x in self.o.t.sd_mut(r).and_then(|d| d.get_mut("ValueVariables")).and_then(Value::as_list_mut).into_iter().flatten() {
+                if let Some((_, v)) = LISIBLE_FRISE.iter().find(|f| f.0 == txt(x, "m_name")) {
+                    poser(x, &["m_scopeValue", "m_serializedData"], Value::from(format!("Int|{v}|")));
+                    n += 1;
+                }
+            }
+        }
+        if n == LISIBLE_FRISE.len() { Ok(()) } else { Err(parties()) }
     }
 
     fn q_remplir(&mut self, page: i64) -> Result<()> {
@@ -313,7 +350,8 @@ const GABARITS: [Gabarit; 8] = [
 ];
 
 pub fn appliquer(c: &Contexte) -> Result<Pose> {
-    let nom = c.version("UIPickerPortailCentre", VERSION);
+    let suite = if lisible(c) { "-grand" } else { "" };
+    let nom = c.version("UIPickerPortailCentre", VERSION) + suite;
     let (tuiles_posees, mut ecrits) = tuiles::fondre(c)?;
     let deja = a_nom(&c.actuel(BLOC)?.t, &nom);
     if !deja {
@@ -324,7 +362,7 @@ pub fn appliquer(c: &Contexte) -> Result<Pose> {
             ecrits.extend(ecrire_plein(p.o, &src)?);
             Ok(())
         };
-        poser(BLOC, &|p| p.q_construire(&nom, &format!("uipicker-portail-centre-v{VERSION}")))?;
+        poser(BLOC, &|p| p.q_construire(&nom, &format!("uipicker-portail-centre-v{VERSION}{suite}")))?;
         for (modele, f) in GABARITS {
             poser(modele, &f)?;
         }
