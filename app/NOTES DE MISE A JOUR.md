@@ -6,6 +6,14 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 
 ## Français
 
+### v2.40 (22 décembre 2026)
+
+**Corrections**
+- **Crash au chargement d'une sauvegarde** : depuis la v2.39, FM pouvait se fermer avec « Erreur d'application » dès que la partie était chargée. Le nouveau Portail pouvait provoquer ce crash selon le club qui reçoit ton prochain match. C'est corrigé. Si FM plante encore après la mise à jour, envoie-moi le fichier Player.log avant de relancer le jeu.
+- **Désinstalleur (Windows)** : un double-clic sur « Desinstaller - Uninstall.exe » ouvrait l'installation au lieu de désinstaller. Pour récupérer ce nouveau désinstalleur, passe par le Setup de la v2.40 : la mise à jour depuis l'app ne le remplace pas.
+
+Après la mise à jour, réinstalle le skin depuis l'app, FM fermé : sans ça, le crash reste. Pas besoin de le désinstaller avant.
+
 ### v2.39 (22 décembre 2026)
 
 **Dis-moi ce que tu en penses**
@@ -1539,6 +1547,14 @@ Six écrans du jeu refaits à neuf, dans un même style : des cartes aux couleur
 ---
 
 ## English
+
+### v2.40 (22 December 2026)
+
+**Fixes**
+- **Crash when loading a save**: since v2.39, FM could close with an "Application error" as soon as the save had loaded. The new Portal could cause this crash, depending on which club hosts your next match. This is fixed. If FM still crashes after the update, send me the Player.log file before starting the game again.
+- **Uninstaller (Windows)**: double-clicking "Desinstaller - Uninstall.exe" opened the installer instead of uninstalling. To get the new uninstaller, use the v2.40 Setup: updating from the app does not replace it.
+
+After updating, reinstall the skin from the app, with FM closed: otherwise the crash remains. There is no need to uninstall it first.
 
 ### v2.39 (22 December 2026)
 

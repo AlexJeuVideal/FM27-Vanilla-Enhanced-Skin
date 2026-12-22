@@ -90,7 +90,9 @@ static class Programme
         }
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
-        if (args.Length > 0 && args[0] == "/desinstaller")
+        // double-clic sur le désinstalleur du dossier (sans argument) : désinstalle aussi, au lieu d'ouvrir l'installation
+        bool desinst = string.Equals(Path.GetFileName(Assembly.GetExecutingAssembly().Location), DESINSTALLEUR, StringComparison.OrdinalIgnoreCase);
+        if (desinst || (args.Length > 0 && args[0] == "/desinstaller"))
         {
             Desinstallation.Lancer(args.Length > 1 ? args[1] : null);
             return;

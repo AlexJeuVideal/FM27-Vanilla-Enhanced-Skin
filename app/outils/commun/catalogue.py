@@ -997,6 +997,8 @@ ESSAIS = ["essai_noms_installations", "essai_retour_entrainement", "essai_ids_at
           "essai_traits_fiche",   # 2026-12-10 : caractéristiques de la fiche à leur hauteur (Grand)
           "essai_lueur_club",     # 2026-12-10 : lueur du club sous la 2e barre (SecondaryNavigationBar)
           "essai_ecrans_console",     # 2026-12-17 : écrans FM Console dans les menus PC
+          "essai_fiche_data",   # 2026-12-22 : fiche joueur, bouton Data (graphiques du joueur à la place du gros bloc)
+         "essai_data_hub",   # 2026-12-22 : centre des données, têtes sur les nuages de points, axes, grands graphiques
           "essai_rapport_profondeur",   # 2026-12-17 : Profondeur de l'effectif dans le menu Rapport d'équipe des pages
           "essai_tuiles_cachees",   # 2026-12-17 : tuiles de FM jamais proposées, ajoutées aux choix ⌄ (4 listes)
           ]

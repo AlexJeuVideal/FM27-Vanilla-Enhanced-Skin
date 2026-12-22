@@ -93,8 +93,9 @@ fn vide(t: &mut Modele, s: &Modele, modele: i64, parent: i64, index: Option<usiz
     Ok(r)
 }
 
-/// chemins « Team.… » des arguments du chargeur d'images -> équipe à domicile du match
-fn vers_domicile(t: &mut Modele, r: i64) -> Result<()> {
+/// chemins « Team.… » des arguments du chargeur d'images -> `equipe` (« match.HomeTeam. ») ; l'objet ET ses 3 couleurs :
+/// une couleur qui vise l'objet = InvalidCastException vers Color32 chez FM (Portail v15)
+pub(crate) fn vers_domicile(t: &mut Modele, r: i64, equipe: &str) -> Result<()> {
     let Some(sd) = t.sd_mut(r) else { return Ok(()) };
     muter_arguments(sd, b"BindingPath", &mut |raw| {
         let mut args = parse_args(raw)?;
@@ -105,7 +106,7 @@ fn vers_domicile(t: &mut Modele, r: i64) -> Result<()> {
                 if rest.len() >= 2 {
                     let chemin = String::from_utf8_lossy(&rest[2..]).to_string();
                     if let Some(suite) = chemin.strip_prefix("Team.") {
-                        *a = remplacer_arg_val(a, &binding_path_bytes(&format!("{EQUIPE}{suite}")))?;
+                        *a = remplacer_arg_val(a, &binding_path_bytes(&format!("{equipe}{suite}")))?;
                     }
                 }
             }
@@ -180,7 +181,7 @@ fn poser(l: &Lecture, o: &mut Ouvert, voile: &str) -> Result<String> {
     let Some(photo) = photo_club(l, t, f, cadre, Some(0))? else {
         return Ok("AboutClubTile_4x8 : image du logo introuvable".into());
     };
-    vers_domicile(t, photo)?;
+    vers_domicile(t, photo, EQUIPE)?;
     if let Some(err) = stade_defaut_sous(l, t, f, cadre, photo, &format!("{EQUIPE}Club.TitlebarBackgroundColour"))? {
         return Ok(err);
     }

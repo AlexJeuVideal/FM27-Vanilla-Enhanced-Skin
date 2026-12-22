@@ -19,7 +19,7 @@ mod rencontre;
 mod style;
 mod tuiles;
 
-const VERSION: i64 = 15;
+const VERSION: i64 = 16;
 /// affichage Large de FM (x 1,5) : contenu réduit
 const ZOOM_LARGE: f64 = 0.75;
 /// match : part de la hauteur (%), puis bornes en px ; le reste va au classement et aux statistiques

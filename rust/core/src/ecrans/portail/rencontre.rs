@@ -5,6 +5,7 @@ use super::super::profil_entraineur::Element;
 use super::*;
 use crate::club_page_bas::{muter_arguments, photo_club};
 use crate::salle_trophees as st;
+use crate::stade_match::vers_domicile;
 use crate::uiargs::{build_args, parse_args};
 
 const JOUES: i32 = 3;
@@ -33,7 +34,7 @@ pub(super) const CASE: Element = ("TeamCell", "204cd9d792ebd254aa65507568bf56df"
 pub(super) const FORME: Element = ("LastMatchOpponentFlagCell", "4e887f33a864a924fbfb0c42590bd0ab", "teamform", 0);
 /// tuile de FM avec onglets (TabGroup)
 const ONGLETS: &str = "ClubBoardCompactBlock";
-const STADE: &str = "fixture.HomeTeam.Club.ObjectLookupData";
+const RECOIT: &str = "fixture.HomeTeam.";
 const CAPACITES: (&str, &str) = ("fixture.Stadium.TotalCapacity", "fixture.HomeTeam.Club.MainTeam.Stadium.TotalCapacity");
 /// écrans ouverts = l'événement d'un bouton de FM, copié tel quel (tuile, écran)
 type Lien = (&'static str, &'static str);
@@ -47,7 +48,6 @@ const HAUT_EN_BAS: i64 = 0;
 pub(super) const GAUCHE_A_DROITE: i64 = 1;
 const DROITE_A_GAUCHE: i64 = 13;
 const FRISE: &str = "uipicker-portail-frise-v3";
-const CHEMIN: &str = "SI.VisualScripting.GenericVisualArg`1[SI.Bindable.BindingPath]";
 
 fn octets_chemin(c: &str) -> Vec<u8> {
     [&[1u8, c.len() as u8], c.as_bytes()].concat()
@@ -228,17 +228,7 @@ impl P<'_> {
         let v = visible_identique(&mut self.o, self.src, parent, CAPACITES.0, CAPACITES.1, "")?;
         let chez_lui = etendu(&mut self.o, v)?;
         let im = photo_club(self.c.l, &mut self.o.t, &mut self.o.f, chez_lui, Some(0))?.ok_or_else(|| absent("photo du stade"))?;
-        if let Some(sd) = self.o.t.sd_mut(im) {
-            muter_arguments(sd, b"GraphicsUtils+ResourceType", &mut |raw| {
-                let mut args = parse_args(raw)?;
-                for a in args.iter_mut() {
-                    if arg_type(a)?.0.starts_with(CHEMIN) {
-                        *a = valeur(a, &octets_chemin(STADE))?;
-                    }
-                }
-                Ok(build_args(&args))
-            })?;
-        }
+        vers_domicile(&mut self.o.t, im, RECOIT)?;
         sans_clic(&mut self.o.t, im);
         self.style(im, css! { "opacity" => FORCE_STADE })
     }
