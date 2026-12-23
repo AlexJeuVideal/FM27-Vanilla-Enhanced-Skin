@@ -14,7 +14,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-const VERSION_FD: i64 = 9;
+const VERSION_FD: i64 = 10;
 /// px, boutons des catégories ; FM calcule combien par ligne
 const LARGEUR_CATEGORIE: f64 = 170.0;
 const HAUTEUR_PUCE: f64 = 32.0;
@@ -923,7 +923,7 @@ fn defaire(o: &mut Ouvert) -> Result<bool> {
     let fiche = exiger(premier(t, Some(env), |t, r| t.nom(r) == nom("Fiche")), "notre enveloppe")?;
     let p_ = exiger(t.parent_de(env), "bloc de la fiche")?;
     let mut i = index_de(t, p_, env).unwrap_or(0);
-    // Large, Autres : v1 à v3 de l'essai
+    // Large, Autres : v1 à v3 de l'essai ; Cale : v9
     for n in ["Large", "Autres", "Coin", "Moyen", "Cale", "Bouton"] {
         for r in t.parcours(Some(fiche)) {
             if existe(t, r) && t.nom(r) == nom(n) {
@@ -956,11 +956,6 @@ fn en_moneyball(t: &Modele) -> bool {
     premier(t, None, |t, r| t.nom(r) == NOM).is_some()
 }
 
-/// contenu de la colonne de droite en mode Moneyball (Pour / Contre, ou efficacité tactique en Moyen)
-fn colonne_moneyball(t: &Modele) -> Option<i64> {
-    premier(t, None, |t, r| a_classe(t, r, CLASSE_PC)).filter(|_| en_moneyball(t))
-}
-
 fn construire(a: &Atl, o: &mut Ouvert) -> Result<()> {
     let contenu = [stats90::NOM_S90, NOM_VUE_INFOS]
         .into_iter()
@@ -990,17 +985,13 @@ fn construire(a: &Atl, o: &mut Ouvert) -> Result<()> {
     ecran_data(a, o, data)?;
     let coin = || css! { "position" => "absolute", "top" => 0, "right" => 0 };
     let zone = premier(&o.t, None, |t, r| t.nom(r) == stats90::NOM_CHOIX).unwrap_or(entete);
-    if let Some(droite) = colonne_moneyball(&o.t) {
-        // la colonne de droite du mode descend pour laisser la place au bouton
-        let p_ = exiger(o.t.parent_de(droite), "colonne de droite")?;
-        let i = index_de(&o.t, p_, droite);
-        let cale = plain(&mut o.t, p_, i, &[], &nom("Cale"))?;
-        st(o, cale, css! { "height" => 30, "flex-shrink" => 0 })?;
-    }
     // coin haut droit, au-dessus du polygone : Grand, Petit, et Moyen quand le polygone y est (sinon les icônes y sont déjà) ;
     // boutons en DERNIER enfant : l'élément construit après prend la souris
     let option = |n: &str| (a.c.option)(n).unwrap_or_default();
-    if en_moneyball(&o.t) || option("fiche_medium_colonne") == "polygone" && option("entete_vue") == "tuile" {
+    if en_moneyball(&o.t) {
+        // le coin peut être l'en-tête d'Infos lui-même (pas de colonne à droite) : après les icônes, partout
+        bouton(o, case, zone, css! { "margin-left" => 4, "height" => 24 })?;
+    } else if option("fiche_medium_colonne") == "polygone" && option("entete_vue") == "tuile" {
         bouton(o, case, fiche, coin())?;
     } else {
         let haut = a.visible(o, fiche, MODE, OP_DIFFERENT, 1, &nom("Coin"))?;
@@ -1015,7 +1006,10 @@ fn construire(a: &Atl, o: &mut Ouvert) -> Result<()> {
 /// posé en entier, pour l'état actuel de la fiche (mode Moneyball mis ou coupé depuis : à refaire)
 fn complet(t: &Modele, classe: &str) -> bool {
     let compte = |n: &str| t.parcours(None).into_iter().filter(|&r| t.nom(r) == nom(n)).count();
-    a_nom_classe(t, NOM_FD, classe) && compte("Bouton") >= 2 && (compte("Cale") > 0) == colonne_moneyball(t).is_some()
+    let apres_icones = t.parcours(None).into_iter().any(|r| {
+        t.nom(r) == nom("Bouton") && t.parent_de(r).is_some_and(|p_| t.nom(p_) == stats90::NOM_CHOIX)
+    });
+    a_nom_classe(t, NOM_FD, classe) && compte("Bouton") >= 2 && apres_icones == en_moneyball(t)
 }
 
 fn appliquer(c: &Contexte) -> Result<Pose> {

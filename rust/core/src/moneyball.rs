@@ -36,12 +36,12 @@ pub const REFAITES: [&str; 2] = ["entete_fiche", "fiche_joueur_plus"];
 
 // ---------------------------------------------------------------- mb_fiche
 const MODELE: &str = "PlayerAttributesLargeBlock";
-const VERSION: f64 = 42.0; // 42 (2026-12-22) : pizza moderne, bouton Pizza / Stats dans l'en-tête d'Infos ; 37 (2026-12-13) : vue liste forcée (polygonselected) ; 36 : jauge de la tactique alignée
+const VERSION: f64 = 43.0; // 43 (2026-12-23) : Pizza / Stats toujours sur une ligne ; 42 (2026-12-22) : pizza moderne, bouton Pizza / Stats dans l'en-tête d'Infos ; 37 (2026-12-13) : vue liste forcée (polygonselected) ; 36 : jauge de la tactique alignée
 const ALIGN_CONTENT: i64 = 131072;
 const FLEX_WRAP: i64 = 131086;
 const VISIBILITE: i64 = 65551;
 const NOM: &str = "UIPickerMoneyball";
-const CLASSE: &str = "uipicker-essai-moneyball-fiche-v42";
+const CLASSE: &str = "uipicker-essai-moneyball-fiche-v43";
 /// enveloppe de la variable « Pizza / Stats » autour du panneau et d'Infos
 /// déclare le choix Pizza / Stats autour du panneau ET d'Infos (fiche, infobulle)
 const NOM_VUE_INFOS: &str = "UIPickerMbVueInfos";
@@ -2076,6 +2076,11 @@ fn bouton_infos(c: &Ctx, t: &mut Modele, f: &mut Feuille, dedans: i64, entete: i
     stats90::selecteur(c, t, f, entete, VAR_VUE, &stats90::CHOIX[1..])?;
     if let Some(r) = premier(t, Some(entete), |t, r| t.nom(r) == stats90::NOM_CHOIX) {
         sans_souris(t, r);
+        // les 2 icônes restent sur une ligne (Moyen : elles s'empilaient)
+        f.styler(t, r, &[("flex-shrink", fl(0.0)), ("align-items", mot("center"))])?;
+        for grp in t.enfants(r) {
+            f.styler(t, grp, &[("flex-wrap", mot("nowrap")), ("flex-shrink", fl(0.0))])?;
+        }
     }
     Ok(())
 }
@@ -2221,7 +2226,7 @@ const NOM_BULLE: &str = "UIPickerMoneyballBulle";
 const CLASSE_INFOS: &str = "uipicker-mb-infos-aere";
 const NOM_TRAIT: &str = "UIPickerMoneyballTraitPiedsBulle";
 const NOM_PIEDS: &str = "UIPickerMoneyballPiedsBulle";
-const CLASSE_BULLE: &str = "uipicker-essai-moneyball-bulle-v20";
+const CLASSE_BULLE: &str = "uipicker-essai-moneyball-bulle-v21";
 const CLASSE_HAUTE: &str = "uipicker-mb-bulle-haute";
 pub const TUILES_BUNDLE: &str = "ui-tileslayouts_assets_all.bundle";
 const COMPOSITION: &str = "PlayerReportTooltipGridComposition";

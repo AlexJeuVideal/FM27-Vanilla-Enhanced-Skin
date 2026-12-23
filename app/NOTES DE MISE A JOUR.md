@@ -6,6 +6,13 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 
 ## Français
 
+### v2.42 (23 décembre 2026)
+
+**Mode Moneyball**
+- **Boutons de la fiche joueur mieux rangés** : Pizza, Stats /90 et Data sont maintenant côte à côte, à droite d'Infos. En affichage Moyen, les icônes s'empilaient ; en Grand, le bouton Data passait par-dessus.
+
+Après la mise à jour, réinstalle le skin depuis l'app, FM fermé.
+
 ### v2.41 (22 décembre 2026)
 
 **Portail**
@@ -1564,6 +1571,13 @@ Six écrans du jeu refaits à neuf, dans un même style : des cartes aux couleur
 ---
 
 ## English
+
+### v2.42 (23 December 2026)
+
+**Moneyball mode**
+- **Tidier buttons on the player profile**: Pizza, Stats /90 and Data now sit side by side, to the right of Info. In Medium display the icons were stacked; in Large, the Data button covered them.
+
+After updating, reinstall the skin from the app, with FM closed.
 
 ### v2.41 (22 December 2026)
 
