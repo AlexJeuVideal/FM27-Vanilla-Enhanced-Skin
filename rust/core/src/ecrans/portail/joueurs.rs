@@ -65,7 +65,7 @@ impl P<'_> {
     }
 
     /// PersonPicture de FM, à la taille voulue ; lit `person`
-    fn q_photo(&mut self, parent: i64, cote: f64) -> Result<()> {
+    pub(crate) fn q_photo(&mut self, parent: i64, cote: f64) -> Result<()> {
         let css = css! { "width" => cote, "height" => cote, "flex-shrink" => 0 };
         self.copier("PlayerPortraitCell", "photo", parent, css, |t, r| t.template_alias(r) == "PersonPicture")?;
         Ok(())

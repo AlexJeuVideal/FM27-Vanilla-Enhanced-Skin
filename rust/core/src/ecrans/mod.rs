@@ -35,18 +35,27 @@ macro_rules! css {
 }
 pub(crate) use css;
 
+pub mod avant_match;
 pub mod cercles;
 pub mod club;
+pub mod club_ensemble;
 pub mod data_hub;
 pub mod dynamique;
 pub mod etat_esprit;
 pub mod finances;
 pub mod hierarchie;
+pub mod histoire;
+pub mod honneurs;
+pub(crate) mod match_commun;
 pub mod medical;
 pub mod portail;
 pub mod prets;
 pub mod profil_entraineur;
+pub mod profondeur;
+pub mod rapport_grille;
+pub mod rapport_match;
 pub mod staff;
+pub mod vision;
 
 /// Option de chaque écran : « moderne » (de base) ou « classique » (l'écran d'avant la v2.36)
 pub const CLASSIQUE: &str = "classique";
@@ -79,6 +88,14 @@ pub const ECRANS: &[Ecran] = &[
     Ecran { nom: "ecran_medical", parent: None, appliquer: medical::appliquer, retirer: medical::retirer, bundles: medical::BUNDLES, autres: Some(medical::autres) },
     Ecran { nom: "ecran_profil_entraineur", parent: None, appliquer: profil_entraineur::appliquer, retirer: profil_entraineur::retirer, bundles: &[], autres: None },
     Ecran { nom: "ecran_data_hub", parent: None, appliquer: data_hub::appliquer, retirer: data_hub::retirer, bundles: data_hub::BUNDLES, autres: Some(data_hub::grille) },
+    Ecran { nom: "ecran_club_ensemble", parent: Some("club_vue_ensemble"), appliquer: club_ensemble::appliquer, retirer: club_ensemble::retirer, bundles: &[], autres: None },
+    Ecran { nom: "ecran_vision", parent: None, appliquer: vision::appliquer, retirer: vision::retirer, bundles: vision::BUNDLES, autres: Some(vision::autres) },
+    Ecran { nom: "ecran_avant_match", parent: None, appliquer: avant_match::appliquer, retirer: avant_match::retirer, bundles: &[], autres: None },
+    Ecran { nom: "ecran_histoire", parent: Some("club_histoire"), appliquer: histoire::appliquer, retirer: histoire::retirer, bundles: &[], autres: None },
+    Ecran { nom: "ecran_honneurs", parent: None, appliquer: honneurs::appliquer, retirer: honneurs::retirer, bundles: &[], autres: None },
+    Ecran { nom: "ecran_rapport_match", parent: None, appliquer: rapport_match::appliquer, retirer: rapport_match::retirer, bundles: rapport_grille::BUNDLES, autres: Some(rapport_grille::autres) },
+    Ecran { nom: "rapport_profondeur", parent: None, appliquer: profondeur::modeles, retirer: profondeur::retirer, bundles: profondeur::BUNDLES, autres: Some(profondeur::autres) },
+    crate::moneyball::comparaison::ECRAN,
     crate::moneyball::fiche_data::ECRAN,
 ];
 
@@ -541,6 +558,8 @@ fn ecrits(mut o: Ouvert) -> Result<Vec<Ecrit>> {
 /// Ce que chaque écran reçoit : modèles, textes dans la langue du skin, suffixe de langue des marques, thème posé ?
 pub struct Contexte<'a> {
     pub l: &'a Lecture<'a>,
+    /// originaux des `bundles` de l'écran
+    pub autres: &'a [Option<Atelier>],
     pub tx: &'a dyn Fn(&str, &str) -> String,
     pub suffixe: String,
     pub theme: bool,

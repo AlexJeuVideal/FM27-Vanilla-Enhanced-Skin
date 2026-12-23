@@ -37,7 +37,7 @@ const BANDEAU_LIGNES: [f64; 3] = [56.0, 64.0, 64.0];
 
 const TYPE_TEAMCONTAINER: i64 = 1380935244;
 const STADE_PAGE: &str = "UIPickerClubBasStade";
-const MODELE: &str = "ClubSiteFacilitiesCard";
+pub(crate) const MODELE: &str = "ClubSiteFacilitiesCard";
 const GUID_MODELE: &str = "8abb87e65f464794fb030e923a75e5f8";
 const HONNEURS: &str = "ClubHistoryHonours_4x4";
 const PROFIL: &str = "ClubProfileBlock";
@@ -677,6 +677,19 @@ pub fn modele_appliquer(l: &Lecture, tx: &Textes, cartes: bool) -> Result<(bool,
     }
     ecrits.push((o.i, o.pid, o.t.vers_value()));
     Ok((true, msg.into_iter().collect(), ecrits))
+}
+
+/// la page finie, depuis l'original (pour ecrans/histoire.rs, construit par-dessus)
+pub(crate) fn construite(l: &Lecture, tx: &Textes, cartes: bool) -> Result<Ouvert> {
+    let erreur = |x: String| crate::typetree::Error(x);
+    let mut o = l.ouvrir(MODELE, true)?.ok_or_else(|| erreur(format!("{MODELE} introuvable")))?;
+    if !marque(&o.t).is_empty() {
+        return Err(erreur(format!("{MODELE} : pas de sauvegarde d'origine propre")));
+    }
+    match construire(l, &mut o, tx, cartes)?.1 {
+        Some(e) => Err(erreur(format!("{MODELE} : {e}"))),
+        None => Ok(o),
+    }
 }
 
 pub fn modele_retirer(ateliers: &mut [Atelier], originaux: &[Option<Atelier>]) -> Result<Vec<String>> {

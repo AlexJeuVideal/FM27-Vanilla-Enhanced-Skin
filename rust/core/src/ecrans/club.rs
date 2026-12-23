@@ -78,7 +78,7 @@ fn nom_(x: &str) -> String {
     format!("{PREFIXE}{x}")
 }
 
-fn renvoi(t: &Modele, r: i64, from: &str) -> bool {
+pub(super) fn renvoi(t: &Modele, r: i64, from: &str) -> bool {
     renvoie(t, r, Some(from), None)
 }
 
@@ -111,13 +111,13 @@ impl P<'_> {
         Ok(v)
     }
 
-    fn sans_regle(&mut self, r: i64, css: Css) -> Result<()> {
+    pub(super) fn sans_regle(&mut self, r: i64, css: Css) -> Result<()> {
         regle_vide(&mut self.o.t, r);
         self.style(r, css)
     }
 
-    /// title-link de FM (souligné, couleur à part) -> même titre que les autres cartes, même clic, même texte
-    fn c_titre_lien(&mut self, lien: i64) -> Result<()> {
+    /// texte et clic d'un title-link de FM
+    pub(super) fn c_donnees_lien(&self, lien: i64) -> Result<(Value, Option<Value>)> {
         let t = &self.o.t;
         let donnees: Vec<Value> = t
             .elem(lien)
@@ -130,6 +130,13 @@ impl P<'_> {
             .collect();
         let texte = donnees.iter().find_map(|d| d.get("TextBinding").filter(|b| b.as_map().is_some())).cloned().ok_or_else(|| absent("titre de FM (title-link)"))?;
         let ev = donnees.iter().find_map(|d| d.get("Events").filter(|e| e.get("m_bytes").and_then(octets).is_some_and(|b| !b.is_empty()))).cloned();
+        Ok((texte, ev))
+    }
+
+    /// title-link de FM (souligné, couleur à part) -> même titre que les autres cartes, même clic, même texte
+    fn c_titre_lien(&mut self, lien: i64) -> Result<()> {
+        let (texte, ev) = self.c_donnees_lien(lien)?;
+        let t = &self.o.t;
         let parent = t.parent_de(lien).ok_or_else(|| absent("titre de FM"))?;
         let i = index_de(t, parent, lien);
         let css = css! { "flex-direction" => "row", "flex-shrink" => 0, "margin-bottom" => 10 };

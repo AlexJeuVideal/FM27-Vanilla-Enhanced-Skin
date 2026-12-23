@@ -16,10 +16,11 @@ mod equipes;
 mod infos;
 mod joueurs;
 mod rencontre;
+pub(crate) use rencontre::{CELLULE_COMP, DROITE_A_GAUCHE, FORCE_CLUB, GAUCHE_A_DROITE, NUL, RAPPORT_MATCH, ROUGE, VERT};
 mod style;
 mod tuiles;
 
-const VERSION: i64 = 16;
+const VERSION: i64 = 17;
 /// affichage Large de FM (x 1,5) : contenu réduit
 const ZOOM_LARGE: f64 = 0.75;
 /// option « portail_texte » : texte 25 % plus gros en Large. Place comptée en 16:9 (844 px de haut, 870 de large) : au-delà,
@@ -46,7 +47,7 @@ const TEMPS: f64 = 72.0;
 const SANS_CLUB: &str = "human.IsUnemployed";
 const CLUB: i64 = 1145176067;
 const EQUIPE: i64 = 1145176088;
-const COMPETITION: i64 = 1145176089;
+pub(super) const COMPETITION: i64 = 1145176089;
 const RENCONTRE: i64 = 1718188148;
 
 const GRIS: [&str; 2] = ["body-sm", "global-text-secondary"];
@@ -83,7 +84,7 @@ fn sans_marges(t: &mut Modele, r: i64) {
     garder_classes(t, r, |c| !c.starts_with("margin-") && !c.starts_with("padding-"));
 }
 
-fn px(v: f64) -> (i64, Value) {
+pub(super) fn px(v: f64) -> (i64, Value) {
     (3, mapv(vec![("unit", Value::Int(1)), ("value", Value::Float(v))]))
 }
 
@@ -92,10 +93,10 @@ fn var(nom: &str) -> Vec<(i64, Value)> {
     vec![(1, Value::Int(1)), (2, Value::Float(1.0)), (8, Value::from(nom))]
 }
 
-type Prop = (i64, Vec<(i64, Value)>);
+pub(crate) type Prop = (i64, Vec<(i64, Value)>);
 
 /// Règle « a b > c » dans la feuille du modèle : (« .classe:survol », « #nom » ou « * » ; enfant direct ?)
-fn regle(o: &mut Ouvert, etapes: &[(&str, bool)], props: Vec<Prop>, perso: Option<(&str, f64)>, bonus: i64) -> Result<()> {
+pub(crate) fn regle(o: &mut Ouvert, etapes: &[(&str, bool)], props: Vec<Prop>, perso: Option<(&str, f64)>, bonus: i64) -> Result<()> {
     let mut props: Regle = props.into_iter().map(|(id, v)| (id, String::new(), v)).collect();
     if let Some((nom, v)) = perso {
         props.push((-1, nom.to_string(), vec![(2, Value::Float(v))]));

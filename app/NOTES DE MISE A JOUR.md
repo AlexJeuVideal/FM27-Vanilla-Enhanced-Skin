@@ -6,6 +6,37 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 
 ## Français
 
+### v2.43 (23 décembre 2026)
+
+**Nouveaux écrans modernes**
+Ils sont posés de base quand tu installes le skin, et adaptés aux trois affichages (Grand, Moyen, Petit).
+- **Avant-match** : les onze probables des deux équipes, la forme, les dernières confrontations, le pronostic des supporters, les joueurs à surveiller, les blessés et les suspendus. Il s'ouvre en cliquant sur ton prochain match dans le Portail ou sur un match à venir du calendrier.
+- **Rapport d'un match joué** : la tactique et les cartes de chaque équipe (chaleur, passes, positions, zones, tirs), les événements, les statistiques, les meilleurs joueurs et l'avis de l'analyste. Ce sont des tuiles : tu peux les changer et les déplacer.
+- **Comparaison de deux joueurs** : les deux pizzas superposées, les attributs importants pour le poste choisi (physique, mental, technique), les statistiques de la saison, les points forts et les points faibles.
+- **Club > Vue d'ensemble** : le stade, la vision, les finances, le staff, le onze de légende et les infrastructures en cartes.
+- **Club > Histoire du club** : la salle des trophées, la courbe des saisons, les records, le meilleur onze, les événements marquants et les entraîneurs.
+- **Club > Histoire du club > Honneurs** : une carte par compétition gagnée, avec le trophée, le nombre de titres et les années, puis la liste des compétitions pas encore gagnées.
+- **Club > Vision** : les objectifs des dirigeants et les attentes des supporters sur un seul écran.
+
+**Page d'un club ou d'une sélection**
+- **Profondeur de l'effectif** : nouvelle entrée dans le menu « Rapport d'équipe ».
+
+**Portail**
+- **Prochain match** : un clic ouvre l'avant-match. Le rapport sur l'adversaire s'ouvre avec le bouton de sa formation.
+
+**Tempérament : maintenant entièrement facultatif**
+- Le logo à côté de la personnalité et la colonne des tableaux s'activaient d'office à l'installation. Ils sont maintenant coupés chez tout le monde, même si tu les avais déjà. Si tu les veux, coche-les dans l'app : ils resteront.
+
+**App**
+- **Langues** : en allemand, espagnol, italien, portugais, turc, polonais, grec, coréen, japonais et chinois, l'app restait en anglais. Elle s'affiche maintenant dans ta langue.
+
+**Tu veux revenir aux anciens écrans ?**
+Tu peux revenir en arrière quand tu veux, FM fermé.
+- **Tous d'un coup** : sur l'Accueil de l'app, « Style des écrans », choisis « Anciens écrans ». Les écrans refaits reprennent la version classique du skin, ou l'écran de FM quand il n'y en a pas. « Nouveaux écrans » les remet.
+- **Un seul** : sur la page de l'écran dans l'app, choisis « Classique » ou décoche-le.
+
+Après la mise à jour, réinstalle le skin depuis l'app, FM fermé.
+
 ### v2.42 (23 décembre 2026)
 
 **Mode Moneyball**
@@ -1571,6 +1602,37 @@ Six écrans du jeu refaits à neuf, dans un même style : des cartes aux couleur
 ---
 
 ## English
+
+### v2.43 (23 December 2026)
+
+**New modern screens**
+They are applied by default when you install the skin, and adapted to the three displays (Large, Medium, Small).
+- **Match preview**: both teams' likely line-ups, form, previous meetings, the fans' prediction, players to watch, injured and suspended players. It opens when you click your next match in the Portal or an upcoming match in the calendar.
+- **Report of a played match**: each team's tactics and maps (heat, passes, positions, zones, shots), events, stats, best players and the analyst's view. These are tiles: you can change and move them.
+- **Comparing two players**: both pizzas overlaid, the attributes that matter for the chosen position (physical, mental, technical), season stats, strengths and weaknesses.
+- **Club > Overview**: stadium, vision, finances, staff, legends XI and facilities as cards.
+- **Club > Club History**: trophy room, season curve, records, best XI, landmarks and managers.
+- **Club > Club History > Honours**: one card per competition won, with the trophy, number of titles and years, then the list of competitions not won yet.
+- **Club > Vision**: the board's objectives and the supporters' expectations on a single screen.
+
+**A club's or national team's page**
+- **Squad Depth**: new entry in the "Team Report" menu.
+
+**Portal**
+- **Next match**: a click opens the match preview. The report on the opponent opens with the button showing their formation.
+
+**Mindset: now fully optional**
+- The icon next to the personality and the table column were turned on by default at install. They are now off for everyone, even if you already had them. If you want them, tick them in the app: they will stay on.
+
+**App**
+- **Languages**: in German, Spanish, Italian, Portuguese, Turkish, Polish, Greek, Korean, Japanese and Chinese, the app stayed in English. It now shows in your language.
+
+**Want the old screens back?**
+You can go back whenever you like, with FM closed.
+- **All at once**: on the app's Home page, "Screens style", choose "Old screens". The redone screens return to the skin's classic version, or to FM's own screen when there is none. "New screens" brings them back.
+- **One at a time**: on the screen's page in the app, choose "Classic" or untick it.
+
+After updating, reinstall the skin from the app, with FM closed.
 
 ### v2.42 (23 December 2026)
 

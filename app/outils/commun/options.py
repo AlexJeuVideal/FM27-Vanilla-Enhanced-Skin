@@ -42,6 +42,13 @@ _STYLE39_AIDE = ("Tu préférais la version d'avant ? Choisis « Classique » : 
                  "changer quand tu veux, FM fermé.",
                  "Did you prefer the previous version? Choose \"Classic\": it is the one from version 2.38. You can "
                  "switch whenever you like, with FM closed.")
+# écrans de la v2.43 : l'écran d'avant est celui de la v2.42
+_STYLE43_VALEURS = [("moderne", ("Moderne (nouveau, v2.43)", "Modern (new, v2.43)")),
+                    ("classique", ("Classique (comme avant la v2.43)", "Classic (as before v2.43)"))]
+_STYLE43_AIDE = ("Tu préférais la version d'avant ? Choisis « Classique » : c'est celle de la version 2.42. Tu peux "
+                 "changer quand tu veux, FM fermé.",
+                 "Did you prefer the previous version? Choose \"Classic\": it is the one from version 2.42. You can "
+                 "switch whenever you like, with FM closed.")
 
 OPTIONS = {
     # club_amical v42 (demande du joueur), validé le 2026-11-12 (v43)
@@ -312,6 +319,11 @@ OPTIONS = {
                     "script": "ecran_etat_esprit", "afficher_aussi": "etat_esprit_fm24"},
     "ecran_finances": {"titre": _STYLE_TITRE, "valeurs": _STYLE39_VALEURS, "aide": _STYLE39_AIDE,
                     "script": "ecran_finances", "afficher_aussi": "finances_tuile_unique"},
+    # v2.43
+    "ecran_histoire": {"titre": _STYLE_TITRE, "valeurs": _STYLE43_VALEURS, "aide": _STYLE43_AIDE,
+                    "script": "ecran_histoire", "afficher_aussi": "club_histoire"},
+    "ecran_club_ensemble": {"titre": _STYLE_TITRE, "valeurs": _STYLE43_VALEURS, "aide": _STYLE43_AIDE,
+                    "script": "ecran_club_ensemble", "afficher_aussi": "club_vue_ensemble"},
     "pizza_style": {"titre": ("Style de la pizza", "Pizza style"), "valeurs": _STYLE39_VALEURS, "aide": _STYLE39_AIDE,
                     "script": "fiche_stats90", "aussi": ["moneyball"]},
     # 2026-10-31 (le joueur) : lu par club_bandeau_installations (bandeau du club) et club_infobulle_offres (bulle

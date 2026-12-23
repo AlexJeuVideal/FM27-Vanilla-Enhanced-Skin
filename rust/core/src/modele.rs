@@ -522,8 +522,12 @@ impl Modele {
                 }
             }
         }
-        for g in self.fermeture(rid) {
-            self.retirer_entree(g);
+        // en une passe : `retirer_entree` réindexe tout à chaque appel
+        let partis = self.fermeture(rid);
+        self.refs.retain(|(r, _)| !partis.contains(r));
+        self.reindexer();
+        if partis.contains(&self.max_rid) && !self.compteur {
+            self.max_rid = self.refs.iter().map(|(r, _)| *r).max().unwrap_or(0);
         }
         self.parent.remove(&rid);
     }

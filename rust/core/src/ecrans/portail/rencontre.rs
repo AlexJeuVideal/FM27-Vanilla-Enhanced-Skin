@@ -18,16 +18,16 @@ const LOGO: f64 = 92.0;
 const LOGO_CARTE: f64 = 36.0;
 const LOGO_COMP: f64 = 18.0;
 /// opacité de la couleur du club au bord de la tuile, puis fondu
-const FORCE_CLUB: f64 = 0.45;
+pub(crate) const FORCE_CLUB: f64 = 0.45;
 /// opacité de la photo du stade derrière le match
 const FORCE_STADE: f64 = 0.30;
 /// bandeau d'une carte : opacité en haut, puis à son bord bas (de là, fondu jusqu'en bas de la carte)
 const COMP_HAUT: f64 = 0.62;
 const COMP_FONDU: f64 = 0.38;
 const ACCENT: [f64; 4] = [0.98, 0.65, 0.15, 1.0];
-const VERT: [f64; 4] = [0.16, 0.60, 0.34, 1.0];
-const NUL: [f64; 4] = [0.42, 0.46, 0.54, 1.0];
-const ROUGE: [f64; 4] = [0.76, 0.25, 0.25, 1.0];
+pub(crate) const VERT: [f64; 4] = [0.16, 0.60, 0.34, 1.0];
+pub(crate) const NUL: [f64; 4] = [0.42, 0.46, 0.54, 1.0];
+pub(crate) const ROUGE: [f64; 4] = [0.76, 0.25, 0.25, 1.0];
 
 /// une carte de la frise ; une pastille V / N / D
 pub(super) const CASE: Element = ("TeamCell", "204cd9d792ebd254aa65507568bf56df", "fixture", RENCONTRE);
@@ -37,16 +37,16 @@ const ONGLETS: &str = "ClubBoardCompactBlock";
 const RECOIT: &str = "fixture.HomeTeam.";
 const CAPACITES: (&str, &str) = ("fixture.Stadium.TotalCapacity", "fixture.HomeTeam.Club.MainTeam.Stadium.TotalCapacity");
 /// écrans ouverts = l'événement d'un bouton de FM, copié tel quel (tuile, écran)
-type Lien = (&'static str, &'static str);
+pub(crate) type Lien = (&'static str, &'static str);
 const RAPPORT_ADVERSAIRE: Lien = ("TeamOrOppositionReportTile_2x1", "b96211c5068254e4287314ac009797f1");
-const RAPPORT_MATCH: Lien = ("MatchReportTile_2x1", "8923361ae681cbd4eba58f5555d22432");
+pub(crate) const RAPPORT_MATCH: Lien = ("MatchReportTile_2x1", "8923361ae681cbd4eba58f5555d22432");
 const APERCU_MATCH: Lien = ("MatchPreviewTile_2x1", "ca3db2b94a68cd84f87322527f5c1f17");
 const PROGRAMME: &str = "373351a1f7249424eb22205fc799d1b9";
-const CELLULE_COMP: (&str, &str) = ("comp-cell-medium", "161320dc4f4610e459ca7955319dcc29");
+pub(crate) const CELLULE_COMP: (&str, &str) = ("comp-cell-medium", "161320dc4f4610e459ca7955319dcc29");
 /// GradientDirection
 const HAUT_EN_BAS: i64 = 0;
-pub(super) const GAUCHE_A_DROITE: i64 = 1;
-const DROITE_A_GAUCHE: i64 = 13;
+pub(crate) const GAUCHE_A_DROITE: i64 = 1;
+pub(crate) const DROITE_A_GAUCHE: i64 = 13;
 const FRISE: &str = "uipicker-portail-frise-v3";
 
 fn octets_chemin(c: &str) -> Vec<u8> {
@@ -80,7 +80,7 @@ pub(super) fn texte_inclus(t: &mut Modele, r: i64, texte: &str) {
 impl P<'_> {
     // ---------- briques
     /// voile au survol sur `zone`, bouton invisible sur `support` (contexte lu par l'événement)
-    fn q_bouton(&mut self, zone: i64, support: i64, nom: &str, lien: Lien) -> Result<()> {
+    pub(crate) fn q_bouton(&mut self, zone: i64, support: i64, nom: &str, lien: Lien) -> Result<()> {
         let carte = classe("carte");
         if !self.o.t.classes(zone).contains(&carte) {
             ajouter_classes(&mut self.o.t, zone, &[&carte]);
@@ -92,7 +92,7 @@ impl P<'_> {
     }
 
     /// logo du club ou drapeau, selon `team` ; TeamIcon64px de FM à la taille voulue
-    pub(super) fn q_logo(&mut self, parent: i64, taille: f64) -> Result<()> {
+    pub(crate) fn q_logo(&mut self, parent: i64, taille: f64) -> Result<()> {
         let css = css! {
             "width" => taille, "height" => taille, "flex-shrink" => 0, "justify-content" => "center", "align-items" => "center",
         };
@@ -131,7 +131,7 @@ impl P<'_> {
 
     // ---------- le match en vedette
     /// le dégradé de la barre de FM : une couleur (chemin), opacité début / fin
-    fn q_degrade(&mut self, zone: i64, couleur: &str, sens: i64, force: (f64, f64), css: Css) -> Result<()> {
+    pub(crate) fn q_degrade(&mut self, zone: i64, couleur: &str, sens: i64, force: (f64, f64), css: Css) -> Result<()> {
         let (s, r) = self.trouver("SecondaryNavigationBar", "dégradé du club", |t, r| {
             t.nom(r) == "Club" && t.sd(r).is_some_and(|d| d.get("BindGradientFunc").is_some())
         })?;
@@ -156,7 +156,7 @@ impl P<'_> {
     }
 
     /// fondu aux couleurs du club `chemin`
-    pub(super) fn q_couleur_club(&mut self, tu: i64, chemin: &str, sens: i64, force: (f64, f64), css: Css) -> Result<()> {
+    pub(crate) fn q_couleur_club(&mut self, tu: i64, chemin: &str, sens: i64, force: (f64, f64), css: Css) -> Result<()> {
         let rm = self.remap(tu, &[("club", chemin, CLUB)], vec![])?;
         let zone = etendu(&mut self.o, rm)?;
         let base = css! { "top" => 0, "bottom" => 0, "width" => pct(45.0), "border-radius" => TUILE_ARRONDI };
@@ -186,7 +186,7 @@ impl P<'_> {
 
     /// onglets de FM : un clic change le contenu sur place, le 1er est ouvert ; rend une page par nom, sous `haut` px :
     /// les pages, dessinées après les boutons, ne leur prennent pas le clic
-    pub(super) fn q_onglets(&mut self, parent: i64, noms: &[String], css_boutons: Css, haut: f64) -> Result<Vec<i64>> {
+    pub(crate) fn q_onglets(&mut self, parent: i64, noms: &[String], css_boutons: Css, haut: f64) -> Result<Vec<i64>> {
         let tg = self.copier(ONGLETS, "onglets", parent, vec![], |t, r| typ(t, r) == "TabGroup")?;
         poser_classes(&mut self.o.t, tg, &[]);
         let css = css! { "position" => "absolute", "left" => 0, "right" => 0, "top" => 0, "bottom" => 0, "flex-direction" => "column" };
@@ -224,13 +224,14 @@ impl P<'_> {
 
     /// photo du stade du club qui reçoit (la même que la page Club), très pâle ; club sans photo, terrain neutre ou autre
     /// stade (capacité différente) : rien
-    fn q_stade(&mut self, parent: i64) -> Result<()> {
+    pub(crate) fn q_stade(&mut self, parent: i64, force: f64) -> Result<i64> {
         let v = visible_identique(&mut self.o, self.src, parent, CAPACITES.0, CAPACITES.1, "")?;
         let chez_lui = etendu(&mut self.o, v)?;
         let im = photo_club(self.c.l, &mut self.o.t, &mut self.o.f, chez_lui, Some(0))?.ok_or_else(|| absent("photo du stade"))?;
         vers_domicile(&mut self.o.t, im, RECOIT)?;
         sans_clic(&mut self.o.t, im);
-        self.style(im, css! { "opacity" => FORCE_STADE })
+        self.style(im, css! { "opacity" => force })?;
+        Ok(chez_lui)
     }
 
     pub(super) fn q_match(&mut self, parent: i64) -> Result<()> {
@@ -255,7 +256,7 @@ impl P<'_> {
         }
         let b = self.boite(page, vec![], &[])?;
         let fond = etendu(&mut self.o, b)?;
-        self.q_stade(fond)?;
+        self.q_stade(fond, FORCE_STADE)?;
         let force = (FORCE_CLUB, 0.0);
         self.q_couleur_club(fond, "fixture.HomeTeam.ClubForObjectLookupData", GAUCHE_A_DROITE, force, css! { "left" => 0 })?;
         self.q_couleur_club(fond, "fixture.AwayTeam.ClubForObjectLookupData", DROITE_A_GAUCHE, force, css! { "right" => 0 })?;
@@ -289,6 +290,7 @@ impl P<'_> {
         let s = self.remap(page, &adversaire, vec![])?;
         let support = etendu(&mut self.o, s)?;
         self.q_bouton(page, support, "adversaire", RAPPORT_ADVERSAIRE)?;
+        self.q_apercu(page, adverse)?;
 
         // l'en-tête par-dessus le bouton, transparent à la souris
         let css = css! {
@@ -313,6 +315,30 @@ impl P<'_> {
         }
         self.p_laisser_passer(tete);
         Ok(())
+    }
+
+    /// match à venir : tout le bloc ouvre l'avant-match ; la pastille « Formation adverse » garde le rapport sur l'adversaire
+    fn q_apercu(&mut self, page: i64, adverse: i64) -> Result<()> {
+        let v = self.m_si(page, "fixture.HasResult", true, vec![])?;
+        let v = etendu(&mut self.o, v)?;
+        self.q_bouton(page, v, "apercu", APERCU_MATCH)?;
+        // calque de la même taille que la pastille, au même endroit : copie aux textes invisibles
+        let css = css! {
+            "position" => "absolute", "left" => 14, "right" => 14, "bottom" => 14, "flex-direction" => "column", "align-items" => "center",
+        };
+        let bas = self.boite(v, css, &[])?;
+        sans_clic(&mut self.o.t, bas);
+        let copie = self.o.t.cloner(adverse, bas, None)?;
+        for x in self.o.t.parcours(Some(copie)) {
+            sans_clic(&mut self.o.t, x);
+            if typ(&self.o.t, x) == "SIText" {
+                self.style(x, css! { "opacity" => 0 })?;
+            }
+        }
+        let visible = self.cherche(Some(copie), "pastille de l'adversaire", |t, r| typ(t, r) == "SIVisible")?;
+        let cadre = *self.o.t.enfants(visible).first().ok_or_else(|| absent("pastille de l'adversaire"))?;
+        self.style(cadre, css! { "background-color" => [0.0, 0.0, 0.0, 0.0] })?;
+        self.q_bouton(cadre, cadre, "rapport-adversaire", RAPPORT_ADVERSAIRE)
     }
 
     // ---------- la frise
@@ -376,7 +402,7 @@ impl P<'_> {
     }
 
     /// fixture.ResultType selon MatchResultDataCollection (icône de FM) : 1 à 8 et 11 victoire, 9 nul, 10 défaite
-    fn q_resultat(&mut self, parent: i64) -> Result<()> {
+    pub(crate) fn q_resultat(&mut self, parent: i64) -> Result<()> {
         const TYPE: &str = "fixture.ResultType";
         let [v, n, d] = self.q_lettres();
         let c = self.si_entier(parent, TYPE, OP_SUP, 0)?;

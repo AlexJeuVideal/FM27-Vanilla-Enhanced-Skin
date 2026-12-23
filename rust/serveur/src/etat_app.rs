@@ -273,6 +273,9 @@ impl Serveur {
         let fiche_base: serde_json::Map<String, Value> =
             fm27_core::options::FICHE_BASE.iter().map(|(k, v)| (k.to_string(), json!(v))).collect();
         let (stades, trophees) = self.etat_photos();
+        // interrupteur « Nouveaux / Anciens écrans » : combien sont en nouveau (pas en vue Guru : ces écrans y sont ceux de FM)
+        let choix: Vec<bool> = crate::installation::ecrans_refaits().filter_map(|n| self.ecran_nouveau(n)).collect();
+        let ecrans = (!guru && installe).then(|| json!({"nouveaux": choix.iter().filter(|x| **x).count(), "total": choix.len()}));
         json!({
             "version": self.version(),
             "appnom": self.version(),
@@ -293,6 +296,7 @@ impl Serveur {
             "categories": categories,
             "fonctions": fonctions,
             "options": options_json,
+            "ecrans": ecrans,
             "joueur": {
                 "fonctions": joueur_fonctions,
                 "options": JOUEUR_OPTIONS,

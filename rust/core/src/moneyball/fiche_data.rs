@@ -917,7 +917,7 @@ fn bouton(o: &mut Ouvert, modele: i64, parent: i64, c: Css) -> Result<()> {
     Ok(())
 }
 
-fn defaire(o: &mut Ouvert) -> Result<bool> {
+fn defaire(c: &Contexte, o: &mut Ouvert) -> Result<bool> {
     let t = &mut o.t;
     let Some(env) = premier(t, None, |t, r| t.nom(r) == NOM_FD) else { return Ok(false) };
     let fiche = exiger(premier(t, Some(env), |t, r| t.nom(r) == nom("Fiche")), "notre enveloppe")?;
@@ -949,6 +949,11 @@ fn defaire(o: &mut Ouvert) -> Result<bool> {
         }
     }
     o.f.modifiee |= change;
+    // sinon nos règles restent à chaque repose (+0,4 Mo par aller-retour du centre des données)
+    let fm = c.l.original(o.i, o.f.path_id);
+    if let Some(depart) = fm.as_ref().and_then(|x| x.get("m_Rules")).and_then(Value::as_list).map(<[Value]>::len) {
+        super::elaguer(&mut o.f, &o.t, depart);
+    }
     Ok(true)
 }
 
@@ -1024,7 +1029,7 @@ fn appliquer(c: &Contexte) -> Result<Pose> {
     if libres && complet(&o.t, &classe) {
         return Ok((true, vec![format!("{MODELE} : bouton Data déjà posé")], vec![]));
     }
-    defaire(&mut o)?;
+    defaire(c, &mut o)?;
     let a = Atl {
         fm: sources(c.l)?.map_err(Error)?,
         vis: c.sources()?,
@@ -1043,7 +1048,7 @@ fn appliquer(c: &Contexte) -> Result<Pose> {
 fn retirer_fd(c: &Contexte, _classique: bool) -> Result<Pose> {
     let (_, mut msgs, mut ecrits) = c.remettre(&LIBRES, &marque)?;
     if let Some(mut o) = c.l.ouvrir(MODELE, false)? {
-        if defaire(&mut o)? {
+        if defaire(c, &mut o)? {
             ecrits.extend(crate::ecrans::ecrire(o, None)?);
             msgs.push(format!("{MODELE} : bouton et écran Data retirés"));
         }

@@ -67,14 +67,15 @@ const NOM_CARTE: &str = "UIPickerVueClubNom-v5";
 const COMPOSITIONS: [&str; 3] = ["ClubComposition-Large", "ClubComposition-Standard", "ClubComposition-Small"];
 const GRANDE: &str = "ClubScreenOverviewBlock";
 const BARRE: &str = "HumanActionsControlPanelBlock";
-const MODELE: &str = "ClubScreenOverviewBlock";
-const PREFIXE: &str = "UIPickerVueClub";
+pub(crate) const MODELE: &str = "ClubScreenOverviewBlock";
+pub(crate) const PREFIXE: &str = "UIPickerVueClub";
+pub(crate) const NOM_BASE: &str = "UIPickerVueClub-v16";
 const PROFIL: &str = "ClubProfileBlock";
 const PAGE_CLUB: &str = "ClubSiteBlock";
 const ONZE: &str = "ClubHistoryBestXICardBody";
-const STADE_PAGE: &str = "UIPickerClubBasStade";
+pub(crate) const STADE_PAGE: &str = "UIPickerClubBasStade";
 const TYPE_TEAMCONTAINER: i64 = 1380935244;
-const GRANDE_FENETRE: &str = "app.GridBreakpointIsLarge";
+pub(crate) const GRANDE_FENETRE: &str = "app.GridBreakpointIsLarge";
 const AUCUN: i64 = 6;
 
 pub struct Textes {
@@ -84,7 +85,7 @@ pub struct Textes {
 
 impl Textes {
     fn nom(&self) -> String {
-        format!("{PREFIXE}-v16{}", self.suffixe)
+        format!("{NOM_BASE}{}", self.suffixe)
     }
 }
 
@@ -789,6 +790,18 @@ fn noms_cliquables(l: &Lecture, o: &mut Ouvert) -> Result<(Option<String>, Optio
     }
     let f_str = if fait.is_empty() { String::new() } else { format!(", {}", fait.join(", ")) };
     Ok((Some(format!("{CARTE} : nom du joueur cliquable (fiche), remontée de {} px{f_str}", CARTE_DECALAGE as i64)), None))
+}
+
+/// la page finie, depuis l'original (pour ecrans/club_ensemble.rs, construit par-dessus)
+pub(crate) fn construite(l: &Lecture, tx: &Textes) -> Result<Ouvert> {
+    let mut o = l.ouvrir(MODELE, true)?.ok_or_else(|| Error(format!("{MODELE} introuvable")))?;
+    if !marque(&o.t).is_empty() {
+        return Err(Error(format!("{MODELE} : pas de sauvegarde d'origine propre")));
+    }
+    match construire(l, &mut o, tx)?.1 {
+        Some(e) => Err(Error(format!("{MODELE} : {e}"))),
+        None => Ok(o),
+    }
 }
 
 pub fn modeles_appliquer(l: &Lecture, tx: &Textes) -> Result<(bool, Vec<String>, Vec<Ecrit>)> {

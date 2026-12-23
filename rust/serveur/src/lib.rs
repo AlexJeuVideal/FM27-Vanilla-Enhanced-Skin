@@ -37,7 +37,7 @@ pub(crate) const LANGUES_NOMS: [(&str, &str); 12] = [
 ];
 
 /// Fonctions dont le script est porté en Rust (servies par ce serveur).
-const PORTES: [&str; 105] = [
+const PORTES: [&str; 113] = [
     // écrans modernes (skin v2.36), Rust seulement
     "ecran_hierarchie",
     "ecran_cercles",
@@ -54,6 +54,15 @@ const PORTES: [&str; 105] = [
     // skin v2.41
     "ecran_data_hub",
     "fiche_data",
+    // skin v2.43
+    "ecran_histoire",
+    "ecran_honneurs",
+    "ecran_club_ensemble",
+    "ecran_vision",
+    "ecran_avant_match",
+    "ecran_rapport_match",
+    "ecran_comparaison",
+    "rapport_profondeur",
     "stade_match",           // 2026-12-17 (stade_match.py v3)
     "pieds_cartes_terrain",  // 2026-12-17 (pieds_cartes_terrain.py v1)
     "comprehension_seances", // 2026-12-17 (comprehension_seances.py v1)
@@ -493,6 +502,15 @@ impl Serveur {
             .unwrap_or_else(|| json!({}))
     }
 
+    /// {anglais: traduction} pour la page (`langue.table`) : les fichiers sont rangés par numéro.
+    fn table_langue(&self, lg: &str) -> Value {
+        let (source, textes) = (self.traduction("textes"), self.traduction(lg));
+        let table = textes.as_object().into_iter().flatten().filter_map(|(k, v)| {
+            Some((source[k].as_str()?.to_string(), v.as_str().filter(|t| !t.is_empty())?.into()))
+        });
+        Value::Object(table.collect())
+    }
+
     pub fn notes(&self) -> Value {
         // comme serveur.py : notes de mise à jour (partage\ chez nous d'abord, sinon racine de l'app installée)
         let texte = [self.skin.join("partage/NOTES DE MISE A JOUR.md"), self.skin.join("NOTES DE MISE A JOUR.md")]
@@ -569,7 +587,7 @@ impl Serveur {
                     .split('&')
                     .find_map(|p| p.strip_prefix("lg="))
                     .unwrap_or("fr");
-                (200, self.traduction(lg))
+                (200, self.table_langue(lg))
             }
             ("GET", "/api/tache") => {
                 let depuis: usize = requete_q
@@ -582,9 +600,9 @@ impl Serveur {
             ("POST", "/api/action") => {
                 let demande: Value = serde_json::from_str(corps).unwrap_or_else(|_| json!({}));
                 let typ = demande["type"].as_str().unwrap_or("");
-                const ECRIT: [&str; 13] = [
+                const ECRIT: [&str; 14] = [
                     "skin", "desinstaller", "appliquer", "reinstaller", "retirer", "option",
-                    "fond", "fond_retirer", "couleurs", "couleurs_retirer", "theme", "langue", "joueur_lot",
+                    "fond", "fond_retirer", "couleurs", "couleurs_retirer", "theme", "langue", "joueur_lot", "ecrans",
                 ];
                 if ECRIT.contains(&typ) && self.fm_ouvert() {
                     let msg = if self.langue() == "en" {
@@ -4499,8 +4517,7 @@ impl Serveur {
         use fm27_core::{ecrans, separateur, staff::Lecture, Atelier};
         let outil = fm27_core::Outil::nouveau(&self.skin, jeu, e.nom, e.nom, &[]);
         let g = &outil.gardien;
-        let pose = |n: &str| self.backups().join(format!("{n}.actif")).is_file();
-        let classique_pose = e.parent.is_some_and(pose);
+        let classique_pose = e.parent.is_some_and(|n| self.actif(n)); // marqueur du catalogue (club_histoire_v8)
         let choix = fm27_core::options::get_effectif(&self.skin, e.nom);
         let moderne = appliquer && choix.as_deref() != Some(ecrans::CLASSIQUE) && (e.parent.is_none() || classique_pose);
         let faire = || -> fm27_core::typetree::Result<Vec<String>> {
@@ -4522,7 +4539,7 @@ impl Serveur {
             let (modeles, autres) = ateliers.split_at_mut(2);
             let tx = |fr: &str, en: &str| self.texte_skin(fr, en);
             let l = Lecture { ateliers: modeles, originaux: &originaux[..2] };
-            let c = ecrans::Contexte { l: &l, tx: &tx, suffixe: self.suffixe_langue(), theme, option: &|n| fm27_core::options::get_effectif(&self.skin, n) };
+            let c = ecrans::Contexte { l: &l, autres: &originaux[2..], tx: &tx, suffixe: self.suffixe_langue(), theme, option: &|n| fm27_core::options::get_effectif(&self.skin, n) };
             let pose = if moderne { (e.appliquer)(&c) } else { (e.retirer)(&c, classique_pose) };
             // une fonction dont l'écran moderne se sert a été coupée : la version classique, jamais un écran à moitié fait
             let (moderne, pose) = match pose {
@@ -5016,7 +5033,7 @@ mod tests {
         let (base, s) = serveur_banc("etat");
         let e = s.etat();
         assert_eq!(e["langue"], "en");
-        assert_eq!(e["fonctions"].as_array().unwrap().len(), 97); // skin v2.41 (+ 2) ; skin v2.39 (+ 3) ; skin v2.37 (+ tactiques_jeunes) ; skin v2.36 (+ ecran_prets) ; v2.35 (+ 3) ; v2.33 (+ selections_retirer) ; v2.27 (+ moneyball) ; v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
+        assert_eq!(e["fonctions"].as_array().unwrap().len(), 103); // skin v2.43 (+ 6) ; skin v2.41 (+ 2) ; skin v2.39 (+ 3) ; skin v2.37 (+ tactiques_jeunes) ; skin v2.36 (+ ecran_prets) ; v2.35 (+ 3) ; v2.33 (+ selections_retirer) ; v2.27 (+ moneyball) ; v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
         assert_eq!(e["categories"].as_array().unwrap().len(), 22);
         // serveur.py installe() : une empreinte écrite dans backups (pas un marqueur)
         assert_eq!(e["installation"]["installe"], false);
@@ -5048,8 +5065,8 @@ mod tests {
         assert_eq!(code, 200);
         assert!(corps.contains("\"fonctions\""));
         let v: Value = serde_json::from_str(&corps).unwrap();
-        assert_eq!(v["fonctions"].as_array().unwrap().len(), 97); // skin v2.41 (+ 2) ; skin v2.39 (+ 3) ; skin v2.37 (+ tactiques_jeunes) ; skin v2.36 (+ ecran_prets) ; v2.35 (+ 3) ; v2.33 (+ selections_retirer) ; v2.27 (+ moneyball) ; v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
-        assert_eq!(v["options"].as_array().unwrap().len(), 34); // skin v2.41 (+ portail_texte) ; skin v2.39 (+ 3) ; skin v2.36 (+ 5) ; skin v2.35 (+ stade_match_voile, comprehension_seances_vue) ; v2.17 (medias_entrainement retirée)
+        assert_eq!(v["fonctions"].as_array().unwrap().len(), 103); // skin v2.43 (+ 6) ; skin v2.41 (+ 2) ; skin v2.39 (+ 3) ; skin v2.37 (+ tactiques_jeunes) ; skin v2.36 (+ ecran_prets) ; v2.35 (+ 3) ; v2.33 (+ selections_retirer) ; v2.27 (+ moneyball) ; v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
+        assert_eq!(v["options"].as_array().unwrap().len(), 36); // skin v2.43 (+ 2) ; skin v2.41 (+ portail_texte) ; skin v2.39 (+ 3) ; skin v2.36 (+ 5) ; skin v2.35 (+ stade_match_voile, comprehension_seances_vue) ; v2.17 (medias_entrainement retirée)
         assert!(v["fonctions"][0].get("options").is_some());
         let fmguru = v["options"]
             .as_array()
@@ -5068,6 +5085,11 @@ mod tests {
         std::fs::write(base.join("outils/commun/traductions/de.json"), "{\"a\":\"b\"}").unwrap();
         assert_eq!(s.traduction("de")["a"], "b");
         assert_eq!(s.traduction("zz"), json!({}));
+        // la page cherche par texte anglais, pas par numéro ; numéro disparu de textes.json ou texte vide : ignoré
+        std::fs::write(base.join("outils/commun/traductions/textes.json"), r#"{"1":"Match","2":"Club"}"#).unwrap();
+        std::fs::write(base.join("outils/commun/traductions/de.json"), r#"{"1":"Spiel","2":"","3":"alt"}"#).unwrap();
+        assert_eq!(s.table_langue("de"), json!({"Match": "Spiel"}));
+        assert_eq!(s.table_langue("zz"), json!({}));
         // comme serveur.py : notes de mise à jour (racine de l'app installée)
         std::fs::write(base.join("NOTES DE MISE A JOUR.md"), "ligne 1\n").unwrap();
         assert!(s.notes()["texte"].as_str().unwrap().contains("ligne 1"));

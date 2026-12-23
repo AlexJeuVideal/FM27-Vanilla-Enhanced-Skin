@@ -1017,6 +1017,12 @@ const TXT = {
   pasBase: ["réglages pas de base", "settings not default"],
   jeu: ["Dossier du jeu", "Game folder"],
   jeuIntrouvable: ["introuvable : Réglages > Dossier du jeu", "not found: Settings > Game folder"],
+  ecransTitre: ["Style des écrans", "Screens style"],
+  ecransNouveaux: ["Nouveaux écrans", "New screens"],
+  ecransAnciens: ["Anciens écrans", "Old screens"],
+  ecransMelange: ["Mélange : nouveaux écrans", "Mixed: new screens"],
+  ecransAide: ["Change tous les écrans refaits d'un coup (Portail, Club, Dynamique, Finances, match…). « Anciens » remet la version classique du skin, ou l'écran de FM quand il n'y en a pas. Tu peux ensuite en changer un seul dans sa page.",
+               "Changes all the redone screens at once (Portal, Club, Dynamics, Finances, match…). \"Old\" brings back the skin's classic version, or FM's own screen when there is none. You can then change a single one on its page."],
   ecartsTitre: ["Ce qui n'est pas le choix de base", "What is not on the default"],
   ecartsVide: ["Tout est sur le choix de base du skin.", "Everything is on the skin's default."],
   deBase: ["de base", "default"],
@@ -2028,11 +2034,11 @@ const ORDRE_FONCTIONS = [
   "vues_alexjeuvideal", "colonne_personnalite", "colonne_temperament", "tactiques_forme_valeur",
   "rapport_recrutement_fm24", "recherches_ciblees", "recruteurs_colonnes", "club_infobulle_offres",
   "effectif_equipes", "effectif_boutons_entrainement", "effectif_repos_equipe", "dynamique_vue_ensemble",
-  "hierarchie_pyramide", "cercles_amis_cartes", "etat_esprit_fm24", "ecran_etat_esprit", "ecran_medical", "ecran_data_hub", "jeunes_candidats_fm24",
+  "hierarchie_pyramide", "cercles_amis_cartes", "etat_esprit_fm24", "ecran_etat_esprit", "ecran_medical", "ecran_data_hub", "ecran_comparaison", "jeunes_candidats_fm24",
   "fiche_joueur_plus", "fiche_contexte_equipe", "tuile_forme", "fiche_ordre_tuiles", "tuile_carriere", "tuile_blessures", "style_mediatique", "temperament_infos",
   "listes_pour_contre", "couleurs_polygone", "hors_defaut", "suspensions_noms_courts",
-  "match_haut", "photos_match",
-  "club_bandeau_installations", "club_page_bas", "salle_trophees", "palmares_images", "notes_installations", "club_amical", "club_histoire",
+  "ecran_avant_match", "ecran_rapport_match", "match_haut", "photos_match",
+  "club_bandeau_installations", "club_page_bas", "salle_trophees", "palmares_images", "notes_installations", "club_amical", "rapport_profondeur", "club_vue_ensemble", "club_histoire", "ecran_honneurs", "ecran_vision",
   "nation_drapeau_seul", "moral_icone_seule", "colonne_personnalite", "colonne_temperament"];
 const rang = (liste, x) => { const i = liste.indexOf(x); return i < 0 ? 999 : i; };
 // pas Couleurs (page à part), ni Kinito / vues (page Features additionnelles) ; une catégorie inconnue va à la fin
@@ -2175,6 +2181,23 @@ function dessinerNav() {
 
 function bloque() { return E.fm_ouvert || !E.tache.fini || autreMajBloque(); }
 
+// tous les écrans refaits d'un coup ; ni l'un ni l'autre choisi = mélange fait à la main
+function blocEcrans() {
+  const { nouveaux: n, total } = E.ecrans;
+  const actuel = n === total ? "moderne" : n === 0 ? "classique" : null;
+  const tete = el("div", { class: "option-tete" }, el("span", { class: "option-titre" }, t("ecransTitre")));
+  if (!actuel) tete.append(el("span", { class: "badge ambre" }, `${t("ecransMelange")} ${n} / ${total}`));
+  const seg = el("div", { class: "segments", role: "radiogroup", "aria-label": t("ecransTitre") },
+    Object.entries({ moderne: "ecransNouveaux", classique: "ecransAnciens" }).map(([v, lib]) => {
+      const choisi = v === actuel;
+      return el("button", {
+        class: (choisi ? "choisi" : "") + (choisi && v !== "moderne" ? " pas-base" : ""), role: "radio", "aria-checked": String(choisi),
+        disabled: bloque() && !choisi, onclick: () => { if (!choisi) faire({ type: "ecrans", valeur: v }); },
+      }, el("span", { class: "coche" }), t(lib), v === "moderne" ? el("span", { class: "de-base" }, t("deBase")) : null);
+    }));
+  return el("div", { class: "carte", style: "padding:16px 18px;margin-top:14px" }, tete, seg, el("p", { class: "option-aide" }, t("ecransAide")));
+}
+
 function pageAccueil() {
   // les fonctions facultatives (couleur du fond) ne comptent pas : pas activées = choix de base
   const comptees = E.fonctions.filter(f => !f.facultatif);
@@ -2193,6 +2216,7 @@ function pageAccueil() {
     el("div", { class: "chiffre" }, el("b", {}, `${actives} / ${comptees.length}`), el("span", {}, t("activees"))),
     el("div", { class: "chiffre" + (ec.length ? " ambre" : "") }, el("b", {}, String(ec.length)), el("span", {}, t("pasBase"))),
     el("div", { class: "chiffre" }, el("span", {}, t("jeu")), el("span", { class: "chemin", title: E.jeu }, E.jeu_ok ? E.jeu : t("jeuIntrouvable")))));
+  if (E.ecrans) out.push(blocEcrans());
   out.push(el("h2", {}, t("ecartsTitre")));
   if (!ec.length) out.push(el("div", { class: "vide" }, t("ecartsVide")));
   else out.push(el("div", { class: "carte" }, ec.map(ligneEcart)));
@@ -4723,7 +4747,7 @@ function basculer(f) {
 
 // actions qui lancent une tâche (serveur.py : ECRIT + statut)
 const TACHES_ECRITURE = new Set(["skin", "desinstaller", "appliquer", "reinstaller", "retirer", "option", "fond", "fond_retirer",
-  "couleurs", "couleurs_retirer", "theme", "langue", "statut", "joueur_lot"]);
+  "couleurs", "couleurs_retirer", "theme", "langue", "statut", "joueur_lot", "ecrans"]);
 async function faire(d) {
   // v1.76 : bandeau « En cours… » dès le clic (avant : rien de visible jusqu'à la réponse et au 1er tour de suivi)
   const avant = TACHES_ECRITURE.has(d.type) && !$("#tache").classList.contains("visible");

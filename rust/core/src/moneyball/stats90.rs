@@ -699,7 +699,7 @@ fn construire(l: &Lecture, t: &mut Modele, f: &mut Feuille, moderne: bool) -> Re
         Err(m) => return Ok(vec![m.replace("introuvables", "introuvable(s)")]),
     };
     let (d, rx, ry, ll, hl) = GEO_FICHE;
-    let c = Ctx { g: geo(d, rx, ry, ll, hl), sujet: "person.".into(), src: &src, moderne: false };
+    let c = Ctx { g: geo(d, rx, ry, ll, hl), sujet: "person.".into(), src: &src, moderne: false, nue: false };
     enveloppe(&c, t, f, exp)?;
     chemin_aig(t, sw, VAR_VUE_S90);
     ajouter(t, sw, &[CLASSE_AIG]);

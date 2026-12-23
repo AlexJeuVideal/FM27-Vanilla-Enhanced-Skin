@@ -20,6 +20,7 @@ use crate::uiargs::{build_args, parse_args, read_varint, write_varint};
 use crate::value::Value;
 
 /// fiche Stats /90 hors mode Moneyball (`fiche_stats90.py`) : briques de ce module
+pub mod comparaison;
 pub mod grille_fiche;
 pub mod fiche_data;
 pub mod stats90;
@@ -876,6 +877,8 @@ struct Ctx<'a> {
     src: &'a Sources,
     /// dessin moderne de la pizza (option `pizza_style`)
     moderne: bool,
+    /// postes et boutons seulement : l'appelant dessine
+    nue: bool,
 }
 
 fn texte_fixe(t: &mut Modele, src: &Src, parent: i64, texte: &str, classes: &[&str]) -> Result<i64> {
@@ -1328,6 +1331,33 @@ fn regler_echelle(t: &mut Modele, r: i64, chemin: &str, max_px: f64) -> Result<(
     Ok(())
 }
 
+/// jauge ronde de FM remplie par VAR_ARC (de 0 à ECHELLE_ARC)
+fn jauge_pleine(t: &mut Modele, src: &Src, parent: i64) -> Result<i64> {
+    let j = copie(t, src, parent, None, false, false)?;
+    let mut a = args_de(t, j, "BindFunction")?;
+    for x in a.iter_mut() {
+        if x.0.starts_with(T_CHEMIN) {
+            x.1 = chemin_arg(VAR_ARC);
+        } else if x.0 == T_BOOL {
+            x.1 = vec![0];
+        } else if x.0 == T_SINGLE {
+            x.1 = (ECHELLE_ARC as f32).to_le_bytes().to_vec();
+        }
+    }
+    poser_args(t, j, "BindFunction", &a);
+    if matches!(t.sd(j).and_then(|sd| sd.get("RadialGaugeInitFunc")), Some(Value::Map(_))) {
+        let mut ini = args_de(t, j, "RadialGaugeInitFunc")?;
+        let ints: Vec<usize> = (0..ini.len()).filter(|&i| ini[i].0 == T_INT).collect();
+        if ints.len() == 3 {
+            ini[ints[0]].1 = 0i32.to_le_bytes().to_vec();
+            ini[ints[1]].1 = (ECHELLE_ARC as i32).to_le_bytes().to_vec();
+            ini[ints[2]].1 = 0i32.to_le_bytes().to_vec();
+            poser_args(t, j, "RadialGaugeInitFunc", &ini);
+        }
+    }
+    Ok(j)
+}
+
 fn secteur(c: &Ctx, t: &mut Modele, f: &mut Feuille, graphe: i64, k: usize, n: usize, chemin: &str, maximum: f64) -> Result<()> {
     let g = c.g;
     let calque = plain(t, graphe, None, &[], "")?;
@@ -1366,28 +1396,7 @@ fn secteur(c: &Ctx, t: &mut Modele, f: &mut Feuille, graphe: i64, k: usize, n: u
     let angle = k as f64 * 360.0 / n as f64 + ECART_DEG / 2.0;
     for (i, b) in BORNES.iter().enumerate() {
         let d = g.d * b;
-        let j = copie(t, &c.src.jauge, clip, None, false, false)?;
-        let mut a = args_de(t, j, "BindFunction")?;
-        for x in a.iter_mut() {
-            if x.0.starts_with(T_CHEMIN) {
-                x.1 = chemin_arg(VAR_ARC);
-            } else if x.0 == T_BOOL {
-                x.1 = vec![0];
-            } else if x.0 == T_SINGLE {
-                x.1 = (ECHELLE_ARC as f32).to_le_bytes().to_vec();
-            }
-        }
-        poser_args(t, j, "BindFunction", &a);
-        if matches!(t.sd(j).and_then(|sd| sd.get("RadialGaugeInitFunc")), Some(Value::Map(_))) {
-            let mut ini = args_de(t, j, "RadialGaugeInitFunc")?;
-            let ints: Vec<usize> = (0..ini.len()).filter(|&i| ini[i].0 == T_INT).collect();
-            if ints.len() == 3 {
-                ini[ints[0]].1 = 0i32.to_le_bytes().to_vec();
-                ini[ints[1]].1 = (ECHELLE_ARC as i32).to_le_bytes().to_vec();
-                ini[ints[2]].1 = 0i32.to_le_bytes().to_vec();
-                poser_args(t, j, "RadialGaugeInitFunc", &ini);
-            }
-        }
+        let j = jauge_pleine(t, &c.src.jauge, clip)?;
         t.set_classes(j, vec![format!("uipicker-mb-bande-{i}")]);
         regle_ex(
             f,
@@ -1626,7 +1635,7 @@ fn pizza_postes(
             ("flex-shrink", fl(0.0)),
         ],
     )?;
-    for (nom_genre, coul) in GENRES {
+    for (nom_genre, coul) in GENRES.into_iter().filter(|_| !c.nue) {
         let item = plain(t, genres, None, &[], "")?;
         regle(
             f,
@@ -1658,6 +1667,9 @@ fn pizza_postes(
             sd_set(t, pv, "ReferenceVariables", Value::List(vec![]));
         }
         regle(f, t, pv, &[("width", fl(g.lg)), ("height", fl(g.hg))])?;
+        if c.nue {
+            continue;
+        }
         if c.moderne {
             let dessin = stats90::pizza::Dessin::pour(&g, stats, echelle, mode);
             erreurs += stats90::pizza::dessiner(c, t, f, pv, stats, &dessin)?;
@@ -2121,7 +2133,7 @@ fn construire_fiche(l: &Lecture, t: &mut Modele, f: &mut Feuille, moderne: bool)
         Err(m) => return Ok(vec![m]),
     };
     let (d, rx, ry, ll, hl) = GEO_FICHE;
-    let c = Ctx { g: geo(d, rx, ry, ll, hl), sujet: "person.".into(), src: &src, moderne };
+    let c = Ctx { g: geo(d, rx, ry, ll, hl), sujet: "person.".into(), src: &src, moderne, nue: false };
     bandes(f, &c.g, c.moderne)?;
     let pieds = premier(t, Some(vue), |t, r| t.nom(r) == PIEDS);
     let racine = plain(t, vue, None, &[sxp(CLASSE, moderne).as_str()], NOM)?;
@@ -2365,7 +2377,7 @@ fn construire_bulle(l: &Lecture, t: &mut Modele, f: &mut Feuille, moderne: bool)
     g.tv = Some(13.0);
     g.tl = Some(11.0);
     g.ligne = 22.0; // Attaque + Gardien = 13 lignes : dans la hauteur de la pizza
-    let c = Ctx { g, sujet: "player.".into(), src: &src, moderne };
+    let c = Ctx { g, sujet: "player.".into(), src: &src, moderne, nue: false };
     regle_classe(f, CLASSE_MASQUE, display_none())?;
     masquer(t, bloc);
     for r in t.parcours(None) {
@@ -2876,7 +2888,7 @@ fn construire_partout(src: &Sources, t: &mut Modele, f: &mut Feuille, nom: &str,
     let (mut msgs, mut erreurs, mut masques) = (Vec::new(), 0usize, 0usize);
     let slot = if SANS_TRAITS.contains(&nom) { sans_traits(t, f)? } else { None };
     for (parent, index, suj, portee) in bl {
-        let c = Ctx { g, sujet: suj, src, moderne };
+        let c = Ctx { g, sujet: suj, src, moderne, nue: false };
         for r in a_masquer_partout(t, portee) {
             attacher(t, r);
             ajouter(t, r, &[CLASSE_MASQUE]);
@@ -2951,7 +2963,7 @@ fn partout_appliquer(l: &Lecture, moderne: bool) -> Result<Etape> {
         let mut res = if MODELES_PARTOUT.contains(&nom) {
             construire_partout(&src, &mut o.t, &mut o.f, nom, moderne)?
         } else if let Some(pn) = vide {
-            let c = Ctx { g: geo(320.0, 320.0, 250.0, 160.0, 44.0), sujet: "person.".into(), src: &src, moderne };
+            let c = Ctx { g: geo(320.0, 320.0, 250.0, 160.0, 44.0), sujet: "person.".into(), src: &src, moderne, nue: false };
             vider(&c, &mut o.t, &mut o.f, pn)?
         } else {
             vec![]
@@ -3191,7 +3203,7 @@ fn ensemble(src: &Sources, t: &mut Modele, f: &mut Feuille, moderne: bool) -> Re
     attacher(t, rangee);
     let mut erreurs = 0;
     for sujet in JOUEURS {
-        let c = Ctx { g, sujet: sujet.into(), src, moderne };
+        let c = Ctx { g, sujet: sujet.into(), src, moderne, nue: false };
         let col = plain(t, rangee, None, &["flex-basis-0"], "")?;
         regle(
             f,

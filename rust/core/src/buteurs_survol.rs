@@ -23,7 +23,7 @@ const FINS: [&str; 2] = [".player.initialsurname", ".player.name"];
 const PREFIXE: &str = "UIPickerButeurSurvol";
 const NOM: &str = "UIPickerButeurSurvol-v1";
 const CLASSE: &str = "uipicker-buteur-survol-v1";
-const SOURCE: &str = "PlayerNameWNationalityCell";
+pub(crate) const SOURCE: &str = "PlayerNameWNationalityCell";
 const TYPE_PERSONNE: i64 = 1145176065;
 
 fn marque(t: &Modele) -> Vec<i64> {
@@ -47,7 +47,7 @@ fn mapping(from: &str, to_path: &str, type_id: i64) -> Value {
     m
 }
 
-fn poser(o: &mut Ouvert, src: &Ouvert, rm: i64) -> Result<(Option<String>, Option<String>)> {
+pub(crate) fn poser(o: &mut Ouvert, src: &Ouvert, rm: i64) -> Result<(Option<String>, Option<String>)> {
     let textes: Vec<i64> = o
         .t
         .parcours(None)

@@ -11,7 +11,7 @@ use crate::taches::{Sortie, lignes_reponse};
 /// Actions qui écrivent dans le jeu (FM doit être fermé ; `serveur.ECRIT`).
 pub const ECRIT: &[&str] = &[
     "skin", "desinstaller", "appliquer", "reinstaller", "retirer", "option", "fond", "fond_retirer", "couleurs",
-    "couleurs_retirer", "theme", "langue", "joueur_lot",
+    "couleurs_retirer", "theme", "langue", "joueur_lot", "ecrans",
 ];
 
 /// Couleurs de l'assistant (`serveur.py` : barre, barre2, accent, Tactiques, autres).
@@ -78,9 +78,9 @@ impl Serveur {
             }
             "appliquer" | "retirer" | "etat_fonction" if fonction(nom).is_none() => (400, json!({"message": "fonction inconnue"})),
             "appliquer" | "retirer" | "option" | "fond" | "fond_retirer" | "couleurs" | "couleurs_retirer" | "theme"
-            | "joueur_lot" | "etat_fonction" => {
+            | "joueur_lot" | "etat_fonction" | "ecrans" => {
                 // sans fil de travail (tests, appel direct) : réponse directe de l'outil, comme avant
-                if self.travaux.lock().unwrap().is_none() && !matches!(typ, "appliquer" | "retirer" | "joueur_lot") {
+                if self.travaux.lock().unwrap().is_none() && !matches!(typ, "appliquer" | "retirer" | "joueur_lot" | "ecrans") {
                     return None;
                 }
                 return self.action_ecrite(typ, d);
@@ -123,6 +123,7 @@ impl Serveur {
             "appliquer" | "retirer" => self.tache_fonction(typ, &nom, d),
             "reinstaller" => self.tache_reinstaller(&nom),
             "joueur_lot" => self.tache_joueur_lot(d),
+            "ecrans" => self.tache_ecrans(d["valeur"].as_str().unwrap_or("")),
             "option" => {
                 let (o, v) = (nom.clone(), d["valeur"].as_str().unwrap_or("").to_string());
                 let Some(def) = fm27_core::options::par_nom(&o).filter(|def| def.valeurs.iter().any(|x| x.id == v)) else {

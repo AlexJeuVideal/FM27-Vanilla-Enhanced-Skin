@@ -71,6 +71,15 @@ const RETIRES_PAR_ORIGINE: &[(&str, &str)] = &[
     ("couleurs_staff_comme_joueurs", "couleurs_staff"),
 ];
 
+/// Fonctions du tempérament (facultatives, jamais de base).
+const TEMPERAMENT: [&str; 2] = ["temperament_infos", "colonne_temperament"];
+
+/// Écrans refaits que l'interrupteur « Nouveaux / Anciens écrans » change d'un coup, dans l'ordre de pose.
+/// `rapport_profondeur` (entrée de menu) et `fiche_data` (bouton Data) sont des ajouts, pas des écrans refaits.
+pub(crate) fn ecrans_refaits() -> impl DoubleEndedIterator<Item = &'static str> {
+    catalogue::ORDRE_SKIN.iter().copied().filter(|n| n.starts_with("ecran_"))
+}
+
 pub fn fonction(nom: &str) -> Option<&'static Fonction> {
     catalogue::FONCTIONS.iter().find(|f| f.nom == nom)
 }
@@ -422,9 +431,11 @@ impl Serveur {
     /// du skin de base et sans Moneyball : cochée avant que le choix 1 pose le skin.
     fn devenues_de_base(&self, s: &Sortie) {
         // ecran_prets (v2.36) : écran tout neuf, le Setup passé sur une ancienne version garde les marqueurs du joueur
-        // ecran_portail, ecran_medical, ecran_profil_entraineur : pareil (v2.39) ; ecran_data_hub, fiche_data (v2.41)
-        const DEVENUES: [&str; 7] =
-            ["fiche_stats90", "ecran_prets", "ecran_portail", "ecran_medical", "ecran_profil_entraineur", "ecran_data_hub", "fiche_data"];
+        // ecran_portail, ecran_medical, ecran_profil_entraineur : pareil (v2.39) ; ecran_data_hub, fiche_data (v2.41) ; les 6 derniers (v2.43)
+        const DEVENUES: [&str; 13] = [
+            "fiche_stats90", "ecran_prets", "ecran_portail", "ecran_medical", "ecran_profil_entraineur", "ecran_data_hub", "fiche_data",
+            "ecran_honneurs", "ecran_vision", "ecran_avant_match", "ecran_rapport_match", "ecran_comparaison", "rapport_profondeur",
+        ];
         if self.guru() {
             return;
         }
@@ -458,6 +469,79 @@ impl Serveur {
             let _ = std::fs::create_dir_all(self.backups());
             let _ = std::fs::write(&fichier, serde_json::to_string_pretty(&Value::Object(d)).unwrap_or_default());
         }
+    }
+
+    /// Interrupteur des écrans : vrai = nouveau, faux = ancien ; `None` = fonction classique coupée, rien à choisir.
+    pub(crate) fn ecran_nouveau(&self, nom: &str) -> Option<bool> {
+        match parent_ecran(nom) {
+            Some(p) => self.actif(p).then(|| {
+                fm27_core::options::get_effectif(&self.skin, nom).as_deref() != Some(fm27_core::ecrans::CLASSIQUE)
+            }),
+            None => Some(self.actif(nom)),
+        }
+    }
+
+    /// `ecrans` : tous les écrans refaits d'un coup. Anciens = version classique du skin, ou l'écran de FM.
+    pub(crate) fn tache_ecrans(&self, valeur: &str) -> (u16, Value) {
+        let nouveaux = match valeur {
+            "moderne" => true,
+            "classique" => false,
+            _ => return (400, json!({"message": "option inconnue"})),
+        };
+        if self.guru() {
+            return (409, json!({"message": self.tr_app(RAISON_HORS_GURU[0], RAISON_HORS_GURU[1])}));
+        }
+        let mut noms: Vec<&'static str> = ecrans_refaits().filter(|n| self.ecran_nouveau(n) == Some(!nouveaux)).collect();
+        if !nouveaux {
+            noms.reverse(); // retirés dans l'ordre inverse de la pose
+        }
+        let titre = if nouveaux { self.tr_app("Nouveaux écrans", "New screens") } else { self.tr_app("Anciens écrans", "Old screens") };
+        let valeur = valeur.to_string();
+        self.lancer_tache(&titre, "ecrans", Box::new(move |srv: &Serveur, s: &Sortie| {
+            srv.rafraichir(s);
+            srv.ecrans_deja_de_base();
+            for n in noms {
+                if parent_ecran(n).is_some() {
+                    let code = srv.choisir_option(n, &valeur, s);
+                    if code != 0 {
+                        return code;
+                    }
+                    continue;
+                }
+                if let Some(f) = fonction(n) {
+                    s.ligne(srv.tr(f.fr, f.en));
+                }
+                let code = srv.lancer_fonction(n, if nouveaux { "appliquer" } else { "retirer" }, s);
+                if code != 0 {
+                    return code;
+                }
+                for sv in suivants(n) {
+                    srv.si_actif(sv, s);
+                }
+                if nouveaux {
+                    let mut faits = vec![n];
+                    faits.extend(srv.suivants_poses(n));
+                    srv.noter_versions(&faits);
+                }
+            }
+            0
+        }))
+    }
+
+    /// Choix du joueur fait : `devenues_de_base` ne recoche plus ces écrans à l'installation suivante.
+    fn ecrans_deja_de_base(&self) {
+        let fichier = fm27_core::options::fichier(&self.skin);
+        let mut d: serde_json::Map<String, Value> =
+            std::fs::read_to_string(&fichier).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
+        let mut faits: Vec<Value> = d.get("_de_base").and_then(Value::as_array).cloned().unwrap_or_default();
+        for n in ecrans_refaits().filter(|n| parent_ecran(n).is_none()) {
+            if !faits.iter().any(|x| x.as_str() == Some(n)) {
+                faits.push(json!(n));
+            }
+        }
+        d.insert("_de_base".into(), Value::Array(faits));
+        let _ = std::fs::create_dir_all(self.backups());
+        let _ = std::fs::write(&fichier, serde_json::to_string_pretty(&Value::Object(d)).unwrap_or_default());
     }
 
     /// `lancer.marqueurs_de_base` : aucune fonction activée -> celles du skin de base remises.
@@ -495,6 +579,29 @@ impl Serveur {
             }
         }
         trouve
+    }
+
+    /// Tempérament coupé une fois chez tout le monde (le joueur, v2.43) : ses marqueurs partaient avec le dossier de
+    /// partage. Vrai = fichiers du jeu à remettre d'origine ; recoché ensuite dans l'app, il reste.
+    fn couper_temperament(&self, s: &Sortie) -> bool {
+        let b = self.backups();
+        let fait = b.join("temperament_coupe_v1.fait");
+        if !b.is_dir() || fait.is_file() {
+            return false;
+        }
+        let coupees: Vec<&Fonction> = TEMPERAMENT.iter().filter(|n| self.actif(n)).filter_map(|n| fonction(n)).collect();
+        for f in &coupees {
+            let _ = std::fs::remove_file(fm27_core::etat::marqueur(&b, f));
+            s.ligne(format!("{} {}", self.tr("Coupée (à recocher dans l'app si tu la veux) :", "Turned off (tick it again in the app if you want it):"), self.tr(f.fr, f.en)));
+        }
+        // mode Moneyball : elles ne reviennent pas non plus en le retirant
+        let mb = b.join(fm27_core::moneyball::FICHIER_COUPEES);
+        if let Some(mut l) = std::fs::read_to_string(&mb).ok().and_then(|t| serde_json::from_str::<Vec<String>>(&t).ok()) {
+            l.retain(|n| !TEMPERAMENT.contains(&n.as_str()));
+            let _ = std::fs::write(&mb, serde_json::to_string(&l).unwrap_or_default());
+        }
+        let _ = std::fs::write(&fait, "tempérament coupé une fois (v2.43)\n");
+        !coupees.is_empty()
     }
 
     /// `lancer.activer_notes_staff` : marqueur posé une fois (notes du staff passées en fonction).
@@ -659,7 +766,8 @@ impl Serveur {
         self.activer_offres();
         let mut depart_origine = false;
         let abandon = self.abandonnes_marques(s); // avant nettoyer_guru : marqueurs effacés dans tous les cas
-        if self.nettoyer_guru(s) || abandon {
+        let temperament = self.couper_temperament(s);
+        if self.nettoyer_guru(s) || abandon || temperament {
             self.tout_d_origine(s);
             depart_origine = true;
         }
@@ -1336,6 +1444,41 @@ mod tests {
         assert!(!chemin_valide("1abc"));
         assert_eq!(barre(0, 10, "x").chars().count(), 110);
         assert!(barre(5, 10, "x").contains(" 50 %"));
+    }
+
+    #[test]
+    fn temperament_coupe_une_fois_et_choix_des_ecrans() {
+        let base = Path::new(env!("CARGO_MANIFEST_DIR")).join("target").join(format!("temperament-{}", std::process::id()));
+        let b = base.join("backups");
+        std::fs::create_dir_all(&b).unwrap();
+        let srv = Serveur::nouveau(base.clone(), None, "jeton-de-test-123456");
+        let tache = std::sync::Mutex::new(Default::default());
+        let s = Sortie { tache: &tache };
+        for n in ["temperament_infos", "colonne_temperament", "club_histoire", "ecran_honneurs"] {
+            srv.poser_marqueur(fonction(n).unwrap());
+        }
+        let mb = b.join(fm27_core::moneyball::FICHIER_COUPEES);
+        std::fs::write(&mb, r#"["temperament_infos","fiche_stats90"]"#).unwrap();
+        assert!(srv.couper_temperament(&s));
+        assert!(!srv.actif("temperament_infos") && !srv.actif("colonne_temperament") && srv.actif("ecran_honneurs"));
+        assert_eq!(std::fs::read_to_string(&mb).unwrap(), r#"["fiche_stats90"]"#);
+        // recoché par le joueur : gardé
+        srv.poser_marqueur(fonction("temperament_infos").unwrap());
+        assert!(!srv.couper_temperament(&s) && srv.actif("temperament_infos"));
+        // interrupteur : simple case, option Moderne / Classique, fonction classique coupée
+        assert_eq!(srv.ecran_nouveau("ecran_honneurs"), Some(true));
+        assert_eq!(srv.ecran_nouveau("ecran_vision"), Some(false));
+        assert_eq!(srv.ecran_nouveau("ecran_histoire"), Some(true));
+        fm27_core::options::choisir(&srv.skin, "ecran_histoire", "classique").unwrap();
+        assert_eq!(srv.ecran_nouveau("ecran_histoire"), Some(false));
+        assert_eq!(srv.ecran_nouveau("ecran_club"), None);
+        assert_eq!(ecrans_refaits().count(), 19);
+        assert!(ecrans_refaits().all(|n| fm27_core::ecrans::ecran(n).is_some()));
+        // choix gardé : la réinstallation ne recoche pas les écrans
+        srv.ecrans_deja_de_base();
+        srv.devenues_de_base(&s);
+        assert_eq!(srv.ecran_nouveau("ecran_vision"), Some(false));
+        std::fs::remove_dir_all(&base).ok();
     }
 
     #[test]

@@ -1159,7 +1159,7 @@ pub fn nettoyer_menus(a: &mut Atelier, orig: Option<&Atelier>) -> Result<(bool, 
             r.get("data")
                 .and_then(|d| d.get("debug_name"))
                 .and_then(Value::as_str)
-                .is_some_and(|s| s.starts_with("UIPicker"))
+                .is_some_and(|s| s.starts_with("UIPicker") && !s.starts_with(crate::ecrans::profondeur::PREFIXE))
         });
     if !sale {
         return Ok((false, vec![]));

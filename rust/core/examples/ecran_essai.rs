@@ -11,7 +11,7 @@ fn main() {
     let orig: Vec<Option<Atelier>> = noms.iter().map(|b| Atelier::ouvrir(&o.join(b)).ok()).collect();
     let (modeles, autres) = ateliers.split_at_mut(2);
     let l = Lecture { ateliers: modeles, originaux: &orig[..2] };
-    let c = ecrans::Contexte { l: &l, tx: &|fr, _| fr.to_string(), suffixe: String::new(), theme: false, option: &|n| std::env::var(n).ok() };
+    let c = ecrans::Contexte { l: &l, autres: &orig[2..], tx: &|fr, _| fr.to_string(), suffixe: String::new(), theme: false, option: &|n| std::env::var(n).ok() };
     let (ok, mut msgs, ecrits) = if retirer { (e.retirer)(&c, false) } else { (e.appliquer)(&c) }.unwrap();
     assert!(ok, "{msgs:?}");
     if let Some(f) = e.autres {

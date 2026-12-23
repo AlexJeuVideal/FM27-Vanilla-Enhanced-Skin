@@ -365,6 +365,42 @@ FONCTIONS = {
                            en="Data Hub: your players' faces and your club's badge on the scatter charts, named axes, "
                               "bigger tiles. Unticked: FM's own screen",
                            aide=RESET_DISPOSITIONS),
+    # v2.43 (2026-12-23, essais validés en jeu)
+    "ecran_histoire": dict(cat="club", textes=True, fr="Histoire du club : écran moderne", en="Club History: modern screen"),
+    "ecran_honneurs": dict(cat="club", textes=True,
+                           fr="Honneurs du club : une carte par compétition gagnée (trophée, nombre de titres, années) et "
+                              "la liste de celles pas encore gagnées. Décoché : l'écran de FM",
+                           en="Club Honours: one card per competition won (trophy, number of titles, years) and the list of "
+                              "those not won yet. Unticked: FM's own screen"),
+    "ecran_club_ensemble": dict(cat="club", textes=True, fr="Vue d'ensemble du club : écran moderne",
+                                en="Club Overview: modern screen"),
+    "ecran_vision": dict(cat="club", textes=True,
+                         fr="Vision du club : les attentes des dirigeants et des supporters sur un seul écran. Décoché : "
+                            "l'écran de FM",
+                         en="Club Vision: what the board and the supporters expect on a single screen. Unticked: FM's own "
+                            "screen"),
+    "ecran_avant_match": dict(cat="match", textes=True,
+                              fr="Avant-match : onze probables, forme, confrontations, pronostic, joueurs à surveiller et "
+                                 "absents des deux équipes. Décoché : l'écran de FM",
+                              en="Match preview: likely line-ups, form, previous meetings, prediction, players to watch and "
+                                 "absentees of both teams. Unticked: FM's own screen"),
+    "ecran_rapport_match": dict(cat="match", textes=True,
+                                fr="Rapport d'un match joué : tactique et cartes de chaque équipe, événements, statistiques "
+                                   "et meilleurs joueurs, en tuiles que tu peux changer. Décoché : l'écran de FM",
+                                en="Report of a played match: tactics and maps of each team, events, stats and best players, "
+                                   "as tiles you can change. Unticked: FM's own screen",
+                                aide=RESET_DISPOSITIONS),
+    "ecran_comparaison": dict(cat="effectif", textes=True,
+                              fr="Comparaison de deux joueurs : pizzas superposées, attributs, statistiques, points forts et "
+                                 "points faibles. Décoché : l'écran de FM",
+                              en="Comparing two players: overlaid pizzas, attributes, stats, strengths and weaknesses. "
+                                 "Unticked: FM's own screen",
+                              aide=("Attributs affichés : 16 par poste, en trois groupes : Physique, Mental, Technique. Dans chaque groupe, du plus important au moins important pour ce poste. À l'ouverture, c'est le poste du joueur de gauche. Les boutons « Comparé au poste » changent la pizza et la liste en même temps ; « Tous » donne une liste générale. L'ordre des lignes est le même pour les deux joueurs. Tous les attributs sont dans l'onglet « Attributs ». En mode Moneyball, des stats par 90 min les remplacent.",
+                                    'Attributes shown: 16 per position, in three groups: Physical, Mental, Technical. In each group, from the most to the least important for that position. When the page opens, it is the position of the player on the left. The « Compared to position » buttons change the pizza and the list together; « All » gives a general list. The rows are in the same order for both players. Every attribute is in the « Attributes » tab. In Moneyball mode, stats per 90 mins replace them.')),
+    "rapport_profondeur": dict(cat="club",
+                               fr="Page d'un club ou d'une sélection : « Profondeur de l'effectif » dans le menu Rapport "
+                                  "d'équipe",
+                               en="A club's or national team's page: \"Squad Depth\" in the Team Report menu"),
     "etat_esprit_fm24": dict(cat="effectif",
                              fr="État d'esprit : colonnes de satisfaction comme FM24",
                              en="Happiness: satisfaction columns like FM24"),
@@ -722,6 +758,15 @@ OU = {
     "ecran_portail": ("Portail > Vue d'ensemble", "Portal > Overview"),
     "ecran_medical": ("Effectif > Centre médical", "Squad > Medical Centre"),
     "ecran_data_hub": ("Centre des données", "Data Hub"),
+    "ecran_histoire": ("Club > Histoire du club", "Club > Club History"),
+    "ecran_honneurs": ("Club > Histoire du club > Honneurs", "Club > Club History > Honours"),
+    "ecran_club_ensemble": ("Club > Vue d'ensemble", "Club > Overview"),
+    "ecran_vision": ("Club > Vision", "Club > Vision"),
+    "ecran_avant_match": ("Portail, Calendrier : clic sur un match à venir", "Portal, Calendar: click an upcoming match"),
+    "ecran_rapport_match": ("Clic sur un match joué", "Click a played match"),
+    "ecran_comparaison": ("Comparaison de deux joueurs", "Comparing two players"),
+    "rapport_profondeur": ("Page d'un club ou d'une sélection > Rapport d'équipe",
+                           "A club's or national team's page > Team Report"),
     "ecran_profil_entraineur": ("Portail > Carrière > Mon profil", "Portal > Career > My Profile"),
     "etat_esprit_fm24": ("Effectif > Dynamique > État d'esprit", "Squad > Dynamics > Happiness"),
     "jeunes_candidats_fm24": ("Boîte de réception (message des jeunes) > Jeunes candidats",
@@ -820,6 +865,7 @@ ORDRE_SKIN = [
     "couleurs_interface",   # après tactiques_boutons : couleurs du bandeau des Tactiques (TacticalPlannerHeader)
     "connaissance_couleurs",   # passe par couleurs_interface.ecrire_styles (même bundles de styles)
     "club_infobulle_offres", "jeunes_candidats_fm24", "club_amical",
+    "rapport_profondeur",   # après club_amical (mêmes menus ClubEntitySubtabs)
     "selection_top50",   # seul sur TopPlayersInTheWorldNewsStoryBlock : n'importe où
     # seul écrivain de CompetitionSiteBlock(_Cup), CompPlayerStatRow / CompTeamStatRow, modèle de position du 11
     "competition_vue",
@@ -846,12 +892,14 @@ ORDRE_SKIN = [
     # écrans modernes (Rust seulement) : après les fonctions classiques des mêmes écrans et le thème
     "ecran_hierarchie", "ecran_cercles", "ecran_dynamique", "ecran_club", "ecran_staff", "ecran_prets",
     "ecran_etat_esprit", "ecran_finances", "ecran_portail", "ecran_medical", "ecran_profil_entraineur",
-    "ecran_data_hub",
-    "graphes_finances",   # après les deux écrans des Finances, qui refont FinanceOverviewGraphsBlock
+    "ecran_data_hub", "ecran_histoire", "ecran_honneurs", "ecran_club_ensemble", "ecran_vision", "ecran_avant_match",
+    "ecran_rapport_match",
+    "graphes_finances",   # après les écrans des Finances (FinanceOverviewGraphsBlock) et ecran_club_ensemble (sa courbe)
     # 2026-12-12 : choix Attributs / Polygone / Stats /90 de la fiche, après tout ce qui écrit PlayerAttributesLargeBlock
     "fiche_stats90",
     # mode Moneyball : tout en dernier, par-dessus la fiche, l'infobulle, les rapports (et rapport_recrutement_fm24)
     "moneyball",
+    "ecran_comparaison",   # après moneyball (attributs masqués si le mode est posé)
     # bouton Data de la fiche : enveloppe posée par-dessus fiche_stats90 ou le mode Moneyball
     "fiche_data",
 ]
@@ -861,9 +909,15 @@ ORDRE_SKIN = [
 SUIVANTS = {
     # club_histoire recopie le stade (photo) de la page club faite par club_page_bas
     # + salle_trophees : son bandeau est dans ClubSiteBlock, que club_page_bas refait depuis l'original
-    "club_page_bas": ["salle_trophees", "club_histoire", "club_vue_ensemble", "ecran_club"],
+    "club_page_bas": ["salle_trophees", "club_histoire", "club_vue_ensemble", "ecran_club", "ecran_histoire",
+                      "ecran_club_ensemble", "graphes_finances"],
     # écrans modernes : refaits par-dessus la fonction classique (retirée : l'écran moderne part avec elle)
-    "salle_trophees": ["ecran_club"], "club_bandeau_installations": ["ecran_club"],
+    # (club_histoire recopie la carte de la salle des trophées ; ecran_club_ensemble refait la courbe des Finances)
+    "salle_trophees": ["club_histoire", "ecran_club", "ecran_histoire"], "club_histoire": ["ecran_histoire"],
+    "club_vue_ensemble": ["ecran_club_ensemble", "graphes_finances"], "ecran_club_ensemble": ["graphes_finances"],
+    "club_amical": ["rapport_profondeur"],
+    "ecran_avant_match": ["theme_fond"],   # retiré : la page de FM reprend le fond du thème
+    "club_bandeau_installations": ["ecran_club"],
     "theme_fond": ["ecran_club"],   # lueur du club : avec un thème seulement
     "hierarchie_pyramide": ["ecran_hierarchie"], "cercles_amis_cartes": ["ecran_cercles"],
     "dynamique_vue_ensemble": ["ecran_dynamique"], "staff_fm24": ["ecran_staff"],
@@ -947,7 +1001,7 @@ SUIVANTS = {
     "kinito_echange_seances": ["comprehension_seances"],
     # + fiche_data (v2.41) : son enveloppe est dans PlayerAttributesLargeBlock ; ses grands graphiques sont ceux du centre
     #   des données, moderne ou non
-    "fiche_stats90": ["fiche_data"], "moneyball": ["fiche_data"], "ecran_data_hub": ["fiche_data"],
+    "fiche_stats90": ["fiche_data"], "moneyball": ["ecran_comparaison", "fiche_data"], "ecran_data_hub": ["fiche_data"],
 }
 
 # scripts lancés par le skin sans être une fonction à interrupteur : script -> dossier
@@ -994,6 +1048,7 @@ BLOQUES_MONEYBALL = {"temperament_infos": _RAISON_MB, "colonne_temperament": _RA
 ESSAIS = ["essai_noms_installations", "essai_retour_entrainement", "essai_ids_attributs",
           # 2026-12-22 : écrans modernes, pizza et Portail devenus ecran_* / pizza_style (Rust, v2.39) ; scripts dans
           # archives\essais (essai_portail_messages : refusé)
+          # 2026-12-23 : rapport et avant-match, comparaison, histoire, honneurs, vue d'ensemble, vision, profondeur : pareil (v2.43)
           "essai_raccourcis_selections",   # 2026-11-13 : sonde des sous-entrées de Sélect. rapide ; 2026-11-14 :
                                            # remplacé par kinito_raccourcis_selections, gardé pour retirer l'essai
           "essai_valeurs_criteres",   # 2026-11-12 : valeur cachée des conditions de recherche (notes du staff ?)
@@ -1013,7 +1068,6 @@ ESSAIS = ["essai_noms_installations", "essai_retour_entrainement", "essai_ids_at
           "essai_traits_fiche",   # 2026-12-10 : caractéristiques de la fiche à leur hauteur (Grand)
           "essai_lueur_club",     # 2026-12-10 : lueur du club sous la 2e barre (SecondaryNavigationBar)
           "essai_ecrans_console",     # 2026-12-17 : écrans FM Console dans les menus PC
-          "essai_rapport_profondeur",   # 2026-12-17 : Profondeur de l'effectif dans le menu Rapport d'équipe des pages
           "essai_tuiles_cachees",   # 2026-12-17 : tuiles de FM jamais proposées, ajoutées aux choix ⌄ (4 listes)
           ]
 # (essai_tactiques_jeunes v1 : devenu la fonction tactiques_jeunes le 2026-12-18, en Rust seulement ; script rangé
@@ -1071,7 +1125,8 @@ MIGRATION = {
 ECRANS_MODERNES = {"ecran_hierarchie": "hierarchie_pyramide", "ecran_cercles": "cercles_amis_cartes",
                    "ecran_dynamique": "dynamique_vue_ensemble", "ecran_club": "club_page_bas",
                    "ecran_staff": "staff_fm24",
-                   "ecran_etat_esprit": "etat_esprit_fm24", "ecran_finances": "finances_tuile_unique"}
+                   "ecran_etat_esprit": "etat_esprit_fm24", "ecran_finances": "finances_tuile_unique",
+                   "ecran_histoire": "club_histoire", "ecran_club_ensemble": "club_vue_ensemble"}
 
 assert sorted(ORDRE_SKIN) == sorted(FONCTIONS), set(ORDRE_SKIN) ^ set(FONCTIONS)
 assert sorted(OU) == sorted(FONCTIONS), set(OU) ^ set(FONCTIONS)

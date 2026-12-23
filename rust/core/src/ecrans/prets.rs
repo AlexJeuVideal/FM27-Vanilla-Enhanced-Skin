@@ -21,7 +21,7 @@ const CHOISI_FOND: [f64; 4] = [1.0, 1.0, 1.0, 0.10];
 const CHOISI_LISERE: [f64; 4] = [1.0, 1.0, 1.0, 0.75];
 
 const BLOC: &str = "LoansPlayersBlock";
-pub(super) const RAPPORT: &str = "LoanPlayerReportBlock";
+pub(crate) const RAPPORT: &str = "LoanPlayerReportBlock";
 const RAPPORT2: &str = "LoanReportBlock";
 const TEMPS: &str = "ActiveLoanPlayingTimeBlock";
 const CARTE: &str = "InternationalDutyPlayersSmallRow";
@@ -54,7 +54,7 @@ impl P<'_> {
         self.cellule(parent, modele, guid, maps, css)
     }
 
-    pub(super) fn cellule(&mut self, parent: i64, modele: &str, guid: &str, maps: &[(&str, &str, i64)], css: Css) -> Result<i64> {
+    pub(crate) fn cellule(&mut self, parent: i64, modele: &str, guid: &str, maps: &[(&str, &str, i64)], css: Css) -> Result<i64> {
         let rm = self.remap(parent, maps, fus(css! { "flex-shrink" => 0 }, css))?;
         let (s, r) = self.trouver(RAPPORT, "cellule club", |t, r| t.template_alias(r) == "club-cell-medium")?;
         self.inclure(&s, r, rm, modele, guid)?;

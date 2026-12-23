@@ -783,8 +783,8 @@ def nettoyer_menus():
     if obj is None:
         return []
     tt = obj.read_typetree()
-    if not any(str((r.get("data") or {}).get("debug_name", "")).startswith("UIPicker")
-               for r in (tt.get("references") or {}).get("RefIds") or []):
+    noms = [str((r.get("data") or {}).get("debug_name", "")) for r in (tt.get("references") or {}).get("RefIds") or []]
+    if not any(n.startswith("UIPicker") and not n.startswith("UIPicker Squad Depth") for n in noms):   # rapport_profondeur (Rust)
         return []
     o = next((x for x in UnityPy.load(backup.backup_path(MENU)).objects if x.path_id == obj.path_id), None)
     if o is None:
