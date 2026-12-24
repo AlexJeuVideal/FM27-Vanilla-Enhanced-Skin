@@ -18,6 +18,7 @@ pub mod chemin_jeu;
 pub mod etat_app;
 pub mod installation;
 pub mod taches;
+mod deja_pose;
 mod divers;
 mod guru;
 pub mod maj;

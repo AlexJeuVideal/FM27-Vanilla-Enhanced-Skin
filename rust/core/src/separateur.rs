@@ -42,9 +42,9 @@ fn typ(m: &Modele, r: i64) -> &str {
 /// (numéro du bundle, path_id) du modèle `nom` (premier objet de ce nom qui a un `m_VisualTree`), comme `find_vta`.
 pub fn trouver(ateliers: &[Atelier], nom: &str) -> Option<(usize, i64)> {
     for (i, a) in ateliers.iter().enumerate() {
-        for (pid, n) in a.noms() {
-            if n == nom && a.lire(pid).map(|v| v.get("m_VisualTree").is_some()).unwrap_or(false) {
-                return Some((i, pid));
+        for (pid, n) in a.noms_lus() {
+            if n == nom && a.lire(*pid).map(|v| v.get("m_VisualTree").is_some()).unwrap_or(false) {
+                return Some((i, *pid));
             }
         }
     }

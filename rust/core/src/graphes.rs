@@ -7,6 +7,7 @@
 use std::collections::HashMap;
 
 use crate::modele::Modele;
+use crate::bundle::en_parallele;
 use crate::notes::Atelier;
 use crate::styles::Feuille;
 use crate::typetree::{Error, Result};
@@ -45,13 +46,20 @@ fn texte(v: Option<&Value>) -> String {
 /// qui porte un m_VisualTree)
 pub fn guid_noms(ateliers: &[Atelier]) -> Result<Vec<(String, String)>> {
     let mut out: Vec<(String, String)> = Vec::new();
+    let mut places: HashMap<String, usize> = HashMap::new();
     for a in ateliers {
         let Some(ab) = a.paths().into_iter().find(|&p| a.classe_de(p) == Some(142)) else {
             return Err(Error("bundle sans AssetBundle".into()));
         };
         let ab = a.lire(ab)?;
         let table = ab.get("m_PreloadTable").and_then(Value::as_list).unwrap_or(&[]);
-        let mut vta: HashMap<i64, Option<String>> = HashMap::new();
+        // nom de chaque modèle d'écran, lus d'avance sur tous les cœurs
+        let objets: Vec<i64> = a.paths().into_iter().filter(|&p| a.classe_de(p) == Some(114)).collect();
+        let vta: HashMap<i64, Option<String>> = en_parallele(&objets, |&p| {
+            (p, a.lire(p).ok().filter(|v| v.get("m_VisualTree").is_some()).map(|v| texte(v.get("m_Name"))))
+        })
+        .into_iter()
+        .collect();
         for entree in ab.get("m_Container").and_then(Value::as_list).unwrap_or(&[]) {
             let Some((guid, info)) = entree.as_pair() else { continue };
             let debut = info.get("preloadIndex").and_then(Value::as_i64).unwrap_or(0) as usize;
@@ -61,17 +69,15 @@ pub fn guid_noms(ateliers: &[Atelier]) -> Result<Vec<(String, String)>> {
                 if a.classe_de(pid) != Some(114) {
                     continue;
                 }
-                let nom = vta
-                    .entry(pid)
-                    .or_insert_with(|| {
-                        a.lire(pid).ok().filter(|v| v.get("m_VisualTree").is_some()).map(|v| texte(v.get("m_Name")))
-                    })
-                    .clone();
+                let nom = vta.get(&pid).cloned().flatten();
                 if let Some(nom) = nom {
                     let g = texte(Some(guid));
-                    match out.iter_mut().find(|(k, _)| *k == g) {
-                        Some(e) => e.1 = nom,
-                        None => out.push((g, nom)),
+                    match places.get(&g) {
+                        Some(&i) => out[i].1 = nom,
+                        None => {
+                            places.insert(g.clone(), out.len());
+                            out.push((g, nom));
+                        }
                     }
                     break;
                 }
@@ -147,23 +153,19 @@ fn sd_de_mut(tt: &mut Value, rid: i64) -> Option<&mut Value> {
 
 /// [(path_id, typetree)] des modèles d'écran d'un bundle qui contiennent une courbe
 fn modeles_courbes(a: &Atelier) -> Vec<(i64, Value)> {
-    let mut out = Vec::new();
-    for p in a.paths() {
-        if a.classe_de(p) != Some(114) {
-            continue;
-        }
-        let Ok(tt) = a.lire(p) else { continue };
-        if tt.get("m_VisualTree").is_some() && !courbes(&tt).is_empty() {
-            out.push((p, tt));
-        }
-    }
-    out
+    let objets: Vec<i64> = a.paths().into_iter().filter(|&p| a.classe_de(p) == Some(114)).collect();
+    en_parallele(&objets, |&p| {
+        a.lire(p).ok().filter(|tt| tt.get("m_VisualTree").is_some() && !courbes(tt).is_empty()).map(|tt| (p, tt))
+    })
+    .into_iter()
+    .flatten()
+    .collect()
 }
 
 /// (bundle, path_id) du modèle d'écran `nom` (premier trouvé, dans l'ordre des bundles)
 fn trouver_modele(ateliers: &[Atelier], nom: &str) -> Option<(usize, i64)> {
     for (i, a) in ateliers.iter().enumerate() {
-        for (p, n) in a.noms() {
+        for &(p, ref n) in a.noms_lus() {
             if n == nom && a.classe_de(p) == Some(114) && a.lire(p).is_ok_and(|v| v.get("m_VisualTree").is_some()) {
                 return Some((i, p));
             }

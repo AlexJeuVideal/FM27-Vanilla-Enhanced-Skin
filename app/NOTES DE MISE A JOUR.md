@@ -6,6 +6,12 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 
 ## Français
 
+### v2.45 (24 décembre 2026)
+
+**Installation beaucoup plus rapide**
+- Installer tout le skin prend maintenant 3 à 4 fois moins de temps, avec ou sans le mode Moneyball. Le résultat dans le jeu est exactement le même.
+- Si rien n'a changé depuis ta dernière installation, l'app le voit et finit tout de suite. Pour tout refaire quand même : désinstalle le skin puis réinstalle-le.
+
 ### v2.44 (24 décembre 2026)
 
 **Corrections**
@@ -1609,6 +1615,12 @@ Six écrans du jeu refaits à neuf, dans un même style : des cartes aux couleur
 ---
 
 ## English
+
+### v2.45 (24 December 2026)
+
+**Much faster installation**
+- Installing the whole skin now takes 3 to 4 times less time, with or without Moneyball mode. The result in the game is exactly the same.
+- If nothing has changed since your last installation, the app notices and finishes right away. To redo everything anyway: uninstall the skin, then install it again.
 
 ### v2.44 (24 December 2026)
 

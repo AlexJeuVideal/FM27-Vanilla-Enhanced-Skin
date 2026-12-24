@@ -20,50 +20,37 @@ permissions:
   contents: write
 
 jobs:
-  build:
+  # Programmes finis gardés en cache tant que leurs sources n'ont pas changé. Un tag lit le cache de main : pousser main,
+  # attendre la fin, puis pousser le tag -> plus rien à compiler.
+  moteur:
     runs-on: windows-latest
-    env:
-      SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
-      # vraie release : tag ou lancement à la main (push sur main = compilation seule)
-      RELEASE: ${{ github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' }}
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/cache@v4
+        id: fini
+        with:
+          path: sortie
+          key: moteur-${{ hashFiles('moteur_rust/**', '.github/workflows/release.yml') }}
+
       - uses: actions/setup-python@v5
+        if: ${{ steps.fini.outputs.cache-hit != 'true' }}
         with:
           python-version: "3.14"
 
       - uses: dtolnay/rust-toolchain@stable
+        if: ${{ steps.fini.outputs.cache-hit != 'true' }}
         with:
           targets: x86_64-unknown-linux-gnu,aarch64-apple-darwin,x86_64-apple-darwin
 
-      # crates déjà compilées gardées d'une fois sur l'autre (même clé pour main et les tags)
-      - uses: Swatinem/rust-cache@v2
-        with:
-          shared-key: fm27
-          workspaces: |
-            moteur_rust -> target
-            rust/serveur -> target
-
-      - name: Version
-        id: version
-        shell: pwsh
-        run: |
-          $complet = (Get-Content app/outils/commun/version.txt -Raw -Encoding utf8).Trim()
-          $v = [regex]::Match($complet, 'v\d+\.\d+').Value
-          if ("${{ github.ref_type }}" -eq "tag" -and "${{ github.ref_name }}" -ne $v) {
-            throw "Le tag ${{ github.ref_name }} ne correspond pas à version.txt ($v)"
-          }
-          "version=$v" >> $env:GITHUB_OUTPUT
-          "complet=$complet" >> $env:GITHUB_OUTPUT
-          "dossier=$($complet -replace ' x Kinito$', '')" >> $env:GITHUB_OUTPUT
-
       - name: Moteur Rust (Windows, Linux, Mac)
+        if: ${{ steps.fini.outputs.cache-hit != 'true' }}
         shell: pwsh
         working-directory: moteur_rust
         run: |
           python -m pip install --disable-pip-version-check ziglang==0.17.1 cargo-zigbuild==0.24.1
-          $d = "../app/outils/moteur_rust/UnityPy"
+          $d = "../sortie"
+          New-Item -ItemType Directory -Force "$d/_mac" | Out-Null
           # Windows
           $env:PYO3_PYTHON = (Get-Command python).Source
           cargo build --release --locked
@@ -79,23 +66,131 @@ jobs:
           cargo zigbuild --release --locked --target universal2-apple-darwin
           Copy-Item target/universal2-apple-darwin/release/lib_core.dylib "$d/_mac/_core.abi3.so"
 
-      # v2.17 : l'app (rust/serveur, base FM27 Turbo de TonyBoy) : Windows, Linux (glibc 2.28), Mac (universal2,
-      # macOS 11+) -> app/outils/app ; jamais de binaire dans le dépôt
-      - name: App Rust (Windows, Linux, Mac)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: moteur
+          path: sortie/
+          if-no-files-found: error
+
+  # v2.17 : l'app (rust/serveur, base FM27 Turbo de TonyBoy) : Windows, Linux (glibc 2.28), Mac (universal2,
+  # macOS 11+) -> app/outils/app ; jamais de binaire dans le dépôt
+  app:
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        include:
+          - nom: windows
+            fichier: fm27-serveur.exe
+            cible: x86_64-pc-windows-msvc
+            targets: x86_64-pc-windows-msvc
+          - nom: linux
+            fichier: fm27-serveur-linux
+            cible: x86_64-unknown-linux-gnu
+            targets: x86_64-unknown-linux-gnu
+          - nom: mac
+            fichier: fm27-serveur-mac
+            cible: universal2-apple-darwin
+            targets: aarch64-apple-darwin,x86_64-apple-darwin
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/cache@v4
+        id: fini
+        with:
+          path: sortie
+          key: app-${{ matrix.nom }}-${{ hashFiles('rust/**', 'app/outils/commun/version.txt', '.github/workflows/release.yml') }}
+
+      - uses: actions/setup-python@v5
+        if: ${{ steps.fini.outputs.cache-hit != 'true' }}
+        with:
+          python-version: "3.14"
+
+      - uses: dtolnay/rust-toolchain@stable
+        if: ${{ steps.fini.outputs.cache-hit != 'true' }}
+        with:
+          targets: ${{ matrix.targets }}
+
+      # bibliothèques déjà compilées, gardées d'une version à l'autre (écrites par main seulement, lues par les tags)
+      - uses: Swatinem/rust-cache@v2
+        if: ${{ steps.fini.outputs.cache-hit != 'true' }}
+        with:
+          shared-key: fm27-${{ matrix.nom }}
+          workspaces: rust/serveur -> target
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: App Rust (${{ matrix.nom }})
+        if: ${{ steps.fini.outputs.cache-hit != 'true' }}
         shell: pwsh
         working-directory: rust/serveur
         run: |
-          $env:FM27_VERSION = "${{ steps.version.outputs.version }}".TrimStart("v")
-          $d = "../../app/outils/app"
-          cargo build --release --locked --bin fm27-serveur
-          Copy-Item target/release/fm27-serveur.exe "$d/fm27-serveur.exe"
-          $env:CARGO_ZIGBUILD_ZIG_PATH = python -c "import ziglang, os; print(os.path.join(os.path.dirname(ziglang.__file__), 'zig.exe'))"
-          cargo zigbuild --release --locked --target x86_64-unknown-linux-gnu.2.28 --bin fm27-serveur
-          Copy-Item target/x86_64-unknown-linux-gnu/release/fm27-serveur "$d/fm27-serveur-linux"
-          $env:MACOSX_DEPLOYMENT_TARGET = "11.0"
-          cargo zigbuild --release --locked --target universal2-apple-darwin --bin fm27-serveur
-          Copy-Item target/universal2-apple-darwin/release/fm27-serveur "$d/fm27-serveur-mac"
-          Get-ChildItem $d -Filter "fm27-serveur*"
+          $env:FM27_VERSION = [regex]::Match((Get-Content ../../app/outils/commun/version.txt -Raw), '\d+\.\d+').Value
+          New-Item -ItemType Directory -Force ../../sortie | Out-Null
+          if ("${{ matrix.nom }}" -eq "windows") {
+            cargo build --release --locked --bin fm27-serveur
+            Copy-Item target/release/fm27-serveur.exe "../../sortie/${{ matrix.fichier }}"
+          } else {
+            python -m pip install --disable-pip-version-check ziglang==0.17.1 cargo-zigbuild==0.24.1
+            $env:CARGO_ZIGBUILD_ZIG_PATH = python -c "import ziglang, os; print(os.path.join(os.path.dirname(ziglang.__file__), 'zig.exe'))"
+            $env:MACOSX_DEPLOYMENT_TARGET = "11.0"
+            $cible = "${{ matrix.cible }}"
+            if ("${{ matrix.nom }}" -eq "linux") { $cible += ".2.28" }
+            cargo zigbuild --release --locked --target $cible --bin fm27-serveur
+            Copy-Item "target/${{ matrix.cible }}/release/fm27-serveur" "../../sortie/${{ matrix.fichier }}"
+          }
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rust-${{ matrix.nom }}
+          path: sortie/
+          if-no-files-found: error
+
+  build:
+    needs: [moteur, app]
+    runs-on: windows-latest
+    env:
+      SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+      # vraie release : tag ou lancement à la main (push sur main = compilation seule)
+      RELEASE: ${{ github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Version
+        id: version
+        shell: pwsh
+        run: |
+          $complet = (Get-Content app/outils/commun/version.txt -Raw -Encoding utf8).Trim()
+          $v = [regex]::Match($complet, 'v\d+\.\d+').Value
+          if ("${{ github.ref_type }}" -eq "tag" -and "${{ github.ref_name }}" -ne $v) {
+            throw "Le tag ${{ github.ref_name }} ne correspond pas à version.txt ($v)"
+          }
+          "version=$v" >> $env:GITHUB_OUTPUT
+          "complet=$complet" >> $env:GITHUB_OUTPUT
+          "dossier=$($complet -replace ' x Kinito$', '')" >> $env:GITHUB_OUTPUT
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: moteur
+          path: app/outils/moteur_rust/UnityPy
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: rust-*
+          merge-multiple: true
+          path: app/outils/app
+
+      - name: Programmes présents
+        shell: pwsh
+        run: |
+          foreach ($f in "app/fm27-serveur.exe", "app/fm27-serveur-linux", "app/fm27-serveur-mac",
+                         "moteur_rust/UnityPy/_core.pyd", "moteur_rust/UnityPy/_core.abi3.so", "moteur_rust/UnityPy/_mac/_core.abi3.so") {
+            if (-not (Test-Path "app/outils/$f")) { throw "absent : $f" }
+            Get-Item "app/outils/$f" | Select-Object Length, FullName
+          }
 
       - name: App Windows non signée (artefact)
         id: app_brute

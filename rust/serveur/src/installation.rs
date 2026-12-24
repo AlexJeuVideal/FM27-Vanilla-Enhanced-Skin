@@ -696,8 +696,15 @@ impl Serveur {
         for nom in gardien::FICHIERS.iter().filter(|n| gardien::est_marquable(n)) {
             let Ok(brut) = std::fs::read(aa.join(nom)) else { continue };
             let Ok(b) = fm27_core::bundle::Bundle::parse(&brut) else { continue };
-            for t in TRACES_ESSAIS {
-                if b.data.windows(t.len()).any(|w| w == t.as_bytes()) && !out.iter().any(|x: &String| x == t) {
+            // une seule lecture : toutes les traces commencent par « uipicker » (majuscules ou non)
+            let mut vues = [false; TRACES_ESSAIS.len()];
+            for (i, _) in b.data.iter().enumerate().filter(|(_, c)| matches!(c, b'U' | b'u')) {
+                for (vu, t) in vues.iter_mut().zip(TRACES_ESSAIS) {
+                    *vu |= b.data[i..].starts_with(t.as_bytes());
+                }
+            }
+            for (_, t) in vues.iter().zip(TRACES_ESSAIS).filter(|(vu, _)| **vu) {
+                if !out.iter().any(|x: &String| x == t) {
                     out.push(t.to_string());
                 }
             }
@@ -771,6 +778,21 @@ impl Serveur {
             self.tout_d_origine(s);
             depart_origine = true;
         }
+        if !depart_origine && self.deja_pose(&aa) {
+            for nom in catalogue::HORS_JEU {
+                self.si_actif(nom, s);
+            }
+            s.ligne("");
+            s.ligne(self.tr(
+                "Rien n'a changé depuis la dernière installation et les fichiers du jeu sont intacts : rien à refaire.",
+                "Nothing has changed since the last installation and the game files are intact: nothing to redo.",
+            ));
+            s.ligne(self.tr("C'EST BON : tu peux lancer FM.", "ALL GOOD: you can start FM."));
+            self.oublier_jeu_mis_a_jour();
+            return 0;
+        }
+        self.oublier_pose();
+        let mut complet = true;
         let mut posees: Vec<&str> = Vec::new();
         if !depart_origine {
             self.titre(s, "Retrait des essais - zones de test", "Removing tests - test zones");
@@ -779,7 +801,7 @@ impl Serveur {
         }
         if !self.guru() && self.actif("notes_installations") {
             self.titre(s, "Textes - notes au lieu des libellés", "Texts - ratings instead of labels");
-            self.recette_textes(&aa, s);
+            complet &= self.recette_textes(&aa, s) == 0;
             s.ligne("");
         }
         for nom in catalogue::ORDRE_SKIN {
@@ -793,13 +815,18 @@ impl Serveur {
             let c = catalogue::CATEGORIES.iter().find(|c| c.id == f.cat);
             let (cfr, cen) = c.map(|c| (c.fr, c.en)).unwrap_or(("", ""));
             self.titre(s, &format!("{cfr} - {}", f.fr), &format!("{cen} - {}", f.en));
-            if self.si_actif(nom, s) == 0 && self.actif(nom) {
+            let code = self.si_actif(nom, s);
+            // hors du jeu : relancée à chaque fois, même quand il n'y a rien à refaire
+            complet &= code == 0 || catalogue::HORS_JEU.contains(nom);
+            if code == 0 && self.actif(nom) {
                 posees.push(nom);
             }
             s.ligne("");
         }
         self.titre(s, "Joueur : fiche - vue FM Guru (si choisie)", "Player: profile - FM Guru view (if chosen)");
-        if self.si_actif("fiche_fmguru", s) == 0 && self.guru() {
+        let code = self.si_actif("fiche_fmguru", s);
+        complet &= code == 0;
+        if code == 0 && self.guru() {
             posees.push("fiche_fmguru");
         }
         s.ligne("");
@@ -814,6 +841,10 @@ impl Serveur {
         }
         self.noter_versions(&posees);
         self.oublier_jeu_mis_a_jour();
+        // une fonction ratée : la prochaine installation réessaie tout
+        if complet {
+            self.noter_pose(&aa);
+        }
         0
     }
 
@@ -856,6 +887,7 @@ impl Serveur {
         }
         s.ligne(self.tr(&format!("{n} fonction(s) coupée(s)"), &format!("{n} feature(s) turned off")));
         self.tout_d_origine(s);
+        self.oublier_pose();
         self.oublier_jeu_mis_a_jour();
         0
     }

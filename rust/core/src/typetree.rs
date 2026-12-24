@@ -4,6 +4,7 @@
 //! références managées (`ReferencedObject` / `ManagedReferencesRegistry`) et paires. Les chaînes non UTF-8
 //! sont rendues en `Value::Bytes` : réécrites telles quelles, elles redonnent les mêmes octets.
 
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::fmt;
 use std::sync::Arc;
@@ -296,7 +297,12 @@ pub fn read_value(r: &mut Reader<'_>, n: &Node, cfg: &mut Cfg<'_>) -> Result<Val
             for c in &n.children {
                 if c.kind == Kind::RefData {
                     // le type est dans le champ « type » déjà lu : on cherche l'arbre du type référencé
-                    let Some(node) = cfg.refs.find(&Value::Map(m.clone()))? else {
+                    let lu = Value::Map(std::mem::take(&mut m));
+                    let node = cfg.refs.find(&lu)?;
+                    if let Value::Map(x) = lu {
+                        m = x;
+                    }
+                    let Some(node) = node else {
                         continue;
                     };
                     let v = read_value(r, node, cfg)?;
@@ -516,10 +522,10 @@ fn ref_vide() -> Value {
 
 /// Champ d'un objet pour l'écriture ; un `ReferencedObject` absent devient une référence vide (rien n'est écrit),
 /// comme le fait le skin avec UnityPy (correctif de `notes_au_lieu_des_libelles`).
-fn champ_ou_vide(v: &Value, c: &Node, parent: &str) -> Result<Value> {
+fn champ_ou_vide<'a>(v: &'a Value, c: &Node, parent: &str) -> Result<Cow<'a, Value>> {
     match v.get(&c.name) {
-        Some(x) => Ok(x.clone()),
-        None if c.kind == Kind::RefObject => Ok(ref_vide()),
+        Some(x) => Ok(Cow::Borrowed(x)),
+        None if c.kind == Kind::RefObject => Ok(Cow::Owned(ref_vide())),
         None => {
             let cles: Vec<&str> = v.as_map().map(|m| m.iter().map(|(k, _)| k.as_str()).collect()).unwrap_or_default();
             err(format!("champ {} absent de {parent} (clés : {cles:?})", c.name))

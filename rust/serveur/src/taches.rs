@@ -293,6 +293,7 @@ impl Serveur {
     /// Exécute une tâche puis la termine (fil de travail, ou tout de suite sans lui).
     pub(crate) fn executer_tache(&self, travail: Travail) {
         let sortie = Sortie { tache: &self.tache };
+        let lus = fm27_core::notes::garder_lus();
         let code = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             let c = travail(self, &sortie);
             self.regler_catalogue(Some(&sortie));
@@ -309,6 +310,7 @@ impl Serveur {
                 1
             }
         };
+        drop(lus);
         let (lignes, duree) = {
             let mut t = self.tache.lock().unwrap();
             if !t.courante.is_empty() {

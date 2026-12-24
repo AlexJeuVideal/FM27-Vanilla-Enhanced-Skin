@@ -4,7 +4,7 @@
 //! outils : ouvrir un bundle, lire les objets, sans Python. L'écriture (réécriture du bundle) viendra ensuite.
 
 use std::collections::HashMap;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use crate::tables::COMMON;
 use crate::typetree::{Cfg, Error, Node, RawNode, RefTypes, Result, build_tree};
@@ -82,6 +82,20 @@ fn unpack(src: &[u8], size: usize, flags: u32) -> Result<Vec<u8>> {
     }
 }
 
+/// `f` sur chaque élément, réparti sur les cœurs ; résultats dans l'ordre (mêmes octets qu'en série).
+pub(crate) fn en_parallele<T: Sync, R: Send>(l: &[T], f: impl Fn(&T) -> R + Sync) -> Vec<R> {
+    let n = std::thread::available_parallelism().map_or(1, |n| n.get()).min(8);
+    if n < 2 || l.len() < 16 {
+        return l.iter().map(f).collect();
+    }
+    let f = &f;
+    std::thread::scope(|s| {
+        let fils: Vec<_> =
+            l.chunks(l.len().div_ceil(n)).map(|c| s.spawn(move || c.iter().map(f).collect::<Vec<R>>())).collect();
+        fils.into_iter().flat_map(|h| h.join().expect("fil de compression")).collect()
+    })
+}
+
 fn blob_string(buf: &[u8], value: u32) -> String {
     if value & 0x8000_0000 == 0 {
         let rest = buf.get(value as usize..).unwrap_or(&[]);
@@ -105,7 +119,7 @@ pub struct SType {
     pub script_id: Option<[u8; 16]>,
     pub old_hash: [u8; 16],
     pub content_hash: Option<[u8; 16]>,
-    pub raw: Vec<RawNode>,
+    pub raw: Arc<Vec<RawNode>>,
     pub node: Option<Arc<Node>>,
     pub ref_names: Option<(String, String, String)>,
     pub deps: Vec<i32>,
@@ -120,8 +134,10 @@ pub struct Objet {
     pub class_id: i32,
 }
 
+#[derive(Clone)]
 pub struct SerializedFile {
-    pub data: Vec<u8>,
+    /// données du bundle entier (partagées avec lui) : ce fichier commence à `start`
+    pub data: Arc<Vec<u8>>,
     pub start: usize,
     pub reserved: [u8; 3],
     pub unknown: i64,
@@ -136,10 +152,12 @@ pub struct SerializedFile {
     pub externals: Vec<u8>,
     pub ref_types: Vec<SType>,
     pub user_info: String,
+    /// `refs` déjà calculé, avec le nombre de `ref_types` d'alors (on en ajoute parfois ensuite)
+    refs_lus: OnceLock<(usize, Arc<RefTypes>)>,
 }
 
 impl SerializedFile {
-    pub fn parse(data: &[u8], start: usize, len: usize) -> Result<SerializedFile> {
+    pub fn parse(data: &Arc<Vec<u8>>, start: usize, len: usize) -> Result<SerializedFile> {
         let bytes = data
             .get(start..start + len)
             .ok_or_else(|| Error("nœud hors du bundle".into()))?;
@@ -210,7 +228,7 @@ impl SerializedFile {
         }
         let user_info = c.cstr()?;
         Ok(SerializedFile {
-            data: bytes.to_vec(),
+            data: data.clone(),
             start,
             reserved,
             unknown,
@@ -225,6 +243,7 @@ impl SerializedFile {
             externals,
             ref_types,
             user_info,
+            refs_lus: OnceLock::new(),
         })
     }
 
@@ -234,7 +253,13 @@ impl SerializedFile {
     }
 
     /// Cartographie des types référencés, pour lire un objet qui en cite.
-    pub fn refs(&self) -> RefTypes {
+    pub fn refs(&self) -> Arc<RefTypes> {
+        let n = self.ref_types.len();
+        let (vu, refs) = self.refs_lus.get_or_init(|| (n, Arc::new(self.calculer_refs())));
+        if *vu == n { refs.clone() } else { Arc::new(self.calculer_refs()) }
+    }
+
+    fn calculer_refs(&self) -> RefTypes {
         let mut refs = RefTypes {
             empty: self.ref_types.is_empty(),
             by_class: HashMap::new(),
@@ -253,7 +278,7 @@ impl SerializedFile {
     /// Octets bruts d'un objet.
     pub fn octets(&self, i: usize) -> Option<&[u8]> {
         let o = self.objects.get(i)?;
-        self.data.get(o.start - self.start..(o.start - self.start) + o.size)
+        self.data.get(o.start..o.start + o.size)
     }
 
     /// Lit un objet en `Value`.
@@ -290,7 +315,7 @@ fn parse_type(c: &mut Cur<'_>, version: u32, enable_tt: bool, is_ref: bool) -> R
         script_id,
         old_hash,
         content_hash: None,
-        raw: Vec::new(),
+        raw: Arc::default(),
         node: None,
         ref_names: None,
         deps: Vec::new(),
@@ -302,7 +327,7 @@ fn parse_type(c: &mut Cur<'_>, version: u32, enable_tt: bool, is_ref: bool) -> R
             size = c.i32()?;
         }
         if size != 0 {
-            t.raw = parse_blob(c, version)?;
+            t.raw = Arc::new(parse_blob(c, version)?);
             t.node = build_tree(&t.raw);
         }
         if version >= 21 {
@@ -355,6 +380,7 @@ fn parse_blob(c: &mut Cur<'_>, version: u32) -> Result<Vec<RawNode>> {
     Ok(out)
 }
 
+#[derive(Clone)]
 pub struct NodeFichier {
     pub name: String,
     pub flags: u32,
@@ -363,6 +389,7 @@ pub struct NodeFichier {
     pub sf: Option<SerializedFile>,
 }
 
+#[derive(Clone)]
 pub struct Bundle {
     pub signature: String,
     pub version: u32,
@@ -371,7 +398,7 @@ pub struct Bundle {
     pub engine: String,
     pub dataflags: u32,
     pub block_flags: u32,
-    pub data: Vec<u8>,
+    pub data: Arc<Vec<u8>>,
     pub nodes: Vec<NodeFichier>,
 }
 
@@ -426,15 +453,19 @@ impl Bundle {
         let mut pos = r.p;
         let total: usize = blocks.iter().map(|x| x.0).sum();
         let mut data = Vec::with_capacity(total);
+        let mut sources = Vec::with_capacity(blocks.len());
         for (u, c, f) in &blocks {
-            let s = raw.get(pos..pos + c).ok_or_else(|| Error("bloc tronqué".into()))?;
+            sources.push((raw.get(pos..pos + c).ok_or_else(|| Error("bloc tronqué".into()))?, *u, *f));
             pos += c;
-            let bloc = unpack(s, *u, *f)?;
+        }
+        for (bloc, (_, u, _)) in en_parallele(&sources, |(s, u, f)| unpack(s, *u, *f)).into_iter().zip(&sources) {
+            let bloc = bloc?;
             if bloc.len() != *u {
                 return err("taille de bloc incohérente");
             }
             data.extend_from_slice(&bloc);
         }
+        let data = Arc::new(data);
         for node in &mut nodes {
             if node.flags & 4 != 0 {
                 node.sf = Some(SerializedFile::parse(&data, node.start, node.len)?);
@@ -582,7 +613,7 @@ impl SerializedFile {
             meta.extend_from_slice(&o.path_id.to_le_bytes());
             let src: &[u8] = match self.edits.get(&i) {
                 Some(e) => e,
-                None => &self.data[o.start - self.start..o.start - self.start + o.size],
+                None => &self.data[o.start..o.start + o.size],
             };
             meta.extend_from_slice(&(body.len() as i64).to_le_bytes());
             meta.extend_from_slice(&(src.len() as u32).to_le_bytes());
@@ -652,8 +683,8 @@ impl Bundle {
             2 | 3 => {
                 let mut body = Vec::with_capacity(file.len() / 2);
                 let mut blocks = Vec::new();
-                for (i, c) in file.chunks(0x20000).enumerate() {
-                    let p = pack(c);
+                let morceaux: Vec<&[u8]> = file.chunks(0x20000).collect();
+                for (c, p) in morceaux.iter().zip(en_parallele(&morceaux, |c| pack(c))) {
                     let size = c.len();
                     let brut = if size == 0x20000 { p.len() >= 0x20000 } else { p.len() > size };
                     if brut {
@@ -663,7 +694,6 @@ impl Bundle {
                         blocks.push((size as u32, p.len() as u32, block_flag as u16));
                         body.extend_from_slice(&p);
                     }
-                    let _ = i;
                 }
                 (body, blocks)
             }

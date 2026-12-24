@@ -16,6 +16,8 @@ path = "src/main.rs"
 flate2 = "1"
 
 [dependencies]
+# mémoire : l'installation fait des millions de petites copies, le tas de Windows y passait un tiers du temps
+mimalloc = { version = "0.1", default-features = false }
 fm27-core = { path = "../core" }
 serde_json = "1"
 flate2 = "1"

@@ -10,6 +10,9 @@
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
+#[global_allocator]
+static MEMOIRE: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 fn skin_par_defaut() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
     let d = exe.parent()?.parent()?.parent()?.to_path_buf();

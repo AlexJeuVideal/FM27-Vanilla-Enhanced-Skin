@@ -5,7 +5,8 @@
 
 use std::collections::HashMap;
 use std::path::Path;
-use std::sync::OnceLock;
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex, OnceLock};
 
 use crate::bundle::Bundle;
 use crate::typetree::{Cfg, Error, Result, peek_name, write_value};
@@ -27,12 +28,40 @@ pub fn classe(id: i32) -> &'static str {
     }
 }
 
+/// Bundle lu pendant une tâche : relu tel quel, il est repris sans le décompresser ni l'analyser de nouveau.
+struct Lu {
+    brut: Vec<u8>,
+    bundle: Bundle,
+    index: HashMap<i64, (usize, usize)>,
+    noms: Arc<OnceLock<Vec<(i64, String)>>>,
+}
+
+/// `None` : pas de tâche en cours, rien n'est gardé.
+static LUS: Mutex<Option<HashMap<PathBuf, Lu>>> = Mutex::new(None);
+
+/// Plus gros fichier gardé (les fonds d'écran font 30 à 60 Mo et ne servent qu'au thème).
+const LU_MAX: usize = 25 << 20;
+
+/// Garde les bundles lus en mémoire jusqu'à la fin de la tâche.
+pub struct GardeLus(());
+
+pub fn garder_lus() -> GardeLus {
+    *LUS.lock().unwrap_or_else(|e| e.into_inner()) = Some(HashMap::new());
+    GardeLus(())
+}
+
+impl Drop for GardeLus {
+    fn drop(&mut self) {
+        *LUS.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    }
+}
+
 pub struct Atelier {
     pub bundle: Bundle,
     /// modèles modifiés, pas encore écrits dans le bundle
     ecrits: HashMap<i64, Value>,
     index: HashMap<i64, (usize, usize)>,
-    noms_cache: OnceLock<Vec<(i64, String)>>,
+    noms_cache: Arc<OnceLock<Vec<(i64, String)>>>,
     /// vrai dès qu'un objet a été posé depuis la lecture
     pub modifie: bool,
 }
@@ -41,7 +70,26 @@ impl Atelier {
     pub fn ouvrir(chemin: &Path) -> Result<Atelier> {
         let brut = std::fs::read(chemin)
             .map_err(|e| Error(format!("bundle illisible {} : {e}", chemin.display())))?;
-        Atelier::depuis_bytes(&brut)
+        // le fichier est toujours relu et comparé en entier : jamais une ancienne version
+        if let Some(lu) = LUS.lock().unwrap_or_else(|e| e.into_inner()).as_ref().and_then(|l| l.get(chemin)) {
+            if lu.brut == brut {
+                return Ok(Atelier {
+                    bundle: lu.bundle.clone(),
+                    ecrits: HashMap::new(),
+                    index: lu.index.clone(),
+                    noms_cache: lu.noms.clone(),
+                    modifie: false,
+                });
+            }
+        }
+        let a = Atelier::depuis_bytes(&brut)?;
+        if brut.len() <= LU_MAX {
+            if let Some(l) = LUS.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
+                let lu = Lu { brut, bundle: a.bundle.clone(), index: a.index.clone(), noms: a.noms_cache.clone() };
+                l.insert(chemin.to_path_buf(), lu);
+            }
+        }
+        Ok(a)
     }
 
     pub fn depuis_bytes(brut: &[u8]) -> Result<Atelier> {
@@ -54,7 +102,7 @@ impl Atelier {
                 }
             }
         }
-        Ok(Atelier { bundle, ecrits: HashMap::new(), index, noms_cache: OnceLock::new(), modifie: false })
+        Ok(Atelier { bundle, ecrits: HashMap::new(), index, noms_cache: Arc::default(), modifie: false })
     }
 
     pub fn paths(&self) -> Vec<i64> {
@@ -185,6 +233,11 @@ impl Atelier {
 
     /// Nom des objets (`m_Name` / `name`), sans lire tout l'objet.
     pub fn noms(&self) -> Vec<(i64, String)> {
+        self.noms_lus().to_vec()
+    }
+
+    /// `noms` sans copie (recherche d'un modèle).
+    pub fn noms_lus(&self) -> &[(i64, String)] {
         self.noms_cache
             .get_or_init(|| {
                 let mut out = Vec::with_capacity(self.index.len());
@@ -207,11 +260,10 @@ impl Atelier {
                 out.sort_by_key(|(p, _)| *p);
                 out
             })
-            .clone()
     }
 
     pub fn par_nom(&self, nom: &str) -> Option<i64> {
-        self.noms().into_iter().find(|(_, n)| n == nom).map(|(p, _)| p)
+        self.noms_lus().iter().find(|(_, n)| n == nom).map(|(p, _)| *p)
     }
 
     /// Modèles d'écran (objets qui portent un document `references` + `m_VisualTree`).
@@ -232,10 +284,10 @@ impl Atelier {
     /// Écrit les objets modifiés dans leur fichier sérialisé (sans sauver le bundle).
     pub fn enregistrer(&mut self) -> Result<usize> {
         let mut n = 0;
-        for (path_id, valeur) in self.ecrits.clone() {
+        for (path_id, valeur) in &self.ecrits {
             let (ni, oi) = *self
                 .index
-                .get(&path_id)
+                .get(path_id)
                 .ok_or_else(|| Error(format!("objet {path_id} absent")))?;
             let sf = self.bundle.nodes[ni]
                 .sf
@@ -248,7 +300,7 @@ impl Atelier {
             let refs = sf.refs();
             let mut cfg = Cfg { refs: &refs, has_registry: false };
             let mut w = Vec::new();
-            write_value(&valeur, &noeud, &mut w, &mut cfg)?;
+            write_value(valeur, &noeud, &mut w, &mut cfg)?;
             sf.editer(oi, w);
             n += 1;
         }

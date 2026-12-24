@@ -312,8 +312,7 @@ impl Modele {
         }
         let mut id_map: HashMap<i64, i64> = HashMap::new();
         for old in &rids {
-            let d = source.elem(*old).cloned().unwrap_or(Value::map());
-            if let Some(id) = d.get("m_Id").and_then(Value::as_i64) {
+            if let Some(id) = source.elem(*old).and_then(|d| d.get("m_Id")).and_then(Value::as_i64) {
                 if id != 0 && id != -1 {
                     id_map.insert(id, self.nouvel_id());
                 }
@@ -466,8 +465,7 @@ impl Modele {
         }
         let mut id_map: HashMap<i64, i64> = HashMap::new();
         for old in &rids {
-            let d = self.elem(*old).cloned().unwrap_or(Value::map());
-            if let Some(id) = d.get("m_Id").and_then(Value::as_i64) {
+            if let Some(id) = self.elem(*old).and_then(|d| d.get("m_Id")).and_then(Value::as_i64) {
                 if id != 0 && id != -1 {
                     id_map.insert(id, self.nouvel_id());
                 }
@@ -522,10 +520,8 @@ impl Modele {
                 }
             }
         }
-        // en une passe : `retirer_entree` réindexe tout à chaque appel
         let partis = self.fermeture(rid);
-        self.refs.retain(|(r, _)| !partis.contains(r));
-        self.reindexer();
+        self.enlever(&partis);
         if partis.contains(&self.max_rid) && !self.compteur {
             self.max_rid = self.refs.iter().map(|(r, _)| *r).max().unwrap_or(0);
         }
@@ -539,6 +535,26 @@ impl Modele {
             self.reindexer();
             if rid == self.max_rid && !self.compteur {
                 self.max_rid = self.refs.iter().map(|(r, _)| *r).max().unwrap_or(0);
+            }
+        }
+    }
+
+    /// Enlève ces entrées ; seules celles d'après la première enlevée changent de place (on retire surtout des copies
+    /// toutes neuves, à la fin : tout réindexer prenait la moitié du temps du Moneyball).
+    fn enlever(&mut self, partis: &HashSet<i64>) {
+        if self.index.len() != self.refs.len() {
+            // rid en double : `index` ne connaît que le dernier
+            self.refs.retain(|(r, _)| !partis.contains(r));
+            self.reindexer();
+            return;
+        }
+        let Some(debut) = partis.iter().filter_map(|r| self.index.get(r)).min().copied() else { return };
+        for (r, v) in self.refs.split_off(debut) {
+            if partis.contains(&r) {
+                self.index.remove(&r);
+            } else {
+                self.index.insert(r, self.refs.len());
+                self.refs.push((r, v));
             }
         }
     }
@@ -979,6 +995,23 @@ mod tests_visibilite {
         references.set("RefIds", Value::List(vec![racine, enfant, sd, sd1, modele, sd60]));
         tt.set("references", references);
         tt
+    }
+
+    #[test]
+    fn retirer_garde_un_index_juste() {
+        for (r, doublon) in [(1, false), (100, false), (1, true)] {
+            let mut m = Modele::depuis(doc()).unwrap();
+            if doublon {
+                let e = m.refs[0].clone();
+                m.refs.push(e);
+                m.reindexer();
+            }
+            m.retirer(r);
+            let vu = m.index.clone();
+            m.reindexer();
+            assert_eq!(vu, m.index);
+            assert!(m.reference(r).is_none());
+        }
     }
 
     #[test]
