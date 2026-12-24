@@ -6,7 +6,7 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 
 ## Français
 
-### v2.47
+### v2.47 (24 décembre 2026)
 
 **Nouveau : FM te prévient quand une mise à jour du skin est sortie**
 - Au lancement de FM, une fenêtre s'affiche au menu principal quand une nouvelle version du skin est disponible, avec ta version et la nouvelle. « Continuer sans la mise à jour » la ferme ; « Quitter et mettre à jour » ferme FM et ouvre l'app du skin.
@@ -1633,7 +1633,7 @@ Six écrans du jeu refaits à neuf, dans un même style : des cartes aux couleur
 
 ## English
 
-### v2.47
+### v2.47 (24 December 2026)
 
 **New: FM tells you when a skin update is out**
 - When FM starts, a window appears on the main menu if a new version of the skin is available, showing your version and the new one. "Continue without updating" closes it; "Quit and update" closes FM and opens the skin app.
