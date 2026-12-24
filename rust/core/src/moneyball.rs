@@ -37,12 +37,12 @@ pub const REFAITES: [&str; 2] = ["entete_fiche", "fiche_joueur_plus"];
 
 // ---------------------------------------------------------------- mb_fiche
 const MODELE: &str = "PlayerAttributesLargeBlock";
-const VERSION: f64 = 43.0; // 43 (2026-12-23) : Pizza / Stats toujours sur une ligne ; 42 (2026-12-22) : pizza moderne, bouton Pizza / Stats dans l'en-tête d'Infos ; 37 (2026-12-13) : vue liste forcée (polygonselected) ; 36 : jauge de la tactique alignée
+const VERSION: f64 = 44.0; // 44 (2026-12-24) : pizza lissée ; 43 (2026-12-23) : Pizza / Stats toujours sur une ligne ; 42 (2026-12-22) : pizza moderne, bouton Pizza / Stats dans l'en-tête d'Infos ; 37 (2026-12-13) : vue liste forcée (polygonselected) ; 36 : jauge de la tactique alignée
 const ALIGN_CONTENT: i64 = 131072;
 const FLEX_WRAP: i64 = 131086;
 const VISIBILITE: i64 = 65551;
 const NOM: &str = "UIPickerMoneyball";
-const CLASSE: &str = "uipicker-essai-moneyball-fiche-v43";
+const CLASSE: &str = "uipicker-essai-moneyball-fiche-v44";
 /// enveloppe de la variable « Pizza / Stats » autour du panneau et d'Infos
 /// déclare le choix Pizza / Stats autour du panneau ET d'Infos (fiche, infobulle)
 const NOM_VUE_INFOS: &str = "UIPickerMbVueInfos";
@@ -2252,7 +2252,7 @@ const NOM_BULLE: &str = "UIPickerMoneyballBulle";
 const CLASSE_INFOS: &str = "uipicker-mb-infos-aere";
 const NOM_TRAIT: &str = "UIPickerMoneyballTraitPiedsBulle";
 const NOM_PIEDS: &str = "UIPickerMoneyballPiedsBulle";
-const CLASSE_BULLE: &str = "uipicker-essai-moneyball-bulle-v21";
+const CLASSE_BULLE: &str = "uipicker-essai-moneyball-bulle-v22";
 const CLASSE_HAUTE: &str = "uipicker-mb-bulle-haute";
 pub const TUILES_BUNDLE: &str = "ui-tileslayouts_assets_all.bundle";
 const COMPOSITION: &str = "PlayerReportTooltipGridComposition";
@@ -2638,9 +2638,9 @@ fn role_retirer(l: &Lecture) -> Result<Etape> {
 }
 
 // ---------------------------------------------------------------- mb_partout
-const PARTOUT_VERSION: f64 = 20.0; // 20 (2026-12-22) : pizza moderne ; 16 : PortalAbilityTablesTemplate (mail d'entraînement) dans VIDES ; 15 : vue liste forcée (polygonselected)
+const PARTOUT_VERSION: f64 = 21.0; // 21 (2026-12-24) : pizza lissée ; 20 (2026-12-22) : pizza moderne ; 16 : PortalAbilityTablesTemplate (mail d'entraînement) dans VIDES ; 15 : vue liste forcée (polygonselected)
 const NOM_PARTOUT: &str = "UIPickerMoneyballPartout";
-const CLASSE_PARTOUT: &str = "uipicker-essai-moneyball-partout-v20";
+const CLASSE_PARTOUT: &str = "uipicker-essai-moneyball-partout-v21";
 const MODELES_PARTOUT: [&str; 6] = [
     "AttributesTableTemplateIndividualTraining",
     "ScoutingReportBlock_Large",
@@ -3022,7 +3022,7 @@ fn partout_retirer(l: &Lecture) -> Result<Etape> {
 // ---------------------------------------------------------------- mb_comparaison
 const NOM_COMP: &str = "UIPickerMoneyballComparaison";
 const NOM_ENVELOPPE: &str = "UIPickerMoneyballComparaisonVue";
-const CLASSE_COMP: &str = "uipicker-essai-moneyball-comparaison-v14";
+const CLASSE_COMP: &str = "uipicker-essai-moneyball-comparaison-v15";
 const ONGLET: &str = "OnThePitchComparisonAttributesTab";
 const ENSEMBLE: &str = "PlayerAttributesComparison";
 const JOUEURS: [&str; 2] = ["selectedleftplayer.", "selectedrightplayer."];

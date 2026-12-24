@@ -1,11 +1,12 @@
 //! Entraînement : camembert de compréhension tactique par séance (port de `entrainement/comprehension_seances.py`, v1) ; v2 :
 //! cases de la Vue d'ensemble sans relais `team` (elles reçoivent déjà l'équipe affichée ; le redéfinir en human.team
-//! remettait les entraînements de l'équipe première dans ceux de la réserve et des jeunes).
+//! remettait les entraînements de l'équipe première dans ceux de la réserve et des jeunes) ; v3 : plus aucun relais `team`
+//! (la fenêtre des séances repassait aussi sur l'équipe première).
 //!
 //! Le camembert de compréhension tactique actuelle de l'équipe (celui de l'écran Efficacité tactique) au bout à droite
 //! de chaque séance tactique : liste des séances (TrainingCategoryRadioButton, onglet Compréhension tactique), blocs de
 //! Nouveau programme, et avec l'option `comprehension_seances_vue` = oui les cases de la Vue d'ensemble.
-//! Relais `team` = human.team (BindingRemapper typé Team) > relais de la tuile Efficacité tactique > liste des domaines
+//! `team` reçu de l'écran > relais de la tuile Efficacité tactique > liste des domaines
 //! (WrappedObjectList) ; cellule = modèle libre PlayerFitnessCell réécrit (copie de TacticalEffectivenessKeyFactorCell)
 //! qui ne garde que le domaine de la séance.
 
@@ -35,8 +36,8 @@ const MODELES_VUE: [&str; 3] = [
 ];
 const MODELES_ESSAI: [&str; 1] = ["Training_TrainingSession_Any_Flex_Edit_Session"];
 const PREFIXES: [&str; 2] = ["UIPickerComprehension", "UIPickerEssaiComprehension"];
-const NOM: &str = "UIPickerComprehension-v2";
-const CLASSE: &str = "uipicker-comprehension-v2";
+const NOM: &str = "UIPickerComprehension-v3";
+const CLASSE: &str = "uipicker-comprehension-v3";
 const TYPE_EQUIPE: i64 = 1145176088;
 const CATEGORIE_TACTIQUE: i32 = 0;
 
@@ -332,8 +333,8 @@ fn retirer_bloc(l: &Lecture, modele: &str, ecrits: &mut Vec<Ecrit>) -> Result<Op
     Ok(Some(format!("{modele} : camembert retiré")))
 }
 
-/// `relais_equipe` : `team` = human.team ; non = l'équipe que la case reçoit
-fn bloc_camembert(l: &Lecture, s: &Sources, modele: &str, relais_equipe: bool, ecrits: &mut Vec<Ecrit>) -> Result<String> {
+/// `team` = l'équipe que la case reçoit ; le redéfinir remet l'équipe première dans tout l'écran
+fn bloc_camembert(l: &Lecture, s: &Sources, modele: &str, ecrits: &mut Vec<Ecrit>) -> Result<String> {
     let Some(mut o) = l.ouvrir(modele, false)? else { return Ok(format!("{modele} introuvable")) };
     if o.t.parcours(None).into_iter().any(|r| o.t.nom(r).starts_with(NOM)) {
         return Ok(format!("{modele} : déjà appliqué"));
@@ -347,19 +348,9 @@ fn bloc_camembert(l: &Lecture, s: &Sources, modele: &str, relais_equipe: bool, e
         return Ok(format!("{modele} : #Name ou relais introuvable"));
     };
     let i = t.enfants(ligne).iter().position(|&c| c == nom).unwrap_or(0) + 1;
-    let mut rs = Vec::new();
-    let r2 = if relais_equipe {
-        let r1 = relais(t, &s.relais, ligne, Some(i), &format!("{NOM}-bloc-relais-equipe"), "team", "human.team", TYPE_EQUIPE)?;
-        rs.push(r1);
-        relais_tuile(t, s, r1, None, &format!("{NOM}-bloc-relais-tuile"))?
-    } else {
-        relais_tuile(t, s, ligne, Some(i), &format!("{NOM}-bloc-relais-tuile"))?
-    };
-    rs.push(r2);
+    let r2 = relais_tuile(t, s, ligne, Some(i), &format!("{NOM}-bloc-relais-tuile"))?;
     let lc = liste_camemberts(t, s, r2, &format!("{NOM}-bloc-camemberts"))?;
-    for x in rs {
-        ajouter_classes(t, x, &["align-items-center", "flex-no-shrink-class", "flex-grow-class", "justify-content-end"]);
-    }
+    ajouter_classes(t, r2, &["align-items-center", "flex-no-shrink-class", "flex-grow-class", "justify-content-end"]);
     ajouter_classes(t, lc, &["align-items-center", "flex-no-shrink-class"]);
     finir(o, ecrits);
     Ok(format!("{modele} : camembert posé"))
@@ -382,11 +373,8 @@ fn liste_seances(l: &Lecture, s: &Sources, ecrits: &mut Vec<Ecrit>) -> Result<St
         return Ok(format!("{MODELE} : texte item.DisplayValue introuvable"));
     };
     let pos = t.enfants(ligne).iter().position(|&c| c == src).unwrap_or(0) + 1;
-    let r1 = relais(t, &s.relais, ligne, Some(pos), &format!("{NOM}-relais-equipe"), "team", "human.team", TYPE_EQUIPE)?;
-    let r2 = relais_tuile(t, s, r1, None, &format!("{NOM}-relais-tuile"))?;
-    for x in [r1, r2] {
-        ajouter_classes(t, x, &["flex-grow-class", "justify-content-end", "align-items-center"]);
-    }
+    let r2 = relais_tuile(t, s, ligne, Some(pos), &format!("{NOM}-relais-tuile"))?;
+    ajouter_classes(t, r2, &["flex-grow-class", "justify-content-end", "align-items-center"]);
     let onglet = nouveau_visible(
         t,
         &s.vis,
@@ -416,10 +404,10 @@ pub fn appliquer(l: &Lecture, avec_vue: bool) -> Result<(bool, Vec<String>, Vec<
     if let Some(m) = cellule(l, &s, &mut ecrits)? {
         return Ok((false, vec![format!("{m} : rien fait")], vec![]));
     }
-    msgs.push(bloc_camembert(l, &s, MODELE_PLANNING, true, &mut ecrits)?);
+    msgs.push(bloc_camembert(l, &s, MODELE_PLANNING, &mut ecrits)?);
     for m in MODELES_VUE {
         if avec_vue {
-            msgs.push(bloc_camembert(l, &s, m, false, &mut ecrits)?);
+            msgs.push(bloc_camembert(l, &s, m, &mut ecrits)?);
         } else {
             msgs.push(retirer_bloc(l, m, &mut ecrits)?.unwrap_or_else(|| format!("{m} : rien (option Vue d'ensemble : non)")));
         }

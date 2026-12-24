@@ -5,7 +5,8 @@
 //!   [ rapport du 1er joueur | niveau selon le staff  | rapport du 2e          (grande fenêtre)    ]
 //! Attributs : 16 par poste (`PAR_POSTE`), la liste suit les mêmes boutons que la pizza (départ : poste du joueur de gauche).
 //! Gagnant d'une ligne = pastille pleine PAR-DESSUS la valeur grise : sans donnée ou à égalité, rien ne disparaît.
-//! Pizza : la part de chaque joueur (teinte sombre), puis la plus petite des deux redessinée devant (teinte vive).
+//! Pizza : la part de chaque joueur, puis la plus petite des deux redessinée devant ;
+//! les deux au-delà du maximum du poste = parts pleines toutes les deux : le meilleur passe devant (`VAR_MAX`).
 //! Mode Moneyball posé : des stats /90 à la place des attributs (mode mis ou coupé = à refaire, SUIVANTS).
 //! Un seul modèle réécrit ; les autres onglets (dont ceux du mode Moneyball) sont inclus tels quels.
 
@@ -14,6 +15,7 @@ use crate::ecrans::histoire::souple;
 use crate::ecrans::match_commun::pleine;
 use crate::ecrans::portail::{self, DROITE_A_GAUCHE, GAUCHE_A_DROITE};
 use crate::ecrans::prets::RAPPORT;
+use crate::ecrans::CLASSE_FOND;
 use crate::ecrans::{
     absent, bouton_plein, calque, classe, contient as contient_octets, css, fixer_classes, fus, garder_classes, mapping, poser, poser_classes,
     regles_effets, va, visible_identique, Contexte, Css, Ecran, Pose, INFO_JOUEUR, P, STYLE_TITRE, TUILE_LISERE, VOILE_SURVOL, ZOOM,
@@ -21,7 +23,7 @@ use crate::ecrans::{
 use crate::hierarchie::{pct, plein, regle_vide, sans_clic, vider, MODE_AFFICHAGE, OP_EGAL, TYPE_PERSONNE};
 use crate::uiargs::make_comparison_binding;
 
-const VERSION_C: i64 = 5;
+const VERSION_C: i64 = 7;
 const ECART: f64 = 12.0;
 const MARGE: f64 = 14.0;
 /// % de la largeur
@@ -38,13 +40,12 @@ const CERCLE: f64 = 5.0;
 struct Cote {
     nom: &'static str,
     vif: [f64; 3],
-    devant: [f64; 3],
-    derriere: [f64; 3],
+    part: [f64; 3],
     terne: [f64; 3],
 }
 const COTES: [Cote; 2] = [
-    Cote { nom: "selectedleftplayer", vif: [0.949, 0.812, 0.114], devant: [0.91, 0.80, 0.15], derriere: [0.79, 0.68, 0.125], terne: [0.50, 0.48, 0.33] },
-    Cote { nom: "selectedrightplayer", vif: [0.29, 0.639, 0.941], devant: [0.32, 0.645, 0.91], derriere: [0.26, 0.545, 0.80], terne: [0.31, 0.405, 0.505] },
+    Cote { nom: "selectedleftplayer", vif: [0.949, 0.812, 0.114], part: [0.91, 0.80, 0.15], terne: [0.50, 0.48, 0.33] },
+    Cote { nom: "selectedrightplayer", vif: [0.29, 0.639, 0.941], part: [0.32, 0.645, 0.91], terne: [0.31, 0.405, 0.505] },
 ];
 /// texte sur une pastille pleine
 const SOMBRE: [f64; 4] = [0.07, 0.08, 0.10, 1.0];
@@ -66,6 +67,11 @@ const GEO: (f64, f64, f64, f64, f64) = (340.0, 238.0, 196.0, 116.0, 42.0);
 /// (fenêtre 1080p, grande fenêtre) en Grand, Moyen, Petit
 const ECHELLES: [[f64; 2]; 3] = [[0.96, 1.3], [1.0, 1.36], [1.1, 1.5]];
 const REPERES: [f64; 3] = [0.5, 0.75, 1.0];
+/// FM ne lisse ni le bord découpé d'une part ni ses côtés : anneau fin de la même couleur sur le bord (lui est lissé),
+/// et séparations de la pizza moderne sur les côtés
+const BORD: f64 = 3.0;
+/// rond de la couleur de la tuile : les pointes des parts se chevauchent au centre
+const CENTRE: f64 = 12.0;
 
 /// (donnée de FM, fr, en)
 const ATTRIBUTS: [(&str, &str, &str); 37] = [
@@ -201,6 +207,8 @@ const SANS_ATTRIBUTS: [&str; 16] =
 const PAGE: &str = "OnThePitchComparisonMainBlock";
 const ENTETE_FM: &str = "OnThePitchPlayerComparisonHeader";
 const RAPPORT_FM: &str = "OnThePitchComparisonReportTab";
+/// maximum d'une part (variable du poste + rang de la part), pour le comparer à la donnée de FM
+const VAR_MAX: &str = "uipickercomparaisonmax";
 const PREFIXE_C: &str = "UIPickerComparaison";
 const GRANDE_FENETRE: &str = "app.GridBreakpointIsLarge";
 /// SIVisible « nombre à virgule OP nombre à virgule » de FM
@@ -242,6 +250,25 @@ fn opaque(c: [f64; 3]) -> [f64; 4] {
 
 fn colonne() -> Css {
     fus(pleine(), css! { "flex-direction" => "column" })
+}
+
+/// valeur d'une variable de FM ; nombre à virgule écrit 2500E-3 : ni point ni virgule, lu pareil dans toutes les langues
+fn donnee_max(maximum: f64, entier: bool) -> String {
+    if entier {
+        format!("Int|{}|", maximum as i64)
+    } else if maximum.fract() == 0.0 {
+        format!("Float|{maximum}|")
+    } else {
+        format!("Float|{}E-3|", (maximum * 1000.0).round())
+    }
+}
+
+/// carré de côté d, centré dans son parent
+fn carre(d: f64) -> Css {
+    css! {
+        "position" => "absolute", "left" => pct(50.0), "top" => pct(50.0), "margin-left" => -d / 2.0, "margin-top" => -d / 2.0,
+        "width" => d, "height" => d,
+    }
 }
 
 fn centre() -> Css {
@@ -288,13 +315,13 @@ impl P<'_> {
                 let c = format!(".{}", classe_c(quoi, j));
                 portail::regle(&mut self.o, &[(&c, false), (".progress-bar-value", false)], props, None, 0)?;
             }
-            for (quoi, couleur) in [("devant", x.devant), ("derriere", x.derriere)] {
+            for (quoi, largeur) in [("part", GEO.0 / 2.0), ("bord", BORD)] {
                 let perso = |n: &str, ty: i64, v: Value| (-1, n.to_string(), vec![(ty, v)]);
                 let rien = || rgba([0.0; 3], 0.0);
                 let props = vec![
-                    perso("--track-width", 2, fl(GEO.0 / 2.0)),
+                    perso("--track-width", 2, fl(largeur)),
                     perso("--track-colour", 4, rien()),
-                    perso("--current-colour", 4, rgba(couleur, 1.0)),
+                    perso("--current-colour", 4, rgba(x.part, 1.0)),
                     perso("--line-width", 2, fl(0.0)),
                     perso("--line-colour", 4, rien()),
                 ];
@@ -564,26 +591,54 @@ impl P<'_> {
     }
 
     // ---------- la pizza
-    /// une part : cercle coupé (rayon = valeur, fonction de FM) > jauge ronde pleine, tournée ; parent centre
-    fn o_part(&mut self, k: &Outils, parent: i64, chemin: &str, maximum: f64, (i, n): (usize, usize), quoi: &str, j: usize) -> Result<()> {
+    /// une part : cercle coupé (rayon = valeur, fonction de FM) > jauge ronde pleine, tournée ; puis son bord
+    fn o_part(&mut self, k: &Outils, parent: i64, chemin: &str, maximum: f64, (i, n): (usize, usize), j: usize) -> Result<()> {
         let d = GEO.0;
-        let clip = copie(&mut self.o.t, &k.mb.echelle, parent, None, false, false)?;
-        regler_echelle(&mut self.o.t, clip, chemin, d / maximum)?;
-        let css = css! { "width" => 0, "height" => 0, "min-width" => 0, "min-height" => 0, "flex-shrink" => 0, "overflow" => "hidden" };
-        self.style(clip, fus(css, rond(9999.0)))?;
-        let g = jauge_pleine(&mut self.o.t, &k.mb.jauge, clip)?;
-        poser_classes(&mut self.o.t, g, &[&classe_c(quoi, j)]);
-        let css = css! {
-            "position" => "absolute", "left" => pct(50.0), "top" => pct(50.0), "margin-left" => -d / 2.0, "margin-top" => -d / 2.0,
-            "width" => d, "height" => d,
-        };
-        let angle = (i as f64 - 0.5) * 360.0 / n as f64 + ECART_DEG / 2.0; // 1re part centrée en haut
-        regle_ex(&mut self.o.f, &mut self.o.t, g, &css, Some(angle), None)
+        let angle = (i as f64 - 0.5) * 360.0 / n as f64; // 1re part centrée en haut
+        for bord in [false, true] {
+            let b = self.boite(parent, centre(), &[])?;
+            let clip = copie(&mut self.o.t, &k.mb.echelle, b, None, false, false)?;
+            regler_echelle(&mut self.o.t, clip, chemin, d / maximum)?;
+            if bord {
+                // 1 px de plus que la découpe de chaque côté, pour couvrir ses marches (FM : min + pente x valeur)
+                let mut args = args_de(&self.o.t, clip, "BindFunction")?;
+                for (a, v) in args.iter_mut().filter(|a| a.0 == T_SINGLE).zip([2.0, 2.0 + d / maximum]) {
+                    a.1 = (v as f32).to_le_bytes().to_vec();
+                }
+                poser_args(&mut self.o.t, clip, "BindFunction", &args);
+            }
+            let css = css! { "width" => 0, "height" => 0, "min-width" => 0, "min-height" => 0, "flex-shrink" => 0 };
+            // au-delà du maximum, le bord reste sur celui du disque
+            let plus = if bord { css! { "max-width" => d, "max-height" => d } } else { fus(css! { "overflow" => "hidden" }, rond(9999.0)) };
+            self.style(clip, fus(css, plus))?;
+            let g = jauge_pleine(&mut self.o.t, &k.mb.jauge, clip)?;
+            poser_classes(&mut self.o.t, g, &[&classe_c(if bord { "bord" } else { "part" }, j)]);
+            let css = if bord {
+                css! { "position" => "absolute", "left" => 0, "top" => 0, "width" => pct(100.0), "height" => pct(100.0) }
+            } else {
+                carre(d)
+            };
+            regle_ex(&mut self.o.f, &mut self.o.t, g, &css, Some(angle), None)?;
+        }
+        Ok(())
+    }
+
+    /// côtés des parts et centre, de la couleur de la tuile
+    fn o_separations(&mut self, pv: i64, n: usize) -> Result<()> {
+        stats90::pizza::separations(&mut self.o.t, &mut self.o.f, pv, GEO.0, n, -0.5)?;
+        let css = fus(carre(CENTRE), rond(CENTRE / 2.0));
+        calque(&mut self.o, self.src, pv, "", css, &[CLASSE_FOND])?;
+        Ok(())
     }
 
     /// la pizza des deux joueurs pour un poste
     fn o_dessin(&mut self, k: &Outils, geo: &Geo, pv: i64, stats: &[(&str, f64)]) -> Result<()> {
         let n = stats.len();
+        // parts jointives : les séparations font l'écart
+        let arc = (ECHELLE_ARC as f64 / n as f64).round() as i64;
+        let vars = vars_de(&mut self.o.t, pv).ok_or_else(|| absent("variables du poste"))?;
+        vars.retain(|v| v.get("m_name").and_then(Value::as_str) != Some(VAR_ARC));
+        vars.push(var(VAR_ARC, &format!("Int|{arc}|")));
         for b in REPERES {
             let d = geo.d * b;
             let css = css! {
@@ -598,13 +653,16 @@ impl P<'_> {
             let entier = STATS_ENTIERES.contains(cle) && !k.moneyball;
             let chemins = COTES.each_ref().map(|x| format!("{}.{donnee}{FIN}", x.nom));
             let [g, d] = [chemins[0].as_str(), chemins[1].as_str()];
+            let borne = format!("{VAR_MAX}{i}");
+            vars_de(&mut self.o.t, pv).ok_or_else(|| absent("variables du poste"))?.push(var(&borne, &donnee_max(*maximum, entier)));
             for (j, c) in [g, d].into_iter().enumerate() {
-                let b = self.boite(pv, centre(), &[])?;
-                self.o_part(k, b, c, *maximum, (i, n), "derriere", j)?;
+                self.o_part(k, pv, c, *maximum, (i, n), j)?;
             }
             for (j, (op, c)) in [(INF_EGAL, g), (SUP, d)].into_iter().enumerate() {
                 let v = self.o_compare(k, pv, op, [g, d], entier, centre())?;
-                self.o_part(k, v, c, *maximum, (i, n), "devant", j)?;
+                self.o_part(k, v, c, *maximum, (i, n), j)?;
+                let plein = self.o_compare(k, v, SUP_EGAL, [c, &borne], entier, centre())?;
+                self.o_part(k, plein, [d, g][j], *maximum, (i, n), 1 - j)?;
             }
             let a = (i as f64 * 360.0 / n as f64).to_radians();
             let (x, y) = (geo.lg / 2.0 + geo.rx * a.sin(), geo.hg / 2.0 - geo.ry * a.cos());
@@ -628,7 +686,7 @@ impl P<'_> {
                 }
             }
         }
-        Ok(())
+        self.o_separations(pv, n)
     }
 
     /// mécanique de la pizza du Moneyball (11 postes, départ sur le poste du 1er joueur) avec notre dessin ; rend
@@ -957,6 +1015,16 @@ mod tests {
             assert_eq!(cles.len(), 16);
             assert!(cles.iter().all(|c| ATTRIBUTS.iter().any(|x| x.0 == *c)));
             assert_eq!(cles.iter().collect::<std::collections::HashSet<_>>().len(), cles.len());
+        }
+    }
+
+    #[test]
+    fn comparaison_maximum() {
+        assert_eq!(donnee_max(4.0, true), "Int|4|");
+        for m in POSTES.iter().flat_map(|(_, s)| s.iter().map(|x| x.1)) {
+            let d = donnee_max(m, false);
+            assert!(!d.contains(['.', ',']));
+            assert_eq!(d.split('|').nth(1).unwrap().parse::<f64>().unwrap(), m);
         }
     }
 

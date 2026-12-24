@@ -6,6 +6,13 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 
 ## Français
 
+### v2.46 (24 décembre 2026)
+
+**Corrections**
+- **Comparaison de deux joueurs** : dans la pizza, quand les deux joueurs remplissent la même part, c'est maintenant la couleur du meilleur des deux qui s'affiche.
+- **Pizzas** (fiche joueur, comparaison, mode Moneyball) : bords plus doux, séparations nettes et régulières entre les parts. Dans la comparaison, chaque joueur a maintenant une seule couleur.
+- **Entraînement de la réserve et des jeunes** : en cliquant sur une séance du calendrier de l'équipe 2 ou des U19, la fenêtre montrait la semaine de l'équipe première. Elle montre maintenant celle de l'équipe choisie, et les camemberts de compréhension tactique sont aussi ceux de cette équipe.
+
 ### v2.45 (24 décembre 2026)
 
 **Installation beaucoup plus rapide**
@@ -1615,6 +1622,13 @@ Six écrans du jeu refaits à neuf, dans un même style : des cartes aux couleur
 ---
 
 ## English
+
+### v2.46 (24 December 2026)
+
+**Fixes**
+- **Comparing two players**: in the pizza chart, when both players fill the same slice, the colour of the better one now shows.
+- **Pizza charts** (player profile, comparison, Moneyball mode): smoother edges, with clean and even gaps between slices. In the comparison, each player now has a single colour.
+- **Reserve and youth team training**: when you clicked a session in the calendar of the B team or the U19s, the window showed the first team's week. It now shows the week of the team you chose, and the tactical understanding charts are that team's too.
 
 ### v2.45 (24 December 2026)
 

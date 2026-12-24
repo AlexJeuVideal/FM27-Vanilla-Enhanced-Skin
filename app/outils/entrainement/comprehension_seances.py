@@ -6,8 +6,7 @@ infobulle) au bout à droite de chaque séance tactique :
 - blocs de Nouveau programme : Training_TrainingSession_Any_Flex_Edit_Custom ;
 - option comprehension_seances_vue = oui (pas de base : chargement plus long) : cases de la Vue d'ensemble
   (Training_TrainingSession_Any_MaxRes / StandardRes / Flex, réécrites par Kinito echange_seances : SUIVANTS).
-Donnée : relais `team` = human.team (BindingRemapper typé Team) > relais de la tuile TacticalEffectivenessTile_4x4
-recopié > WrappedObjectList (copie de TrainingSessionDetails #tactical-focus-list) sur
+Donnée : `team` reçu de l'écran (jamais redéfini : v3) > relais de la tuile TacticalEffectivenessTile_4x4 recopié > WrappedObjectList (copie de TrainingSessionDetails #tactical-focus-list) sur
 effectiveness.TacticalUnderstanding.TacticalAreasKeyFactors ; cellule = modèle libre PlayerFitnessCell réécrit (copie
 de TacticalEffectivenessKeyFactorCell) qui ne garde que le domaine de la séance (item.PropertyValue ou
 event.SessionType == n, puis factor.Type == n + 13).
@@ -42,7 +41,8 @@ MODELE_PLANNING = "Training_TrainingSession_Any_Flex_Edit_Custom"   # Nouveau pr
 MODELES_VUE = ["Training_TrainingSession_Any_MaxRes", "Training_TrainingSession_Any_StandardRes",
                "Training_TrainingSession_Any_Flex"]   # Vue d'ensemble (option)
 MODELES_ESSAI = ["Training_TrainingSession_Any_Flex_Edit_Session"]   # sondes v8 / v9 de l'essai
-VERSION = 2   # v1 = essai v11 ; v2 : cases de la Vue d'ensemble sans relais `team` (elles reçoivent l'équipe affichée)
+VERSION = 3   # v1 = essai v11 ; v2 : cases de la Vue d'ensemble sans relais `team` (elles reçoivent l'équipe affichée) ;
+              # v3 : plus aucun relais `team` (la fenêtre des séances repassait sur l'équipe première)
 PREFIXE = "UIPickerComprehension"
 PREFIXES = (PREFIXE, "UIPickerEssaiComprehension")   # essai : remplacé
 NOM = f"{PREFIXE}-v{VERSION}"
@@ -230,10 +230,9 @@ def retirer_bloc(modele):
     return f"{modele} : camembert retiré"
 
 
-def bloc_camembert(modele, relais_equipe=True):
+def bloc_camembert(modele):
     """camembert de la séance au bout à droite du bloc (après #Name). Retourne un message
-    relais_equipe : `team` = human.team ; non = l'équipe que la case reçoit (sinon entraînements de l'équipe première
-    partout)"""
+    `team` = l'équipe que la case reçoit ; le redéfinir remet l'équipe première dans tout l'écran"""
     o = fc.ouvrir(modele)
     if o is None:
         return f"{modele} introuvable"
@@ -248,23 +247,15 @@ def bloc_camembert(modele, relais_equipe=True):
         return f"{modele} : #Name ou relais introuvable"
     ligne = t.parent[nom]
     i = t.children(ligne).index(nom) + 1
-    boites = []
-    if relais_equipe:
-        r1 = relais(t, s, rs, ligne, i, f"{NOM}-bloc-relais-equipe", "team", "human.team", TYPE_EQUIPE)
-        boites.append(r1)
-        r2 = relais_tuile(t, s, rs, r1, f"{NOM}-bloc-relais-tuile")
-    else:
-        r2 = relais_tuile(t, s, rs, ligne, f"{NOM}-bloc-relais-tuile", i)
+    r2 = relais_tuile(t, s, rs, ligne, f"{NOM}-bloc-relais-tuile", i)
     if r2 is None:
         return f"{SOURCE_TUILE} : relais de la tuile introuvable"
     lc = liste_camemberts(t, r2, f"{NOM}-bloc-camemberts")
     if lc is None:
         return f"{SOURCE_LISTE} : liste #tactical-focus-list introuvable"
-    boites.append(r2)
-    for x in boites + [lc]:
+    for x in (r2, lc):
         t.elem(x)["m_Classes"] = t.elem(x)["m_Classes"] + ["align-items-center", "flex-no-shrink-class"]
-    for x in boites:
-        t.elem(x)["m_Classes"] = t.elem(x)["m_Classes"] + ["flex-grow-class", "justify-content-end"]
+    t.elem(r2)["m_Classes"] = t.elem(r2)["m_Classes"] + ["flex-grow-class", "justify-content-end"]
     fc.enregistrer(*o)
     return f"{modele} : camembert posé"
 
@@ -286,14 +277,11 @@ def liste_seances():
     if rs is None:
         return f"{SOURCE_RELAIS} : BindingRemapper typé équipe introuvable"
     ligne = t.parent[src]
-    r1 = relais(t, s, rs, ligne, t.children(ligne).index(src) + 1, f"{NOM}-relais-equipe", "team", "human.team",
-                TYPE_EQUIPE)
-    r2 = relais_tuile(t, s, rs, r1, f"{NOM}-relais-tuile")
+    r2 = relais_tuile(t, s, rs, ligne, f"{NOM}-relais-tuile", t.children(ligne).index(src) + 1)
     if r2 is None:
         return f"{SOURCE_TUILE} : relais de la tuile introuvable"
-    for x in (r1, r2):   # tout à droite de la ligne, centré en hauteur sur le texte
-        t.elem(x)["m_Classes"] = t.elem(x)["m_Classes"] + ["flex-grow-class", "justify-content-end",
-                                                           "align-items-center"]
+    # tout à droite de la ligne, centré en hauteur sur le texte
+    t.elem(r2)["m_Classes"] = t.elem(r2)["m_Classes"] + ["flex-grow-class", "justify-content-end", "align-items-center"]
     sv, vis = visible_model()
     if vis is None:
         return "SIVisible (BindIntToVisible) de FM introuvable"
@@ -317,7 +305,7 @@ def cmd_appliquer():
     msgs.append(bloc_camembert(MODELE_PLANNING))
     for x in MODELES_VUE:
         if avec_vue():
-            msgs.append(bloc_camembert(x, relais_equipe=False))
+            msgs.append(bloc_camembert(x))
         else:
             msgs.append(retirer_bloc(x) or f"{x} : rien (option Vue d'ensemble : non)")
     msgs.append(liste_seances())

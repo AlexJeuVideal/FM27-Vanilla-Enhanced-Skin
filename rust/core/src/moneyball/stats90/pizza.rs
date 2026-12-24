@@ -1,15 +1,16 @@
 //! Pizza de la fiche joueur, dessin moderne (v2.39, option `pizza_style`) : chaque poste de la pizza classique est redessiné
 //! sur place. Mêmes données, postes, boutons, légende et paliers rouge -> vert, teintes adoucies ; le genre colore le nom.
-//! Piste de fond pâle, parts espacées, centre évidé, repères fins, liseré au bout de la part (il cache aussi le bord
+//! Piste de fond pâle, parts jointives séparées par des traits de la couleur de la tuile, centre évidé, repères fins, liseré au bout de la part (il cache aussi le bord
 //! crénelé du découpage). Le mode Moneyball a le même dessin (v2.41) : diamètre, étiquettes et textes d'après le cadre de
 //! chaque place ([`Dessin::pour`]).
 
 use super::*;
 
-const CLASSE_PIZZA: &str = "uipicker-pizza-moderne-v2";
+const CLASSE_PIZZA: &str = "uipicker-pizza-moderne-v3";
 /// centre évidé (part du rayon) : valeur 0 = au bord du creux
 const CREUX: f64 = 0.14;
-const ECART: f64 = 2.4;
+/// FM ne lisse pas les côtés d'une part : séparations de la couleur de la tuile, (largeur, opacité) du plus large au plus net
+const SEPARATIONS: [(f64, f64); 3] = [(4.0, 0.35), (3.0, 0.55), (2.0, 1.0)];
 const LISERE: f64 = 3.0;
 const PALIERS: [[f64; 3]; 5] =
     [[0.80, 0.36, 0.34], [0.86, 0.54, 0.33], [0.87, 0.74, 0.40], [0.42, 0.70, 0.46], [0.23, 0.56, 0.42]];
@@ -155,7 +156,7 @@ fn part(c: &Ctx, t: &mut Modele, f: &mut Feuille, pv: i64, diametre: f64, k: usi
     let calque = t.enfants(pv).last().copied().ok_or_else(perdu)?;
     let clip = t.enfants(calque).first().copied().ok_or_else(perdu)?;
     let jauges = t.enfants(clip);
-    let angle = k as f64 * 360.0 / n as f64 + ECART / 2.0;
+    let angle = k as f64 * 360.0 / n as f64;
     for (i, &j) in jauges.iter().enumerate() {
         t.set_classes(j, vec![format!("uipicker-pizza-part-{i}")]);
         let d = diametre * creuser(BORNES[i]);
@@ -200,6 +201,39 @@ fn part(c: &Ctx, t: &mut Modele, f: &mut Feuille, pv: i64, diametre: f64, k: usi
     )?;
     let css = [("position", mot("absolute")), ("left", fl(0.0)), ("top", fl(0.0)), ("width", pc(100.0)), ("height", pc(100.0))];
     regle_ex(f, t, lisere, &css, Some(angle), None)
+}
+
+/// côtés des n parts, du centre au bord ; `depart` : premier côté, en parts (0 = en haut)
+pub(in crate::moneyball) fn separations(t: &mut Modele, f: &mut Feuille, pv: i64, diametre: f64, n: usize, depart: f64) -> Result<()> {
+    let d = diametre + 4.0;
+    for i in 0..n {
+        let rayon = plain(t, pv, None, &[], "")?;
+        let css = [
+            ("position", mot("absolute")),
+            ("left", pc(50.0)),
+            ("top", pc(50.0)),
+            ("margin-left", fl(-d / 2.0)),
+            ("margin-top", fl(-d / 2.0)),
+            ("width", fl(d)),
+            ("height", fl(d)),
+        ];
+        regle_ex(f, t, rayon, &css, Some((i as f64 + depart) * 360.0 / n as f64), None)?;
+        crate::hierarchie::sans_clic(t, rayon);
+        for (l, opacite) in SEPARATIONS {
+            let trait_ = plain(t, rayon, None, &[crate::ecrans::CLASSE_FOND], "")?;
+            let css = [
+                ("position", mot("absolute")),
+                ("left", fl((d - l) / 2.0)),
+                ("top", fl(0.0)),
+                ("width", fl(l)),
+                ("height", fl(d / 2.0)),
+                ("opacity", fl(opacite)),
+            ];
+            regle(f, t, trait_, &css)?;
+            crate::hierarchie::sans_clic(t, trait_);
+        }
+    }
+    Ok(())
 }
 
 /// valeur en gros, nom en petit ; le coin le plus proche est à ECART_ETIQ du disque, le texte part vers l'extérieur
@@ -253,7 +287,7 @@ pub(in crate::moneyball) fn dessiner(
     for r in t.enfants(pv) {
         retirer(t, r);
     }
-    let arc = (ECHELLE_ARC as f64 * (360.0 / n as f64 - ECART) / 360.0).round() as i64;
+    let arc = (ECHELLE_ARC as f64 * 1.0 / n as f64).round() as i64;
     sd_set(t, pv, "ValueVariables", Value::List(vec![var(VAR_ARC, &format!("Int|{arc}|"))]));
     for b in REPERES {
         let d = dessin.diametre * creuser(b);
@@ -270,6 +304,7 @@ pub(in crate::moneyball) fn dessiner(
     for (k, (cle, maximum)) in stats.iter().enumerate() {
         part(c, t, f, pv, dessin.diametre, k, n, stat(cle).0, *maximum)?;
     }
+    separations(t, f, pv, dessin.diametre, n, 0.0)?;
     let mut erreurs = 0;
     for (k, (cle, _)) in stats.iter().enumerate() {
         erreurs += usize::from(!etiquette(c, t, f, pv, k, n, cle, dessin)?);
