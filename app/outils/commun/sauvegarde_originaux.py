@@ -56,6 +56,7 @@ FICHIERS = [
     "initscene-assets_assets_all.bundle",     # match_vitesses (liste des vitesses du menu)
     "scenes_scenes_initscene.bundle",         # match_vitesses (liste des vitesses du match)
     "match-assets_assets_all.bundle",         # match_camera_limites v4 (limites des modes de caméra)
+    "ui-visualtreeassets_assets_introvisualtreeassetpreload.bundle",   # popup_maj (menu principal), Rust seulement
 ]
 # (scenes_scenes_initscene.bundle : écrit par essai_echelle_1080p v2 le 2026-11-12, abandonné le jour même : contenu
 #  identique à l'original, seule la compression change ; revenu le 2026-11-13 avec match_vitesses)

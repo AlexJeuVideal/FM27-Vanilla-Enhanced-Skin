@@ -835,6 +835,12 @@ static class Desinstallation
             return;
         }
         Registry.CurrentUser.DeleteSubKeyTree(Programme.CLE, false);
+        // adresse fm27skin:// (bouton de FM « Quitter et mettre à jour ») : seulement si elle ouvre CETTE app
+        const string adresse = @"Software\Classes\fm27skin";
+        bool notre;
+        using (RegistryKey k = Registry.CurrentUser.OpenSubKey(adresse + @"\shell\open\command"))
+            notre = k != null && ("" + k.GetValue("")).IndexOf(dossier.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase) >= 0;
+        if (notre) Registry.CurrentUser.DeleteSubKeyTree(adresse, false);
         Dire(Programme.T(Programme.NOM + " est désinstallé.", Programme.NOM + " is uninstalled."));
     }
 }

@@ -432,9 +432,10 @@ impl Serveur {
     fn devenues_de_base(&self, s: &Sortie) {
         // ecran_prets (v2.36) : écran tout neuf, le Setup passé sur une ancienne version garde les marqueurs du joueur
         // ecran_portail, ecran_medical, ecran_profil_entraineur : pareil (v2.39) ; ecran_data_hub, fiche_data (v2.41) ; les 6 derniers (v2.43)
-        const DEVENUES: [&str; 13] = [
+        const DEVENUES: [&str; 14] = [
             "fiche_stats90", "ecran_prets", "ecran_portail", "ecran_medical", "ecran_profil_entraineur", "ecran_data_hub", "fiche_data",
             "ecran_honneurs", "ecran_vision", "ecran_avant_match", "ecran_rapport_match", "ecran_comparaison", "rapport_profondeur",
+            "popup_maj",
         ];
         if self.guru() {
             return;

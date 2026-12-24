@@ -72,6 +72,7 @@ pub mod outils;
 pub mod palmares_images;
 pub mod pastilles;
 pub mod photos;
+pub mod popup_maj;
 pub mod pouces;
 pub mod rapport_diminutif;
 pub mod rapport_recrutement;

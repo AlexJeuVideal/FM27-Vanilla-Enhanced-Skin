@@ -1,0 +1,44 @@
+# Fenêtre « nouvelle version du skin » du menu principal de FM : met en ligne le dossier popup/ (un petit fichier par
+# ancienne version) sur la branche popup-maj, seulement quand une release est PUBLIÉE (pas au brouillon).
+# In-game "new skin version" window: publishes popup/ (one small file per older version) to the popup-maj branch, only
+# once a release is PUBLISHED (not while it is a draft).
+
+name: Popup
+
+on:
+  release:
+    types: [published]
+  # à la main, si besoin : relancer depuis le tag de la dernière release
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  popup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fichiers faits pour cette version
+        run: |
+          v="v$(cat popup/version.txt)"
+          if [ "$v" != "$GITHUB_REF_NAME" ]; then
+            echo "popup/ est fait pour $v, pas pour $GITHUB_REF_NAME"
+            exit 1
+          fi
+
+      # branche refaite en entier à chaque fois (un seul commit) : elle ne grossit pas
+      - name: Branche popup-maj
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          mkdir "$RUNNER_TEMP/b"
+          cp -r popup "$RUNNER_TEMP/b/1"
+          cd "$RUNNER_TEMP/b"
+          git init -q -b popup-maj
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "$GITHUB_REF_NAME"
+          git push -f "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" popup-maj

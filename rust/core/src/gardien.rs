@@ -33,6 +33,7 @@ pub const FICHIERS: &[&str] = &[
     "initscene-assets_assets_all.bundle",
     "scenes_scenes_initscene.bundle",
     "match-assets_assets_all.bundle",
+    crate::popup_maj::BUNDLE,
 ];
 
 const MARQUE: &[u8] = b"uipicker";

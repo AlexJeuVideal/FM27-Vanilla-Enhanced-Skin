@@ -51,6 +51,11 @@ Free code signing provided by SignPath.io, certificate by SignPath Foundation:
 
 ## Vie privée / Privacy
 
+Avec le skin installé, FM demande aussi un petit fichier à GitHub à chaque lancement, pour prévenir quand une nouvelle
+version est sortie (l'adresse ne contient que la version du skin ; se coupe dans l'app).
+With the skin installed, FM also requests one small file from GitHub each time it starts, to tell you when a new version
+is out (the address only contains the skin version; can be turned off in the app).
+
 L'app ne collecte rien et n'envoie aucune donnée personnelle. Elle se connecte seulement à GitHub (recherche de mise à
 jour au démarrage, téléchargement d'une nouvelle version). Les liens (YouTube, Twitch, Discord, X) ne s'ouvrent que si
 on clique dessus.

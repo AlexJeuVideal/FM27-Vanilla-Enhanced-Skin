@@ -6,6 +6,16 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 
 ## Français
 
+### v2.47
+
+**Nouveau : FM te prévient quand une mise à jour du skin est sortie**
+- Au lancement de FM, une fenêtre s'affiche au menu principal quand une nouvelle version du skin est disponible, avec ta version et la nouvelle. « Continuer sans la mise à jour » la ferme ; « Quitter et mettre à jour » ferme FM et ouvre l'app du skin.
+- Si ton skin est à jour ou si tu n'as pas internet, rien ne s'affiche.
+- Sur Linux et Mac, le bouton ouvre la page de téléchargement au lieu de l'app.
+- Pour le savoir, FM demande un petit fichier à GitHub à chaque lancement : rien sur toi ni sur ta partie n'est envoyé. Pour t'en passer : dans l'app, Fonctions du skin > Menu principal et haut de l'écran.
+
+Après la mise à jour, réinstalle le skin depuis l'app, FM fermé. La fenêtre servira à partir de la version suivante.
+
 ### v2.46 (24 décembre 2026)
 
 **Corrections**
@@ -1622,6 +1632,16 @@ Six écrans du jeu refaits à neuf, dans un même style : des cartes aux couleur
 ---
 
 ## English
+
+### v2.47
+
+**New: FM tells you when a skin update is out**
+- When FM starts, a window appears on the main menu if a new version of the skin is available, showing your version and the new one. "Continue without updating" closes it; "Quit and update" closes FM and opens the skin app.
+- If your skin is up to date or you are offline, nothing appears.
+- On Linux and Mac, the button opens the download page instead of the app.
+- To know this, FM asks GitHub for one small file each time it starts: nothing about you or your save is sent. If you would rather not have it: in the app, Skin features > Main menu and top of the screen.
+
+After updating, reinstall the skin from the app, with FM closed. You will see the window from the next version on.
 
 ### v2.46 (24 December 2026)
 

@@ -49,6 +49,13 @@ fn positions(hay: &[u8], motif: &[u8; 4]) -> Vec<usize> {
     hay.windows(4).enumerate().filter(|(_, w)| *w == motif).map(|(i, _)| i).collect()
 }
 
+/// À côté puis renommé : jamais de catalogue à moitié écrit.
+pub fn ecrire(cat: &Path, data: &[u8]) -> Result<(), String> {
+    let tmp = cat.with_extension("bin.uipicker");
+    std::fs::write(&tmp, data).map_err(|e| format!("{} : {e}", tmp.display()))?;
+    std::fs::rename(&tmp, cat).map_err(|e| format!("{} : {e}", cat.display()))
+}
+
 /// Dossier des bundles (`aa/StandaloneWindows64`, Mac : `StandaloneOSX`) sous `aa`.
 fn dossier_bundles(aa: &Path) -> Option<PathBuf> {
     ["StandaloneWindows64", "StandaloneOSX"].iter().map(|d| aa.join(d)).find(|d| d.is_dir())
@@ -116,9 +123,7 @@ pub fn regler(aa: &Path, backups: &Path) -> Result<Vec<String>, String> {
         }
     }
     if change {
-        let tmp = aa.join("catalog.bin.uipicker");
-        std::fs::write(&tmp, &catalogue).map_err(|e| format!("{} : {e}", tmp.display()))?;
-        std::fs::rename(&tmp, &cat).map_err(|e| format!("{} : {e}", cat.display()))?;
+        ecrire(&cat, &catalogue)?;
     }
     let m: serde_json::Map<String, Value> =
         connus.into_iter().map(|(k, (o, c))| (k, json!({"offset": o, "crc": c}))).collect();

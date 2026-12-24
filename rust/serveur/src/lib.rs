@@ -14,6 +14,7 @@ use std::time::Instant;
 use serde_json::{Value, json};
 
 pub mod actions;
+mod adresse_app;
 pub mod chemin_jeu;
 pub mod etat_app;
 pub mod installation;
@@ -38,7 +39,8 @@ pub(crate) const LANGUES_NOMS: [(&str, &str); 12] = [
 ];
 
 /// Fonctions dont le script est porté en Rust (servies par ce serveur).
-const PORTES: [&str; 113] = [
+const PORTES: [&str; 114] = [
+    "popup_maj", // Rust seulement (2026-12-24)
     // écrans modernes (skin v2.36), Rust seulement
     "ecran_hierarchie",
     "ecran_cercles",
@@ -1117,6 +1119,9 @@ impl Serveur {
         }
         if let Some(e) = fm27_core::ecrans::ecran(nom) {
             return self.action_ecran(&jeu, e, type_action == "appliquer");
+        }
+        if nom == fm27_core::popup_maj::NOM {
+            return self.action_popup_maj(&jeu, type_action == "appliquer");
         }
         if nom == "etoiles_staff" {
             return self.action_etoiles_staff(&jeu, type_action == "appliquer");
@@ -4582,6 +4587,46 @@ impl Serveur {
         }
     }
 
+    /// `popup_maj` (Rust seulement) : fenêtre « nouvelle version du skin » au menu principal, toujours refaite depuis
+    /// l'original ; l'adresse demandée par FM porte la version du skin posé. Le catalogue d'abord : seul, il ne change rien.
+    fn action_popup_maj(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
+        use fm27_core::typetree::Error;
+        use fm27_core::{popup_maj, separateur, Atelier};
+        let outil = fm27_core::Outil::nouveau(&self.skin, jeu, popup_maj::NOM, popup_maj::NOM, &[]);
+        let g = &outil.gardien;
+        let menu = jeu.join(popup_maj::BUNDLE);
+        let faire = || -> fm27_core::typetree::Result<Vec<String>> {
+            if !appliquer {
+                outil.desmarquer()?;
+                if popup_maj::posee(&Atelier::ouvrir(&menu)?) {
+                    g.restore(&menu)?;
+                }
+                return Ok(vec!["menu principal remis d'origine".into()]); // catalogue : `regler_catalogue`, en fin de tâche
+            }
+            let (a, b) = maj::version_de(&self.version()).ok_or_else(|| Error("version du skin illisible".into()))?;
+            let original = |p: &std::path::Path| Some(g.backup_path(p)).filter(|b| b.is_file()).unwrap_or_else(|| p.to_path_buf());
+            g.ensure_original(&menu)?;
+            let mut atelier = Atelier::ouvrir(&original(&menu))?;
+            let sources = separateur::VTA
+                .iter()
+                .map(|b| Atelier::ouvrir(&original(&jeu.join(b))))
+                .collect::<fm27_core::typetree::Result<Vec<_>>>()?;
+            let tx = |fr: &str, en: &str| self.texte_skin(fr, en);
+            popup_maj::poser(&mut atelier, &sources, &popup_maj::Textes::nouveau(&tx))?;
+            let cat = jeu.parent().unwrap_or(jeu).join("catalog.bin");
+            let lu = std::fs::read(&cat).map_err(|e| Error(format!("{} : {e}", cat.display())))?;
+            let adresse = popup_maj::adresse(&format!("{a}.{b}"), jeu.ends_with("StandaloneOSX"));
+            fm27_core::catalogue_crc::ecrire(&cat, &popup_maj::catalogue_poser(&lu, &adresse)?).map_err(Error)?;
+            atelier.sauver_dans(&menu, g)?;
+            outil.marquer()?;
+            Ok(vec!["fenêtre posée au menu principal".into(), format!("adresse demandée par FM : {adresse}")])
+        };
+        match faire() {
+            Ok(msgs) => (200, json!({"message": "ok", "details": msgs})),
+            Err(e) => (400, json!({"message": e.to_string()})),
+        }
+    }
+
     /// `etoiles_staff` (Rust seulement) : appliquer = cellule (depuis l'original), colonnes de NonPlayerTableFactory,
     /// groupe du menu de la recherche de staff (nom dans la langue du skin), marqueur ; retirer = menu, colonnes,
     /// cellule.
@@ -4889,6 +4934,18 @@ impl Serveur {
                 }
             }
         }
+        // menu principal d'origine (retrait, désinstallation) : l'image de la popup sort du catalogue
+        let popup = || -> Result<(), String> {
+            let cat = aa.join("catalog.bin");
+            let Some(sans) = std::fs::read(&cat).ok().and_then(|b| fm27_core::popup_maj::catalogue_retirer(&b)) else { return Ok(()) };
+            let menu = self.jeu_aa().unwrap_or_default().join(fm27_core::popup_maj::BUNDLE);
+            let menu = fm27_core::Atelier::ouvrir(&menu).map_err(|e| e.to_string())?;
+            if fm27_core::popup_maj::posee(&menu) { Ok(()) } else { fm27_core::catalogue_crc::ecrire(&cat, &sans) }
+        };
+        if let (Err(e), Some(s)) = (popup(), s) {
+            s.ligne(format!("catalogue : {e}"));
+        }
+        self.adresse_app();
     }
     pub fn ecouter(&self, adresse: &str) -> std::io::Result<()> {
         self.ecouter_sur(TcpListener::bind(adresse)?)
@@ -5034,7 +5091,7 @@ mod tests {
         let (base, s) = serveur_banc("etat");
         let e = s.etat();
         assert_eq!(e["langue"], "en");
-        assert_eq!(e["fonctions"].as_array().unwrap().len(), 103); // skin v2.43 (+ 6) ; skin v2.41 (+ 2) ; skin v2.39 (+ 3) ; skin v2.37 (+ tactiques_jeunes) ; skin v2.36 (+ ecran_prets) ; v2.35 (+ 3) ; v2.33 (+ selections_retirer) ; v2.27 (+ moneyball) ; v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
+        assert_eq!(e["fonctions"].as_array().unwrap().len(), 104); // skin v2.43 (+ 6) ; skin v2.41 (+ 2) ; skin v2.39 (+ 3) ; skin v2.37 (+ tactiques_jeunes) ; skin v2.36 (+ ecran_prets) ; v2.35 (+ 3) ; v2.33 (+ selections_retirer) ; v2.27 (+ moneyball) ; v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
         assert_eq!(e["categories"].as_array().unwrap().len(), 22);
         // serveur.py installe() : une empreinte écrite dans backups (pas un marqueur)
         assert_eq!(e["installation"]["installe"], false);
@@ -5066,7 +5123,7 @@ mod tests {
         assert_eq!(code, 200);
         assert!(corps.contains("\"fonctions\""));
         let v: Value = serde_json::from_str(&corps).unwrap();
-        assert_eq!(v["fonctions"].as_array().unwrap().len(), 103); // skin v2.43 (+ 6) ; skin v2.41 (+ 2) ; skin v2.39 (+ 3) ; skin v2.37 (+ tactiques_jeunes) ; skin v2.36 (+ ecran_prets) ; v2.35 (+ 3) ; v2.33 (+ selections_retirer) ; v2.27 (+ moneyball) ; v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
+        assert_eq!(v["fonctions"].as_array().unwrap().len(), 104); // skin v2.43 (+ 6) ; skin v2.41 (+ 2) ; skin v2.39 (+ 3) ; skin v2.37 (+ tactiques_jeunes) ; skin v2.36 (+ ecran_prets) ; v2.35 (+ 3) ; v2.33 (+ selections_retirer) ; v2.27 (+ moneyball) ; v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
         assert_eq!(v["options"].as_array().unwrap().len(), 36); // skin v2.43 (+ 2) ; skin v2.41 (+ portail_texte) ; skin v2.39 (+ 3) ; skin v2.36 (+ 5) ; skin v2.35 (+ stade_match_voile, comprehension_seances_vue) ; v2.17 (medias_entrainement retirée)
         assert!(v["fonctions"][0].get("options").is_some());
         let fmguru = v["options"]

@@ -21,7 +21,7 @@ CATEGORIES = [
     ("match", "Match", "Match"),
     ("calendrier", "Portail et calendrier", "Portal and calendar"),
     ("tableaux", "Tableaux de joueurs (colonnes)", "Player tables (columns)"),
-    ("haut_du_jeu", "Haut de l'écran", "Top of the screen"),
+    ("haut_du_jeu", "Menu principal et haut de l'écran", "Main menu and top of the screen"),
     ("theme", "Couleurs (fond, barres du haut, accent)", "Colours (background, top bars, accent)"),
     # ajouts de Kinito (outils\kinito\, scripts gardés tels quels) : app = section Kinito de la page « Features
     # additionnelles » (ex-Options), pas dans « Fonctions du skin ». De base (2026-11-12) : tous activés sauf les
@@ -530,6 +530,10 @@ FONCTIONS = {
     "prochain_match_domicile": dict(cat="haut_du_jeu", textes=True,
                                     fr="(D) / (E) (domicile / extérieur) après le prochain adversaire",
                                     en="(H) / (A) (home / away) after the next opponent"),
+    # 2026-12-24 : en Rust seulement (app seule) ; essai essai_popup_maj v6 validé en jeu
+    "popup_maj": dict(cat="haut_du_jeu", textes=True,
+                      fr="Menu principal : une fenêtre te prévient quand une nouvelle version du skin est sortie",
+                      en="Main menu: a window tells you when a new version of the skin is out"),
     # --- Fond des pages ---
     "theme_fond": dict(cat="theme", facultatif=True, toujours=True,
                        fr="Couleur du fond des pages (ex. 30 rouge, 30 #3C3F45)",
@@ -794,6 +798,7 @@ OU = {
     "rencontres_place_championnat": ("Portail > Calendrier > Rencontres", "Portal > Calendar > Fixtures"),
     "colonne_personnalite": _TABLEAUX, "colonne_temperament": _TABLEAUX, "nation_drapeau_seul": _TABLEAUX, "moral_icone_seule": _TABLEAUX,
     "prochain_match_domicile": ("Barre du haut", "Top bar"),
+    "popup_maj": ("Menu principal", "Main menu"),
     "rapport_recrutement_fm24": ("Recrutement > Joueurs recommandés > Rapports",
                                  "Scouting > Recommended players > Reports"),
     "theme_fond": ("Tout le jeu", "Whole game"), "couleurs_interface": ("Barre du haut, Tactiques, tuiles, match",
@@ -894,6 +899,7 @@ ORDRE_SKIN = [
     "ecran_etat_esprit", "ecran_finances", "ecran_portail", "ecran_medical", "ecran_profil_entraineur",
     "ecran_data_hub", "ecran_histoire", "ecran_honneurs", "ecran_club_ensemble", "ecran_vision", "ecran_avant_match",
     "ecran_rapport_match",
+    "popup_maj",   # Rust seulement, 2026-12-24 : seul à écrire le bundle du menu principal : n'importe où
     "graphes_finances",   # après les écrans des Finances (FinanceOverviewGraphsBlock) et ecran_club_ensemble (sa courbe)
     # 2026-12-12 : choix Attributs / Polygone / Stats /90 de la fiche, après tout ce qui écrit PlayerAttributesLargeBlock
     "fiche_stats90",
@@ -1069,6 +1075,7 @@ ESSAIS = ["essai_noms_installations", "essai_retour_entrainement", "essai_ids_at
           "essai_lueur_club",     # 2026-12-10 : lueur du club sous la 2e barre (SecondaryNavigationBar)
           "essai_ecrans_console",     # 2026-12-17 : écrans FM Console dans les menus PC
           "essai_tuiles_cachees",   # 2026-12-17 : tuiles de FM jamais proposées, ajoutées aux choix ⌄ (4 listes)
+          "essai_popup_maj",   # 2026-12-24 : devenu la fonction popup_maj (Rust, v2.47) ; gardé pour retirer l'essai
           ]
 # (essai_tactiques_jeunes v1 : devenu la fonction tactiques_jeunes le 2026-12-18, en Rust seulement ; script rangé
 #  dans archives\essais ; la fonction reprend et retire les entrées de l'essai)
