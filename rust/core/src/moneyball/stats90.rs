@@ -21,7 +21,7 @@ pub(super) const NOM_S90: &str = "UIPickerStats90";
 const NOM_VUE_S90: &str = "UIPickerStats90Vue";
 const NOM_PIZZA_S90: &str = "UIPickerStats90Pizza";
 const REPERE_S90: &str = "--uipicker-stats90";
-pub(super) const NOM_CHOIX: &str = "UIPickerStats90Choix";
+pub(crate) const NOM_CHOIX: &str = "UIPickerStats90Choix";
 pub(super) const NOM_CACHE_FM: &str = "UIPickerStats90BoutonFM";
 const CLASSE_AIG: &str = "uipicker-stats90-aiguillage";
 const PREF_ENTETE: &str = "uipicker-stats90-entete-r";
@@ -621,6 +621,12 @@ pub(super) fn cacher_bouton_fm(f: &mut Feuille, t: &mut Modele, entete: i64) -> 
     Ok(true)
 }
 
+/// nos icônes encore directement dans l'en-tête d'Infos (fiche_joueur_plus refaite après nous les emballait, jusqu'à la v2.43,
+/// dans un bloc caché en Large)
+pub(super) fn choix_en_place(t: &Modele) -> bool {
+    entete_infos(t).is_some_and(|e| t.enfants(e).iter().any(|&k| t.nom(k) == NOM_CHOIX))
+}
+
 // ---------------------------------------------------------------- pose / retrait
 /// retire le conteneur r en remettant ses enfants à sa place
 pub(super) fn deballer(t: &mut Modele, r: i64) -> Result<()> {
@@ -736,7 +742,7 @@ fn construire(l: &Lecture, t: &mut Modele, f: &mut Feuille, moderne: bool) -> Re
 fn s90_appliquer(l: &Lecture, moderne: bool) -> Result<Etape> {
     let Some(mut o) = l.ouvrir(MODELE, false)? else { return Ok((vec![format!("{MODELE} introuvable")], vec![])) };
     let mut ecrits = Vec::new();
-    if a_nom_classe(&o.t, NOM_S90, &sx(CLASSE_S90)) && pizza::est_moderne(&o.t) == moderne {
+    if a_nom_classe(&o.t, NOM_S90, &sx(CLASSE_S90)) && pizza::est_moderne(&o.t) == moderne && choix_en_place(&o.t) {
         // fiche_joueur_plus refaite après nous : Infos de nouveau sous le polygone, gabarits d'une vue d'avant
         let mut msgs = Vec::new();
         if infos_devant(&mut o.f, &mut o.t)? {

@@ -6,6 +6,13 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 
 ## Français
 
+### v2.44 (24 décembre 2026)
+
+**Corrections**
+- **Mode Moneyball, fiche joueur** : après une réinstallation du skin ou une mise à jour, les attributs pouvaient s'afficher par-dessus la pizza. C'est corrigé. Si tu as ce problème, la réinstallation ci-dessous le répare.
+
+Après la mise à jour, réinstalle le skin depuis l'app, FM fermé.
+
 ### v2.43 (23 décembre 2026)
 
 **Nouveaux écrans modernes**
@@ -1602,6 +1609,13 @@ Six écrans du jeu refaits à neuf, dans un même style : des cartes aux couleur
 ---
 
 ## English
+
+### v2.44 (24 December 2026)
+
+**Fixes**
+- **Moneyball mode, player profile**: after reinstalling the skin or updating it, the attributes could show on top of the pizza. This is fixed. If you have this problem, the reinstall below repairs it.
+
+After updating, reinstall the skin from the app, with FM closed.
 
 ### v2.43 (23 December 2026)
 

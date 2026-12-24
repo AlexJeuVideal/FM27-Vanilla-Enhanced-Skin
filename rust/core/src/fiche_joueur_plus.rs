@@ -2223,7 +2223,8 @@ fn polygone_large(l: &Lecture, t: &mut Modele, f: &mut Feuille, opts: &OptionsFi
         }
     }
     if let Some(tete) = premier(t, None, |m, r| m.nom(r) == "InfoBlockHeaderFrame") {
-        for k in t.enfants(tete) {
+        // pas nos icônes Attributs / Pizza / Stats (elles portent le bouton Data, une case aussi)
+        for k in t.enfants(tete).into_iter().filter(|&k| t.nom(k) != crate::moneyball::stats90::NOM_CHOIX).collect::<Vec<_>>() {
             if premier(t, Some(k), |m, r| m.type_name(r) == "SI.Bindable.SICheckBox").is_some() {
                 let idx_k = index_de(t, tete, k).unwrap_or(0);
                 let cache = plain(t, tete, idx_k, &vs(&[CLASSE_CACHE_BOUTON_LARGE]), "")?;

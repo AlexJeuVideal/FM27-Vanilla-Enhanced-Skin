@@ -2207,9 +2207,23 @@ fn a_nom_classe(t: &Modele, nom: &str, classe: &str) -> bool {
 
 type Etape = (Vec<String>, Vec<Ecrit>);
 
+/// Rien n'est revenu depuis notre pose : fiche_joueur_plus refaite après nous (réinstallation) recrée les attributs et le
+/// polygone sans nos classes, sous la pizza.
+fn fiche_intacte(t: &Modele) -> bool {
+    let caches = nommes(t, NOM)
+        .into_iter()
+        .filter_map(|r| t.parent_de(r))
+        .all(|vue| t.enfants(vue).into_iter().all(|k| t.nom(k) == NOM || a_classe(t, k, CLASSE_CACHE)));
+    let polygone = nommes(t, "UIPickerLignePolygone")
+        .into_iter()
+        .flat_map(|r| t.enfants(r))
+        .all(|k| !a_classe(t, k, "uipicker-si-polygone") || a_classe(t, k, CLASSE_ECRASE));
+    caches && polygone && stats90::choix_en_place(t)
+}
+
 fn fiche_appliquer(l: &Lecture, moderne: bool) -> Result<Etape> {
     let Some(mut o) = l.ouvrir(MODELE, false)? else { return Ok((vec![format!("{MODELE} introuvable")], vec![])) };
-    if a_nom_classe(&o.t, NOM, &sxp(CLASSE, moderne)) {
+    if a_nom_classe(&o.t, NOM, &sxp(CLASSE, moderne)) && fiche_intacte(&o.t) {
         return Ok((vec![], vec![]));
     }
     let m = construire_fiche(l, &mut o.t, &mut o.f, moderne)?;
