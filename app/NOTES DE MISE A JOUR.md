@@ -6,6 +6,36 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 
 ## Français
 
+### v2.48 (25 décembre 2026)
+
+**Stats du joueur : beaucoup plus de choix**
+- **Vue Stats /90 de la fiche joueur** : 57 stats sur trois colonnes au lieu d'une courte liste, en mode normal et en mode Moneyball. En plus : tirs de loin, % de conversion, centres, jeu aérien, bilan de l'équipe quand il joue, et les totaux de sa saison (minutes, fautes, cartons, erreurs). Un gardien a ses propres stats.
+- Une petite flèche vers le bas à côté du nom veut dire « moins, c'est mieux » (ballons perdus, buts encaissés).
+
+**Comparaison de deux joueurs**
+- **Aux couleurs des clubs** : barres, pizza, valeurs et cercle de la photo prennent la couleur du club de chaque joueur. Deux joueurs du même club : le deuxième prend la couleur secondaire. Joueur sans club : blanc.
+- **Nouvelle pizza** : 20 stats en quatre thèmes (attaque, création, possession et physique, défense et jeu aérien), avec les valeurs des deux joueurs autour. Les gardiens ont la leur.
+- **Mode Moneyball** : 36 stats face à face autour de la pizza, et la saison des deux joueurs en une ligne.
+- La note moyenne d'un joueur qui n'a pas encore joué reste vide au lieu d'afficher un texte bizarre.
+
+**Correction**
+- **Bouton Data de la fiche joueur** : cliquer sur la droite du bouton Stats ouvrait Data. Chaque bouton réagit maintenant sur sa propre place.
+
+**Fiche et infobulle du staff**
+- **Étoiles de préparateur** : les neuf ateliers d'entraînement, avec leurs étoiles, sont maintenant sur la fiche de chaque membre du staff et dans son infobulle, dans le même ordre que l'écran d'affectation des entraîneurs.
+- L'infobulle est plus haute : tous les attributs sont visibles sans défiler. Les tuiles du bas de la fiche remplissent toute la largeur dans toutes les tailles d'affichage.
+- Sur la fiche, passe la souris sur le « i » à côté des étoiles : tu vois les attributs qui comptent pour cet atelier, leur note et leur poids dans le calcul.
+
+**Écrans modernes**
+- **Mon profil** refait : tes attributs et tes étoiles de préparateur, tes diplômes, ton identité de jeu et tes tendances, tes relations, ton contrat, tes trophées et tes étapes de carrière sur une seule page.
+- **Dynamique** et **Centre médical** : les listes des problèmes et des blessés prennent la hauteur dont elles ont besoin.
+- **Page club** : nouvel onglet « Rivalités » en bas, avec les derbys, les grands rivaux et les autres rivaux.
+- **Comparaison de deux joueurs** : les rapports sont plus larges.
+- **État d'esprit** : le premier joueur de la liste est ouvert d'office.
+- **Portail** : dans un tour de coupe à huit matchs ou moins, les lignes sont plus hautes et remplissent la place.
+
+Après la mise à jour, réinstalle le skin depuis l'app, FM fermé.
+
 ### v2.47 (24 décembre 2026)
 
 **Nouveau : FM te prévient quand une mise à jour du skin est sortie**
@@ -1632,6 +1662,36 @@ Six écrans du jeu refaits à neuf, dans un même style : des cartes aux couleur
 ---
 
 ## English
+
+### v2.48 (25 December 2026)
+
+**Player stats: far more to look at**
+- **Per-90 Stats view on the player profile**: 57 stats in three columns instead of a short list, in both normal and Moneyball mode. New: long shots, conversion rate, crosses, aerial play, the team's results when they play, and their season totals (minutes, fouls, cards, errors). Goalkeepers get their own stats.
+- A small down arrow next to a name means "lower is better" (possession lost, goals conceded).
+
+**Comparing two players**
+- **In club colours**: bars, pizza, values and the ring around the photo take the colour of each player's club. Two players from the same club: the second one takes the secondary colour. Player without a club: white.
+- **New pizza**: 20 stats in four themes (attack, creation, possession and physical, defence and aerial play), with both players' values around it. Goalkeepers have their own.
+- **Moneyball mode**: 36 stats head to head around the pizza, and both players' seasons in a single row.
+- The average rating of a player who has not played yet stays empty instead of showing odd text.
+
+**Fix**
+- **Data button on the player profile**: clicking the right side of the Stats button opened Data. Each button now responds only on its own spot.
+
+**Staff profile and tooltip**
+- **Coaching stars**: the nine training categories, with their stars, are now on every staff member's profile and in their tooltip, in the same order as the coach assignment screen.
+- The tooltip is taller: every attribute is visible without scrolling. The tiles at the bottom of the profile now fill the full width at every display size.
+- On the profile, hover the "i" next to the stars to see which attributes count for that category, their rating and their weight in the calculation.
+
+**Modern screens**
+- **My Profile** redone: your attributes and coaching stars, badges, playing identity and tendencies, relationships, contract, trophies and career milestones on a single page.
+- **Dynamics** and **Medical Centre**: the lists of issues and injured players take the height they need.
+- **Club page**: new "Rivalries" tab at the bottom, with derbies, fierce rivals and other rivals.
+- **Comparing two players**: the reports are wider.
+- **Happiness**: the first player in the list is opened by default.
+- **Portal**: in a cup round with eight matches or fewer, the rows are taller and fill the space.
+
+After updating, reinstall the skin from the app, with FM closed.
 
 ### v2.47 (24 December 2026)
 

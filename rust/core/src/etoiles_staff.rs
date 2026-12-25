@@ -297,6 +297,44 @@ fn construire(t: &mut Modele, _f: &mut Feuille, ateliers: &[Atelier]) -> Result<
     Ok(())
 }
 
+/// Étoiles d'un atelier pour la personne `Person` d'une fiche (mêmes calcul et étoiles que les colonnes), sous `parent`.
+/// `cellule` = notre cellule construite (`cellule_libre`), `renvoi` = un BindingRemapper de FM (modèle, élément).
+pub(crate) fn etoiles_personne(t: &mut Modele, parent: i64, cellule: &Modele, renvoi: (&Modele, i64), a: &str, b: &str) -> Result<()> {
+    let r = t.cloner_externe(renvoi.0, renvoi.1, parent, None)?;
+    vider(t, r);
+    let liste = params()
+        .iter()
+        .map(|(n, role)| {
+            let attr = match *role {
+                "a" => a,
+                "b" => b,
+                c => COMMUNS.iter().find(|x| x.0 == c).map_or("", |x| x.1),
+            };
+            // type 0 : comme FM pour un nombre (CalendarTool, Year.PropertyValue)
+            crate::ecrans::mapping(n, &format!("Person.{attr}Attribute.PropertyValue"), 0)
+        })
+        .collect();
+    if let Some(sd) = t.sd_mut(r) {
+        sd.set("name", Value::from(""));
+        sd.set("Mappings", Value::List(liste));
+        sd.set("Mappings_UxmlAttributeFlags", Value::Int(1));
+    }
+    t.set_classes(r, vec![CLASSE_DOREE.into(), "height-auto".into(), "row-direction-normal".into()]);
+    if let Some(e) = t.elem_mut(r) {
+        e.set("m_RuleIndex", Value::Int(-1));
+    }
+    let setter = premier(cellule, None, |x| typ(cellule, x) == "BindingSetter").ok_or_else(|| Error("cellule d'étoiles sans calcul".into()))?;
+    t.cloner_externe(cellule, setter, r, None)?;
+    Ok(())
+}
+
+/// La cellule des colonnes, construite en mémoire depuis l'original (rien d'écrit : etoiles_staff peut être coupée).
+pub(crate) fn cellule_libre(l: &crate::staff::Lecture) -> Result<Option<Modele>> {
+    let Some(mut o) = l.ouvrir(CELLULE, true)? else { return Ok(None) };
+    construire(&mut o.t, &mut o.f, l.ateliers)?;
+    Ok(Some(o.t))
+}
+
 fn sale(noms: &[String]) -> bool {
     noms.iter().any(|n| n.starts_with(PREFIXE))
 }

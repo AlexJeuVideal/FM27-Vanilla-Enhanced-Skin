@@ -65,6 +65,7 @@ pub fn propriete(css: &str) -> Option<(i64, i64)> {
         "white-space" => (65552, 7),
         "text-align" => (65546, 7),
         "flex-basis-auto" => (131082, 1),
+        "height-auto" => (131087, 1),
         "text-overflow" => (196609, 7),
         "-unity-font-style" => (65543, 7),
         "text-outline-color" => (65549, 4),

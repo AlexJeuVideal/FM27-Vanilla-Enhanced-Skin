@@ -9,7 +9,7 @@ use crate::kinito_vues::{ev_copier, ev_liste};
 use crate::recruteurs_colonnes as rc;
 use crate::staff::{self as sf, Langue, Src};
 
-pub const VERSION: i64 = 9;
+pub const VERSION: i64 = 10;
 /// px gagnés en bas : Grand, Moyen, Petit (la grille de FM s'arrête à une rangée entière)
 const BAS: [i32; 3] = [0, 54, 28];
 /// %, colonnes de gauche et de droite
@@ -54,16 +54,17 @@ const COLONNES: [(&str, &str, f64); 7] = [
     ("rating", "StaffSearchResultsRatingTable", 110.0),
 ];
 
-/// Grand : partage de la colonne de droite (9 / 3 / 2 lignes de texte agrandi)
-const PARTS_GRAND: [i32; 3] = [6, 3, 2];
+/// px, colonne des libellés des affectations (127 chez FM : trois lignes, l'une sur l'autre)
+const LIBELLES: f64 = 210.0;
 
 struct Groupe {
     g: &'static str,
     nom: (&'static str, &'static str),
     ligue: (&'static str, &'static str),
     icone: &'static str,
-    /// partage de la hauteur, à gauche comme à droite
-    part: i32,
+    /// partage de la hauteur selon les lignes : postes (gauche), barres de la ligue (droite)
+    postes: i32,
+    barres: i32,
     /// nom du menu des vues ; trois tableaux existent en même temps : trois noms
     menu: &'static str,
 }
@@ -74,7 +75,8 @@ const GROUPES: [Groupe; 3] = [
         nom: ("Préparateurs", "Coaching"),
         ligue: ("Préparateurs dans la ligue", "Coaching in the league"),
         icone: "game-concepts-training-general_medium",
-        part: 5,
+        postes: 12,
+        barres: 6,
         menu: "ViewDropdown",
     },
     Groupe {
@@ -82,7 +84,8 @@ const GROUPES: [Groupe; 3] = [
         nom: ("Recrutement", "Recruitment"),
         ligue: ("Recrutement dans la ligue", "Recruitment in the league"),
         icone: "game-concepts-scouting-magnifying-glass_medium",
-        part: 4,
+        postes: 10,
+        barres: 3,
         menu: "ViewAltDropdown",
     },
     Groupe {
@@ -90,7 +93,8 @@ const GROUPES: [Groupe; 3] = [
         nom: ("Médical", "Medical"),
         ligue: ("Médical dans la ligue", "Medical in the league"),
         icone: "scaling-icons-condition-level-injured---white-size-medium-24px",
-        part: 3,
+        postes: 10,
+        barres: 2,
         menu: "UIPickerStaffViewDropdown",
     },
 ];
@@ -242,7 +246,7 @@ impl Vue<'_> {
 
     // ---------- gauche : postes
     fn postes(&mut self, parent: i64, g: &Groupe) -> Result<()> {
-        let r = self.groupe(parent, g, css! { "flex-grow" => g.part, "flex-basis" => 0, "margin-bottom" => marge_bas(g) })?;
+        let r = self.groupe(parent, g, css! { "flex-grow" => g.postes, "flex-basis" => 0, "margin-bottom" => marge_bas(g) })?;
         let s = self.s;
         let p = &mut self.p;
         let c = p.carte(r, css! { "flex-grow" => 1, "flex-shrink" => 1, "min-height" => 0, "padding" => 18 }, "")?;
@@ -374,6 +378,8 @@ impl Vue<'_> {
         fixer_classes(&mut p.o.t, rm, &[]);
         p.style(rm, css! { "align-self" => "stretch" })?;
         let haut = p.nomme(AFFECT, "TopFrame", rm, css! { "align-self" => "stretch" })?;
+        let libelles = p.o.t.enfants(haut).first().copied().ok_or_else(|| absent("libellés des affectations"))?;
+        p.style(libelles, css! { "width" => LIBELLES, "min-width" => LIBELLES, "flex-shrink" => 0 })?;
         for k in p.o.t.enfants(haut).into_iter().skip(1) {
             let large = ["AttackingFrame", "DefendingFrame", "PossessionFrame"].contains(&p.o.t.nom(k).as_str());
             p.style(k, css! { "flex-grow" => if large { 2 } else { 1 } })?;
@@ -386,7 +392,7 @@ impl Vue<'_> {
     fn ligue(&mut self, parent: i64, g: &Groupe) -> Result<()> {
         let s = self.s;
         let css = css! {
-            "flex-grow" => g.part, "flex-shrink" => 1, "flex-basis" => 0, "min-height" => 0, "padding" => 18,
+            "flex-grow" => g.barres, "flex-shrink" => 1, "flex-basis" => 0, "min-height" => 0, "padding" => 18,
             "margin-bottom" => marge_bas(g),
         };
         let c = self.p.carte(parent, css, &format!("{PREFIXE}Ligue{}", g.g))?;
@@ -529,11 +535,7 @@ impl Vue<'_> {
         }
         let (sw, page, cases) = self.p.page_zoom_debut(racine, nom)?;
         self.page(page)?;
-        let copies = self.p.page_zoom_fin(page, cases)?;
-        for (g, part) in GROUPES.iter().zip(PARTS_GRAND) {
-            let r = self.p.du_nom(Some(copies[0]), &format!("{PREFIXE}Ligue{}", g.g))?;
-            self.p.style(r, css! { "flex-grow" => part })?;
-        }
+        self.p.page_zoom_fin(page, cases)?;
         for (case, px) in self.p.o.t.enfants(sw).into_iter().zip(BAS) {
             if px != 0 {
                 self.p.style(case, css! { "margin-bottom" => -px })?;

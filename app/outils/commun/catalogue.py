@@ -156,8 +156,8 @@ FONCTIONS = {
                        en="Staff screens like FM24 (roles, comparisons, table)",
                        aide=RESET_DISPOSITIONS),
     "staff_fiche": dict(cat="staff",
-                        fr="Fiche et infobulle staff : médias + réputation sous Personnalité",
-                        en="Staff profile and tooltip: media + reputation under Personality"),
+                        fr="Fiche et infobulle staff : médias, réputation et étoiles de préparateur",
+                        en="Staff profile and tooltip: media, reputation and coaching stars"),
     # 2026-11-26 : en Rust seulement (pas de script Python : app seule) ; textes : nom du groupe du menu
     "etoiles_staff": dict(cat="staff", textes=True,
                           fr="Recherche de staff : groupe « Étoiles staff » dans Insérer colonne. Étoiles "
@@ -395,8 +395,8 @@ FONCTIONS = {
                                  "points faibles. Décoché : l'écran de FM",
                               en="Comparing two players: overlaid pizzas, attributes, stats, strengths and weaknesses. "
                                  "Unticked: FM's own screen",
-                              aide=("Attributs affichés : 16 par poste, en trois groupes : Physique, Mental, Technique. Dans chaque groupe, du plus important au moins important pour ce poste. À l'ouverture, c'est le poste du joueur de gauche. Les boutons « Comparé au poste » changent la pizza et la liste en même temps ; « Tous » donne une liste générale. L'ordre des lignes est le même pour les deux joueurs. Tous les attributs sont dans l'onglet « Attributs ». En mode Moneyball, des stats par 90 min les remplacent.",
-                                    'Attributes shown: 16 per position, in three groups: Physical, Mental, Technical. In each group, from the most to the least important for that position. When the page opens, it is the position of the player on the left. The « Compared to position » buttons change the pizza and the list together; « All » gives a general list. The rows are in the same order for both players. Every attribute is in the « Attributes » tab. In Moneyball mode, stats per 90 mins replace them.')),
+                              aide=("Attributs affichés : 16 par poste, en trois groupes : Physique, Mental, Technique. Dans chaque groupe, du plus important au moins important pour ce poste. À l'ouverture, c'est le poste du joueur de gauche. Les boutons « Attributs du poste » changent la liste ; « Tous » donne une liste générale. L'ordre des lignes est le même pour les deux joueurs. Tous les attributs sont dans l'onglet « Attributs ». En mode Moneyball, 36 stats par 90 min les remplacent. Les couleurs sont celles du club de chaque joueur.",
+                                    'Attributes shown: 16 per position, in three groups: Physical, Mental, Technical. In each group, from the most to the least important for that position. When the page opens, it is the position of the player on the left. The « Position attributes » buttons change the list; « All » gives a general list. The rows are in the same order for both players. Every attribute is in the « Attributes » tab. In Moneyball mode, 36 stats per 90 mins replace them. The colours come from the club of each player.')),
     "rapport_profondeur": dict(cat="club",
                                fr="Page d'un club ou d'une sélection : « Profondeur de l'effectif » dans le menu Rapport "
                                   "d'équipe",
@@ -1054,6 +1054,7 @@ BLOQUES_MONEYBALL = {"temperament_infos": _RAISON_MB, "colonne_temperament": _RA
 ESSAIS = ["essai_noms_installations", "essai_retour_entrainement", "essai_ids_attributs",
           # 2026-12-22 : écrans modernes, pizza et Portail devenus ecran_* / pizza_style (Rust, v2.39) ; scripts dans
           # archives\essais (essai_portail_messages : refusé)
+          # 2026-12-25 : essai_stats_plus, essai_comparaison_complete, essai_couleurs_clubs : pareil (v2.48)
           # 2026-12-23 : rapport et avant-match, comparaison, histoire, honneurs, vue d'ensemble, vision, profondeur : pareil (v2.43)
           "essai_raccourcis_selections",   # 2026-11-13 : sonde des sous-entrées de Sélect. rapide ; 2026-11-14 :
                                            # remplacé par kinito_raccourcis_selections, gardé pour retirer l'essai

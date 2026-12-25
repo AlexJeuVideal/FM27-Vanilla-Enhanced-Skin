@@ -8,7 +8,7 @@ use super::*;
 use crate::hierarchie::index_de;
 use crate::pouces::chemin_arg;
 
-pub const VERSION: i64 = 17;
+pub const VERSION: i64 = 22;
 /// px, haut de page ; plus haut = le bas dépasse de l'écran
 const HAUTEUR: f64 = 528.0;
 /// en Grand : place gagnée pour grossir la page
@@ -71,6 +71,10 @@ const LISTE_INFOS: [(&str, f64); 6] = [
     ("UIPickerBandeauSurnom", 35.0),
     ("OppGender", 37.0),
 ];
+/// px, une ligne de transfert (prix sur deux lignes : 36 chez FM, ils se chevauchaient)
+const LIGNE_TRANSFERT: f64 = 46.0;
+/// lignes de rivaux de FM (13 px), agrandies
+const ZOOM_RIVAUX: f64 = 1.45;
 const LUEUR_SOURCE: &str = "NewsForYouSiteHeader";
 const LUEUR_FN: &str = "9f612110";
 
@@ -539,6 +543,8 @@ impl P<'_> {
             self.c_titre_lien(lien)?;
         }
 
+        self.c_transferts(transferts)?;
+
         self.o.t.deplacer(trophees, centre, None)?;
         self.en_carte(trophees, css! { "margin-bottom" => ECART })?;
         let titre = self.o.t.enfants(trophees).into_iter().find(|k| typ(&self.o.t, *k) == "SIText").ok_or_else(|| absent("titre des trophées"))?;
@@ -550,6 +556,7 @@ impl P<'_> {
         let parcours = self.o.t.parcours(Some(onglets));
         for g in parcours.into_iter().filter(|r| typ(&self.o.t, *r) == "TabGroup").collect::<Vec<_>>() {
             self.c_onglet_legendes(g, legendes)?;
+            self.c_onglet_rivalites(g)?;
         }
         let parcours = self.o.t.parcours(Some(onglets));
         for a in parcours.into_iter().filter(|r| self.o.t.nom(*r) == "About").collect::<Vec<_>>() {
@@ -569,35 +576,88 @@ impl P<'_> {
         Ok(())
     }
 
-    fn c_onglet_legendes(&mut self, groupe: i64, legendes: i64) -> Result<()> {
+    /// moitié-moitié comme FM : partagée selon le nombre de transferts, la liste la plus longue écrasait l'autre (vu, v19 à v21)
+    fn c_transferts(&mut self, carte: i64) -> Result<()> {
+        for sens in ["In", "Out"] {
+            let partie = self.du_nom(Some(carte), sens)?;
+            let table = self.du_nom(Some(partie), "table")?;
+            sd_set(&mut self.o.t, table, "FixedElementSize", Value::Float(LIGNE_TRANSFERT));
+        }
+        Ok(())
+    }
+
+    /// onglet à nous, page vide rendue ; place 0 = ouvert d'office (DefaultSelection 0, rien de mémorisé)
+    fn c_onglet(&mut self, groupe: i64, place: usize, texte: &str, nom: &str) -> Result<i64> {
         let (boutons, contenu) = (self.du_nom(Some(groupe), "TabButtons")?, self.du_nom(Some(groupe), "TabsContent")?);
-        self.style(boutons, css! { "align-self" => "flex-start" })?;
-        self.style(contenu, css! { "margin-top" => 8 })?;
         let dernier = |t: &Modele, r: i64| t.enfants(r).last().copied().ok_or_else(|| absent("onglets de la page club"));
         let modele = dernier(&self.o.t, boutons)?;
-        // 1er onglet = ouvert d'office (DefaultSelection 0, rien de mémorisé)
         let b = self.o.t.cloner(modele, boutons, None)?;
-        self.o.t.deplacer(b, boutons, Some(0))?;
-        let texte = self.tx("Légendes", "Legends");
+        self.o.t.deplacer(b, boutons, Some(place))?;
         for sd in surcharges(&self.o.t, b) {
             if let Some(sd) = self.o.t.reference_mut(sd).and_then(|x| x.get_mut("data")) {
                 if sd.get("TextBinding").is_some() {
-                    sd.set("text", Value::from(texte.as_str()));
+                    sd.set("text", Value::from(texte));
                     sd.set("text_UxmlAttributeFlags", Value::Int(1));
-                    sd.set("DebugDisplay", Value::from(texte.as_str()));
+                    sd.set("DebugDisplay", Value::from(texte));
                 }
             }
         }
         let modele = dernier(&self.o.t, contenu)?;
         let page = self.o.t.cloner_simple(modele, contenu, None)?;
-        self.o.t.deplacer(page, contenu, Some(0))?;
-        sd_set(&mut self.o.t, page, "name", Value::from(nom_("Legendes")));
+        self.o.t.deplacer(page, contenu, Some(place))?;
+        sd_set(&mut self.o.t, page, "name", Value::from(nom_(nom)));
+        Ok(page)
+    }
+
+    fn c_onglet_legendes(&mut self, groupe: i64, legendes: i64) -> Result<()> {
+        let (boutons, contenu) = (self.du_nom(Some(groupe), "TabButtons")?, self.du_nom(Some(groupe), "TabsContent")?);
+        self.style(boutons, css! { "align-self" => "flex-start" })?;
+        self.style(contenu, css! { "margin-top" => 8 })?;
+        let texte = self.tx("Légendes", "Legends");
+        let page = self.c_onglet(groupe, 0, &texte, "Legendes")?;
         let c = self.o.t.cloner(legendes, page, None)?;
         self.style(c, css! { "width" => pct(100.0), "margin-top" => 8 })?;
         // cadre de FM : on est déjà dans une carte
         let cadre = *self.o.t.enfants(c).first().ok_or_else(|| absent("légendes"))?;
         fixer_classes(&mut self.o.t, cadre, &["primary-text-colour"]);
         self.style(cadre, css! { "flex-grow" => 1, "width" => pct(100.0) })
+    }
+
+    /// les trois listes de FM (derbys, grands rivaux, autres rivaux) côte à côte, une ligne par club
+    fn c_onglet_rivalites(&mut self, groupe: i64) -> Result<()> {
+        let texte = self.tx("Rivalités", "Rivalries");
+        let page = self.c_onglet(groupe, 1, &texte, "Rivalites")?;
+        let css = css! { "margin-top" => 8, "flex-grow" => 1, "flex-shrink" => 1, "min-height" => 0 };
+        let rang = self.rangee(page, css)?;
+        for (i, nom) in ["derbies-view", "fierce-rivals-view", "other-rivals-view"].into_iter().enumerate() {
+            if i > 0 {
+                let d = self.copier("ClubInfoRivalriesBlock", "séparateur", rang, vec![], |t, r| t.template_alias(r) == "layout-divider-solid-vertical")?;
+                self.o.t.set_classes(d, ["layout-divider-solid-vertical", "margin-horizontal-global-gap-regular"].map(String::from).to_vec());
+            }
+            let css = css! {
+                "flex-grow" => 1, "flex-shrink" => 1, "flex-basis" => 0, "min-width" => 0, "min-height" => 0, "max-width" => pct(100.0),
+                "max-height" => pct(100.0), "height-auto" => MOT_AUTO, "align-self" => "stretch",
+            };
+            let vue = self.copier("ClubInfoRivalriesBlock", nom, rang, css, |t, r| t.nom(r) == nom)?;
+            for x in self.o.t.parcours(Some(vue)) {
+                match typ(&self.o.t, x).to_string().as_str() {
+                    "SIScrollView" => {
+                        sd_set(&mut self.o.t, x, "verticalScrollerVisibility", Value::Int(0));
+                        let css = css! { "flex-grow" => 1, "flex-shrink" => 1, "flex-basis" => 0, "min-height" => 0, "overflow" => "hidden" };
+                        let place = self.boite(vue, css, &[])?;
+                        self.o.t.deplacer(x, place, None)?;
+                        self.reduire(x, ZOOM_RIVAUX, ZOOM_RIVAUX, vec![])?;
+                        self.echelle(x, ZOOM_RIVAUX, ZOOM_RIVAUX)?;
+                    }
+                    "WrappedObjectList" => {
+                        self.o.t.set_classes(x, vec![]);
+                        self.style(x, css! { "flex-direction" => "column", "flex-wrap" => "nowrap", "height-auto" => MOT_AUTO })?;
+                    }
+                    _ => {}
+                }
+            }
+        }
+        Ok(())
     }
 
     /// texte à gauche, courbe du championnat à droite ; honneurs retirés (salle des trophées juste au-dessus)
@@ -700,7 +760,7 @@ fn site(o: &mut Ouvert, c: &Contexte, cl: &str) -> Result<()> {
 }
 
 /// mot-clé USS « auto »
-const MOT_AUTO: i64 = 2;
+pub(super) const MOT_AUTO: i64 = 2;
 
 // ------------------------------------------------------------------------------------------------- commandes
 fn marques(t: &Modele) -> Vec<i64> {

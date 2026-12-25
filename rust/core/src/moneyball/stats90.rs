@@ -15,8 +15,8 @@ pub(super) mod pizza;
 pub const NOM_FONCTION: &str = "fiche_stats90";
 pub const MARQUEUR: &str = "fiche_stats90";
 
-const VERSION_S90: f64 = 8.0;
-const CLASSE_S90: &str = "uipicker-fiche-stats90-v8";
+const VERSION_S90: f64 = 9.0; // 9 (2026-12-25) : 57 stats
+const CLASSE_S90: &str = "uipicker-fiche-stats90-v9";
 pub(super) const NOM_S90: &str = "UIPickerStats90";
 const NOM_VUE_S90: &str = "UIPickerStats90Vue";
 const NOM_PIZZA_S90: &str = "UIPickerStats90Pizza";
@@ -35,7 +35,7 @@ const ICONE: f64 = 16.0;
 const HAUT_BOUTON: f64 = 24.0;
 const LIGNE_POLYGONE: &str = "UIPickerLignePolygone";
 const PREF_LIGNE: &str = "uipicker-stats90-ligne-r";
-const MOINS_MIEUX: [&str; 2] = ["perte", "enc"];
+pub(super) const MOINS_MIEUX: [&str; 4] = ["perte", "enc", "tetl", "eqe"];
 pub(super) const CLASSE_SURVOL: &str = "uipicker-mb-survol";
 pub(super) const CURSEUR: &str = "sitext-hover-cursor";
 
@@ -319,7 +319,7 @@ pub(super) fn pastilles_allumees(c: &Ctx, t: &mut Modele, f: &mut Feuille, paren
 }
 
 /// 5 pastilles éteintes + allumées ; maximum qui change selon le poste -> aiguillage de FM sur le poste de base
-fn pastilles_poste(c: &Ctx, t: &mut Modele, f: &mut Feuille, parent: i64, cle: &str, coul: [f64; 3]) -> Result<usize> {
+pub(super) fn pastilles_poste(c: &Ctx, t: &mut Modele, f: &mut Feuille, parent: i64, cle: &str, coul: [f64; 3]) -> Result<()> {
     let pts = plain(t, parent, None, &[], "")?;
     regle(
         f,
@@ -352,7 +352,7 @@ fn pastilles_poste(c: &Ctx, t: &mut Modele, f: &mut Feuille, parent: i64, cle: &
     let mx = maxima(cle);
     if mx.iter().all(|&m| m == mx[0]) {
         pastilles_allumees(c, t, f, pts, cle, mx[0], coul)?;
-        return Ok(0);
+        return Ok(());
     }
     let sw = copie(t, &c.src.aiguillage, pts, None, false, false)?;
     lier(t, sw, VAR_POSTE_S90, true);
@@ -371,7 +371,7 @@ fn pastilles_poste(c: &Ctx, t: &mut Modele, f: &mut Feuille, parent: i64, cle: &
     for m in mx {
         pastilles_allumees(c, t, f, sw, cle, m, coul)?;
     }
-    Ok(1)
+    Ok(())
 }
 
 /// texte coupé « … » : texte entier au survol (réglage de FM DisplayTooltipWhenElided)
@@ -385,106 +385,16 @@ pub(super) fn survol_entier(t: &mut Modele, r: i64) {
     ajouter_si_absent(t, r, CLASSE_SURVOL);
 }
 
-/// (valeurs sans chemin, aiguillages)
-fn groupe(c: &Ctx, t: &mut Modele, f: &mut Feuille, colonne: i64, titre: &str, cles: &[&str], decale: bool) -> Result<(usize, usize)> {
-    let (mut erreurs, mut aig) = (0, 0);
-    let coul_titre = GENRES[if titre != "Possession" { genre(cles[0]) } else { 1 }].1;
-    let tt_ = texte_fixe(t, &c.src.nombre, colonne, &titre.to_uppercase(), &["body-sm-strong"])?;
-    for cle in cles {
-        let coul = GENRES[genre(cle)].1;
-        let ligne = plain(t, colonne, None, &[], "")?;
-        regle(
-            f,
-            t,
-            ligne,
-            &[
-                ("flex-direction", mot("row")),
-                ("align-items", mot("center")),
-                ("height", fl(HAUT_LIGNE_LISTE)),
-                ("flex-shrink", fl(0.0)),
-                ("border-bottom-width", fl(1.0)),
-                ("border-bottom-color", rgba([1.0, 1.0, 1.0], 0.06)),
-            ],
-        )?;
-        let texte = stat(cle).1.replace("/90", "");
-        let lib = texte_fixe(t, &c.src.nombre, ligne, &texte, &["body-sm", "global-text-primary", "content-ellipsis"])?;
-        regle(f, t, lib, &[("flex-grow", fl(1.0)), ("flex-shrink", fl(1.0)), ("min-width", fl(0.0))])?;
-        survol_entier(t, lib);
-        aig += pastilles_poste(c, t, f, ligne, cle, coul)?;
-        let boite_v = plain(t, ligne, None, &[], "")?;
-        regle(f, t, boite_v, &[("width", fl(LARGEUR_VALEUR_LISTE)), ("flex-shrink", fl(0.0)), ("align-items", mot("flex-end"))])?;
-        let (v, ok) = valeur_stat(c, t, boite_v, cle)?;
-        t.set_classes(v, vec!["body-sm-strong".into(), "global-text-primary".into()]);
-        if !ok {
-            erreurs += 1;
-        }
-    }
-    let mut props = vec![p(pid("margin-bottom"), 3, px(6.0)), p(COULEUR_TEXTE, 4, rgba(coul_titre, 1.0))];
-    if decale {
-        props.push(p(pid("margin-top"), 3, px(16.0)));
-    }
-    poser_regle(f, t, tt_, props)?;
-    Ok((erreurs, aig))
-}
-
 fn pleine(f: &mut Feuille, t: &mut Modele, r: i64) -> Result<()> {
     regle(f, t, r, &[("flex-grow", fl(1.0)), ("flex-direction", mot("column")), ("min-width", fl(0.0)), ("min-height", fl(0.0))])
 }
 
-/// liste en 3 colonnes, posée en absolu par-dessus le gabarit
-fn vue_stats(c: &Ctx, t: &mut Modele, f: &mut Feuille, sw: i64) -> Result<(usize, usize)> {
+/// toutes les stats, posées en absolu par-dessus le gabarit ; rend les valeurs sans chemin
+fn vue_stats(c: &Ctx, t: &mut Modele, f: &mut Feuille, sw: i64) -> Result<usize> {
     let vue = plain(t, sw, Some(1), &["flex-grow-class"], NOM_VUE_S90)?;
     pleine(f, t, vue)?;
     gabarit(f, t, sw, vue)?;
-    let panneau = plain(t, vue, None, &[], "")?;
-    regle(
-        f,
-        t,
-        panneau,
-        &[
-            ("position", mot("absolute")),
-            ("left", fl(0.0)),
-            ("top", fl(0.0)),
-            ("right", fl(0.0)),
-            ("bottom", fl(0.0)),
-            ("flex-direction", mot("row")),
-            ("justify-content", mot("space-around")),
-            ("align-items", mot("flex-start")),
-            ("padding-top", fl(6.0)),
-            ("padding-left", fl(4.0)),
-            ("padding-right", fl(4.0)),
-            ("overflow", mot("hidden")),
-        ],
-    )?;
-    let (mut erreurs, mut aig) = (0, 0);
-    for groupes in COLONNES_LISTE {
-        let colonne = plain(t, panneau, None, &[], "")?;
-        regle(
-            f,
-            t,
-            colonne,
-            &[
-                ("flex-direction", mot("column")),
-                ("flex-grow", fl(1.0)),
-                ("flex-shrink", fl(1.0)),
-                ("min-width", fl(0.0)),
-                ("margin-left", fl(8.0)),
-                ("margin-right", fl(8.0)),
-            ],
-        )?;
-        for (n_g, (titre, cles)) in groupes.iter().enumerate() {
-            let (e, a) = groupe(c, t, f, colonne, titre, cles, n_g > 0)?;
-            erreurs += e;
-            aig += a;
-        }
-    }
-    for r in t.parcours(Some(vue)) {
-        if let Some(sd) = t.sd_mut(r) {
-            sd.set("pickingMode", Value::Int(1));
-            sd.set("pickingMode_UxmlAttributeFlags", Value::Int(1));
-        }
-    }
-    Ok((erreurs, aig))
+    stats_plus::vue(c, t, f, vue, true)
 }
 
 /// pizza du mode Moneyball (sélecteur de postes, un affichage par taille), en absolu comme la liste
@@ -709,7 +619,7 @@ fn construire(l: &Lecture, t: &mut Modele, f: &mut Feuille, moderne: bool) -> Re
     enveloppe(&c, t, f, exp)?;
     chemin_aig(t, sw, VAR_VUE_S90);
     ajouter(t, sw, &[CLASSE_AIG]);
-    let (mut erreurs, aig) = vue_stats(&c, t, f, sw)?;
+    let mut erreurs = vue_stats(&c, t, f, sw)?;
     erreurs += vue_pizza(&c, t, f, sw)?;
     if moderne {
         erreurs += pizza::moderniser(&c, t, f)?;
@@ -718,14 +628,13 @@ fn construire(l: &Lecture, t: &mut Modele, f: &mut Feuille, moderne: bool) -> Re
     selecteur(&c, t, f, entete, VAR_VUE_S90, &CHOIX)?;
     let devant = infos_devant(f, t)?;
     let secteurs: usize = POSTES.iter().map(|(_, s)| s.len()).sum();
-    let nb_stats: usize = COLONNES_LISTE.iter().flat_map(|g| g.iter()).map(|(_, c)| c.len()).sum();
     let mut msg = vec![
         format!(
             "choix Attributs / Pizza / Stats /90 (icônes) v{VERSION_S90} dans l'en-tête d'Infos{}",
             if defait { " (version précédente retirée)" } else { "" }
         ),
         format!("pizza : {} postes, {secteurs} secteurs par taille d'affichage", POSTES.len()),
-        format!("liste Stats /90 : {nb_stats} stats, {aig} à l'échelle du poste de base"),
+        format!("vue Stats : {} stats", stats_plus::nombre()),
         if cache { "bouton de FM (liste / polygone) caché".into() } else { "bouton de FM absent (déjà retiré ?)".into() },
         if devant {
             "Large : Infos par-dessus le polygone de droite (clics)".into()

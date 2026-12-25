@@ -14,7 +14,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-const VERSION_FD: i64 = 10;
+const VERSION_FD: i64 = 11;
 /// px, boutons des catégories ; FM calcule combien par ligne
 const LARGEUR_CATEGORIE: f64 = 170.0;
 const HAUTEUR_PUCE: f64 = 32.0;
@@ -38,6 +38,9 @@ const ICONE_DATA: &str = "game-concepts-stats_small";
 const HAUTEUR_BOUTON: f64 = 26.0;
 /// px laissés à droite de la barre des catégories
 const PLACE_BOUTON: f64 = 110.0;
+/// mode Moneyball, écran Data : px du haut et du bord droit = la place du bouton sur la fiche (à droite d'Infos : colonne
+/// Pour / Contre de 460 px + trait + marges), pour revenir sans bouger la souris
+const PLACE_MB: (f64, f64) = (10.0, 507.0);
 const NUAGE: &str = "SCATTER_GRAPH";
 const POLYGONE: &str = "SPIDERCHART";
 /// le nuage : 4 points dessinés (gauche, haut), pas d'icône chez FM
@@ -905,6 +908,7 @@ fn bouton(o: &mut Ouvert, modele: i64, parent: i64, c: Css) -> Result<()> {
     let base = css! {
         "flex-direction" => "row", "align-items" => "center", "justify-content" => "center", "flex-shrink" => 0,
         "height" => HAUTEUR_BOUTON, "padding-left" => 8, "padding-right" => 8, "padding-top" => 0, "padding-bottom" => 0,
+        "overflow" => "hidden", // FM étend le clic d'une SICheckBox à 150 % (« expanded-checkbox-overflow ») : il volait l'icône Stats
     };
     st(o, b, fus(base, c))?;
     let ic = plain(&mut o.t, b, None, &[ICONE_DATA, "sitext-hover-cursor"], "")?;
@@ -996,6 +1000,7 @@ fn construire(a: &Atl, o: &mut Ouvert) -> Result<()> {
     if en_moneyball(&o.t) {
         // le coin peut être l'en-tête d'Infos lui-même (pas de colonne à droite) : après les icônes, partout
         bouton(o, case, zone, css! { "margin-left" => 4, "height" => 24 })?;
+        return bouton(o, case, data, css! { "position" => "absolute", "top" => PLACE_MB.0, "right" => PLACE_MB.1, "height" => 24 });
     } else if option("fiche_medium_colonne") == "polygone" && option("entete_vue") == "tuile" {
         bouton(o, case, fiche, coin())?;
     } else {

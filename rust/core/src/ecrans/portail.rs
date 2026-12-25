@@ -20,7 +20,7 @@ pub(crate) use rencontre::{CELLULE_COMP, DROITE_A_GAUCHE, FORCE_CLUB, GAUCHE_A_D
 mod style;
 mod tuiles;
 
-const VERSION: i64 = 17;
+const VERSION: i64 = 18;
 /// affichage Large de FM (x 1,5) : contenu réduit
 const ZOOM_LARGE: f64 = 0.75;
 /// option « portail_texte » : texte 25 % plus gros en Large. Place comptée en 16:9 (844 px de haut, 870 de large) : au-delà,

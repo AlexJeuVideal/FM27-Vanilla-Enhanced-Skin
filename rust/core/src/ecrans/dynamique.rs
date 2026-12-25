@@ -7,27 +7,26 @@ use super::hierarchie::TYPE_RETOUR;
 use super::*;
 use crate::outils::{dynamique_vue_ensemble_appliquer, DYNAMIQUE_BUNDLE, DYNAMIQUE_COMPOSITIONS};
 
-pub const VERSION: i64 = 8;
+pub const VERSION: i64 = 11;
 pub(crate) const ECART: f64 = 16.0;
 /// %, cartes de gauche et de droite
 const COTE: f64 = 28.0;
 const BANDE: f64 = 104.0;
-const ANNEAU: f64 = 170.0;
-const ANNEAU_COACH: f64 = 210.0;
-const PHOTO: f64 = 160.0;
+const ANNEAU: f64 = 230.0;
+const ANNEAU_COACH: f64 = 280.0;
+const PHOTO: f64 = 210.0;
+const VISAGE: f64 = 3.0;
 const NIVEAU: f64 = 32.0;
-/// partage de la hauteur entre les deux étages
-const HAUT: i32 = 5;
-const BAS: i32 = 4;
-/// Grand, Moyen : (part du haut pour 2 en bas, anneaux), la place du texte agrandi
-const GROS: [(i32, f64); 2] = [(3, 0.77), (3, 0.89)];
+/// « Problèmes », à la hauteur du nombre de joueurs : en-tête + 1 ligne vide au moins, une ligne, lignes avant de défiler
+const LISTE: (f64, f64, i32) = (78.0, 38.0, 6);
+/// Grand, Moyen : anneaux, la place du texte agrandi
+const GROS: [f64; 2] = [0.77, 0.89];
 /// rangées de base de la tuile (FM : 9 en tout) ; elle grandit jusqu'en bas de l'écran
 const BASE: i64 = 8;
 
 const MODELE: &str = "SquadAtmosphereIssuesTableBlock_12x2";
 const GUID: &str = "efddda61dd66afd409221e07acda322f";
 const PREFIXE: &str = "UIPickerDynEnsemble";
-const ETAGES: [&str; 2] = ["UIPickerDynEnsembleHaut", "UIPickerDynEnsembleBas"];
 const ANNEAUX: &str = "UIPickerDynEnsembleAnneau";
 const COMPOSITION_PETIT: &str = "SquadAtmosphereCardComposition-Small";
 const ENSEMBLE: &str = "SquadAtmosphereCardTileSet";
@@ -179,7 +178,7 @@ impl P<'_> {
             let b = self.boite(c, css! { "align-self" => "center", "flex-shrink" => 0 }, &[])?;
             let centre = self.d_anneau(b, ANNEAU)?;
             let v = self.visage(centre, vec![])?;
-            self.echelle(v, 2.2, 2.2)?;
+            self.echelle(v, VISAGE, VISAGE)?;
             self.d_niveau(c, true)?;
         }
         self.d_trait(c)?;
@@ -190,11 +189,11 @@ impl P<'_> {
 
     // ---------- bas
     fn d_problemes(&mut self, parent: i64) -> Result<()> {
-        let css = css! { "flex-grow" => 1, "flex-shrink" => 1, "flex-basis" => 0, "min-height" => 0, "padding" => 18, "margin-bottom" => ECART };
+        let css = css! { "flex-shrink" => 1, "min-height" => 0, "padding" => 18, "margin-bottom" => ECART };
         let c = self.carte(parent, css, "")?;
         self.titre_fm(c, MODELE, "Issues")?;
-        let css = css! { "flex-grow" => 1, "flex-shrink" => 1, "min-height" => 0, "align-self" => "stretch" };
-        self.nomme(MODELE, "PositionCheck", c, css)?;
+        let zone = self.zone_selon_nombre(c, "Team.HappinessIssuesPlayerCount", LISTE.0, LISTE.1, LISTE.2)?;
+        self.nomme(MODELE, "PositionCheck", zone, plein())?;
         Ok(())
     }
 
@@ -243,11 +242,7 @@ impl P<'_> {
         regles_texte(&mut self.o, bloc)?;
         let (_, page, cases) = self.page_zoom_debut(contenu, nom)?;
         self.d_page(page)?;
-        for (c, (part, k)) in self.page_zoom_fin(page, cases)?.into_iter().zip(GROS) {
-            for (n, p) in [(ETAGES[0], part), (ETAGES[1], 2)] {
-                let r = self.du_nom(Some(c), n)?;
-                self.style(r, css! { "flex-grow" => p })?;
-            }
+        for (c, k) in self.page_zoom_fin(page, cases)?.into_iter().zip(GROS) {
             for (r, taille) in self.o.t.parcours(Some(c)).into_iter().filter(|r| self.o.t.nom(*r) == ANNEAUX).zip([ANNEAU, ANNEAU_COACH, ANNEAU]).collect::<Vec<_>>() {
                 self.style(r, css! { "width" => taille * k, "height" => taille * k })?;
                 let b = *self.o.t.enfants(r).first().ok_or_else(|| absent("anneau"))?;
@@ -265,14 +260,17 @@ impl P<'_> {
 
     fn d_page(&mut self, p: i64) -> Result<()> {
         self.d_bande(p)?;
-        let etage = |part: i32| css! { "flex-direction" => "row", "flex-shrink" => 1, "flex-basis" => 0, "min-height" => 0, "flex-grow" => part };
-        let haut = self.boite_en(p, fus(etage(HAUT), css! { "margin-bottom" => ECART }), &[], ETAGES[0], None)?;
+        // le bas à sa hauteur, le haut prend le reste
+        let css = css! {
+            "flex-direction" => "row", "flex-grow" => 1, "flex-shrink" => 1, "flex-basis" => 0, "min-height" => 0, "margin-bottom" => ECART,
+        };
+        let haut = self.boite(p, css, &[])?;
         let cote = || css! { "width" => pct(COTE), "flex-shrink" => 0 };
         self.d_retour(haut, "Team.MatchCohesionFeedback", cote(), false)?;
         let css = css! { "flex-grow" => 1, "flex-shrink" => 1, "flex-basis" => 0, "margin-left" => ECART, "margin-right" => ECART };
         self.d_retour(haut, "Team.ManagerialSupportFeedback", css, true)?;
         self.d_retour(haut, "Team.ClubAtmosphereFeedback", cote(), false)?;
-        let bas = self.boite_en(p, etage(BAS), &[], ETAGES[1], None)?;
+        let bas = self.boite(p, css! { "flex-direction" => "row", "flex-shrink" => 0 }, &[])?;
         let css = css! { "flex-direction" => "column", "flex-grow" => 1, "flex-shrink" => 1, "flex-basis" => 0, "min-width" => 0, "min-height" => 0 };
         let droite = self.boite(bas, css, &[])?;
         self.d_problemes(droite)?;

@@ -346,7 +346,40 @@ impl P<'_> {
             poser_classes(&mut self.o.t, k, &[]);
             self.style(k, pleine())?;
         }
+        self.q_coupe(corps)?;
         Ok(place)
+    }
+
+    /// tour de coupe : moins il y a de matchs, plus les lignes sont hautes (4 matchs laissaient les deux tiers de la tuile vides)
+    fn q_coupe(&mut self, corps: i64) -> Result<()> {
+        const NOMBRE: &str = "Stage.CupTieCount";
+        /// (au plus, px au-dessus et au-dessous d'une ligne)
+        const PALIERS: [(i32, f64); 2] = [(4, 30.0), (8, 14.0)];
+        let tours = self.q_sous(corps, "tours de coupe", |t, r| t.nom(r) == "0_CupTiers")?;
+        let liste = self.q_sous(tours, "matchs de coupe", |t, r| typ(t, r) == "StreamedObjectList")?;
+        let cadre = self.o.t.parent_de(liste).ok_or_else(|| absent("matchs de coupe"))?;
+        let id = |k: &str| crate::styles::propriete(k).map_or(0, |x| x.0);
+        let mut plus_de = 0;
+        for (n, (max, px)) in PALIERS.into_iter().chain([(i32::MAX, 0.0)]).enumerate() {
+            let v = self.si_entier(cadre, NOMBRE, OP_INF_EGAL, max)?;
+            self.style(v, pleine())?;
+            let w = self.si_entier(v, NOMBRE, crate::hierarchie::OP_SUP, plus_de)?;
+            self.style(w, pleine())?;
+            let i = crate::hierarchie::index_de(&self.o.t, cadre, liste);
+            self.o.t.deplacer(v, cadre, Some(i))?;
+            self.o.t.cloner(liste, w, None)?;
+            if px > 0.0 {
+                // la ligne est un modèle partagé avec d'autres écrans : l'écart vient d'une règle de cette page
+                let classe = format!("uipicker-portail-coupe-{n}");
+                ajouter_classes(&mut self.o.t, w, &[&classe]);
+                let v = || vec![(3, mapv(vec![("unit", Value::Int(1)), ("value", Value::Float(px))]))];
+                let i = self.o.f.ajouter_regle(&[(id("margin-top"), String::new(), v()), (id("margin-bottom"), String::new(), v())])?;
+                selecteur(&mut self.o, i, 110, &[&[(&classe, 3)], &[("MainPart", 6)]]);
+            }
+            plus_de = max;
+        }
+        self.o.t.retirer(liste);
+        Ok(())
     }
 
     // ---------- modèles libres

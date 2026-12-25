@@ -1,13 +1,15 @@
-//! Comparaison de deux joueurs refaite (essai Python essai_comparaison v3) :
+//! Comparaison de deux joueurs refaite :
 //!   [ photo, nom + « Changer », club, âge, poste, valeur…  |  VS  |  la même chose en miroir      ]
-//!   [ onglets de FM                                             « Comparé au poste » : 11 boutons ]
-//!   [ attributs (duel)      | pizza superposée       | statistiques de la saison (duel)           ]
+//!   [ onglets de FM                                             « Attributs du poste » : 11 boutons ]
+//!   [ attributs (duel)      | pizza en thèmes        | statistiques de la saison (duel)           ]
 //!   [ rapport du 1er joueur | niveau selon le staff  | rapport du 2e          (grande fenêtre)    ]
-//! Attributs : 16 par poste (`PAR_POSTE`), la liste suit les mêmes boutons que la pizza (départ : poste du joueur de gauche).
+//! Mode Moneyball posé : pas de bouton de poste ; 36 stats face à face de part et d'autre de la pizza, saison en une ligne.
+//! Pizza : 20 stats en 4 thèmes (gardien à gauche : les siennes) ; la part de chaque joueur, puis la plus petite des deux
+//! redessinée devant ; les deux au-delà du maximum = parts pleines : le meilleur devant (`VAR_MAX`).
+//! Couleurs : celle du club de chaque joueur, choisie UNE fois en haut de page (`o_regleur`), tout le reste la lit ; 2e joueur
+//! du même club = la secondaire ; sans club = blanc. FM ne sait brancher ni la couleur d'une barre ni celle d'une jauge ronde :
+//! barre = calque coloré rogné par une barre creuse ; part = disque coloré dans un coin (2 découpes à angle droit).
 //! Gagnant d'une ligne = pastille pleine PAR-DESSUS la valeur grise : sans donnée ou à égalité, rien ne disparaît.
-//! Pizza : la part de chaque joueur, puis la plus petite des deux redessinée devant ;
-//! les deux au-delà du maximum du poste = parts pleines toutes les deux : le meilleur passe devant (`VAR_MAX`).
-//! Mode Moneyball posé : des stats /90 à la place des attributs (mode mis ou coupé = à refaire, SUIVANTS).
 //! Un seul modèle réécrit ; les autres onglets (dont ceux du mode Moneyball) sont inclus tels quels.
 
 use super::*;
@@ -17,13 +19,14 @@ use crate::ecrans::portail::{self, DROITE_A_GAUCHE, GAUCHE_A_DROITE};
 use crate::ecrans::prets::RAPPORT;
 use crate::ecrans::CLASSE_FOND;
 use crate::ecrans::{
-    absent, bouton_plein, calque, classe, contient as contient_octets, css, fixer_classes, fus, garder_classes, mapping, poser, poser_classes,
-    regles_effets, va, visible_identique, Contexte, Css, Ecran, Pose, INFO_JOUEUR, P, STYLE_TITRE, TUILE_LISERE, VOILE_SURVOL, ZOOM,
+    absent, bouton_plein, calque, classe, css, fixer_classes, fus, garder_classes, mapping, poser, poser_classes,
+    regles_effets, va, Contexte, Css, Ecran, Pose, INFO_JOUEUR, P, STYLE_TITRE, VOILE_SURVOL, ZOOM,
 };
 use crate::hierarchie::{pct, plein, regle_vide, sans_clic, vider, MODE_AFFICHAGE, OP_EGAL, TYPE_PERSONNE};
 use crate::uiargs::make_comparison_binding;
 
-const VERSION_C: i64 = 7;
+/// au-dessus de la v13 des essais Python, même préfixe
+const VERSION_C: i64 = 14;
 const ECART: f64 = 12.0;
 const MARGE: f64 = 14.0;
 /// % de la largeur
@@ -33,20 +36,16 @@ const ENTETE: f64 = 210.0;
 const ENTETE_MIN: f64 = 170.0;
 const CONTENU_MIN: f64 = 560.0;
 /// px, rapports et étoiles (grande fenêtre seulement)
-const BAS: f64 = 165.0;
+const BAS: f64 = 190.0;
+/// largeurs du bas : rapports larges, niveau selon le staff (deux lignes d'étoiles) étroit
+const COLONNES_BAS: [f64; 3] = [40.0, 20.0, 40.0];
 const PHOTO: f64 = 156.0;
 const CERCLE: f64 = 5.0;
 
 struct Cote {
     nom: &'static str,
-    vif: [f64; 3],
-    part: [f64; 3],
-    terne: [f64; 3],
 }
-const COTES: [Cote; 2] = [
-    Cote { nom: "selectedleftplayer", vif: [0.949, 0.812, 0.114], part: [0.91, 0.80, 0.15], terne: [0.50, 0.48, 0.33] },
-    Cote { nom: "selectedrightplayer", vif: [0.29, 0.639, 0.941], part: [0.32, 0.645, 0.91], terne: [0.31, 0.405, 0.505] },
-];
+const COTES: [Cote; 2] = [Cote { nom: "selectedleftplayer" }, Cote { nom: "selectedrightplayer" }];
 /// texte sur une pastille pleine
 const SOMBRE: [f64; 4] = [0.07, 0.08, 0.10, 1.0];
 /// valeur du perdant
@@ -54,24 +53,89 @@ const GRISE: [f64; 4] = [0.74, 0.77, 0.81, 1.0];
 const VERT: [f64; 4] = [0.27, 0.77, 0.42, 1.0];
 const ROUGE: [f64; 4] = [0.91, 0.38, 0.36, 1.0];
 const PISTE: [f64; 4] = [1.0, 1.0, 1.0, 0.07];
-/// couleur du joueur : opacité au bord, % de l'en-tête
-const FONDU: f64 = 0.26;
+/// couleur du club : opacité au bord, % de l'en-tête
+const FONDU: f64 = 0.45;
 const PART_FONDU: f64 = 46.0;
+/// barre du perdant
+const OPACITE_TERNE: f64 = 0.42;
+/// bord clair fin : un club sombre reste visible
+const LISERE: [f64; 4] = [1.0, 1.0, 1.0, 0.35];
+/// partie vide d'une barre : gris de la piste, opaque (il cache la couleur du club)
+const FOND_CREUX: [f64; 3] = [0.20, 0.22, 0.255];
+const CREUX: &str = "uipicker-comparaison-creux";
+/// variables réglées en haut de page : couleur du club, écriture dessus, couleurs de repli, zéro à virgule
+const V_CLUB: &str = "uipickerclub";
+const V_TEXTE: &str = "uipickertexte";
+const V_CHOIX: &str = "uipickerchoix";
+const V_BLANC: &str = "uipickerblanc";
+const V_NOIR: &str = "uipickernoir";
+const V_RIEN: &str = "uipickerrien";
+const BLANC_FM: &str = "Color|FFFFFFFF";
+const NOIR_FM: &str = "Color|12141AFF";
+const FN_FOND: &str = "76b11a74d053f6a469f7dd0da19d3c91";
+const FN_TEXTE: &str = "0b67840da7fafe2499310f8ea4a5459d";
+const FN_SI_EXISTE: &str = "079b54afdf49eb242aba84c36407187b";
 /// px, une ligne de duel
 const CASE: f64 = 58.0;
 const BARRE: f64 = 8.0;
-const LIBELLE: f64 = 132.0;
+/// (attributs, mode Moneyball)
+const LIBELLE: [f64; 2] = [132.0, 156.0];
 const LIGNE_MAX: f64 = 46.0;
-/// pizza : diamètre, rayons des libellés, taille d'un libellé
-const GEO: (f64, f64, f64, f64, f64) = (340.0, 238.0, 196.0, 116.0, 42.0);
+/// pizza à l'échelle 1 : cadre, disque, anneau des thèmes (diamètre, épaisseur, vide en degrés)
+const GRAPHE: (f64, f64) = (608.0, 480.0);
+const D: f64 = 340.0;
+const ANNEAU: (f64, f64, f64) = (356.0, 5.0, 1.2);
+/// étiquettes, à l'extérieur, du côté de leur part : rayons, taille, un cran de plus en haut et en bas
+const ETIQUETTE: (f64, f64, f64, f64, f64) = (186.0, 200.0, 112.0, 42.0, 20.0);
 /// (fenêtre 1080p, grande fenêtre) en Grand, Moyen, Petit
-const ECHELLES: [[f64; 2]; 3] = [[0.96, 1.3], [1.0, 1.36], [1.1, 1.5]];
+const ECHELLES: [[f64; 2]; 3] = [[0.86, 1.02], [0.99, 1.24], [1.1, 1.48]];
 const REPERES: [f64; 3] = [0.5, 0.75, 1.0];
-/// FM ne lisse ni le bord découpé d'une part ni ses côtés : anneau fin de la même couleur sur le bord (lui est lissé),
-/// et séparations de la pizza moderne sur les côtés
-const BORD: f64 = 3.0;
 /// rond de la couleur de la tuile : les pointes des parts se chevauchent au centre
 const CENTRE: f64 = 12.0;
+
+/// (titre, n° de couleur dans [`GENRES`], stats) ; joueur de champ, gardien
+type Theme = (&'static str, usize, &'static [&'static str]);
+const PIZZAS: [&[Theme]; 2] = [
+    &[
+        ("Attaque", 0, &["buts", "xg", "xgtir", "tirs", "conv"]),
+        ("Création", 1, &["pd", "xa", "pcl", "cenr", "dri"]),
+        ("Possession et physique", 3, &["pas", "pasp", "prog", "perte", "dist"]),
+        ("Défense et jeu aérien", 2, &["rec", "pressr", "tac", "int", "tetg"]),
+    ],
+    &[
+        ("Gardien", 0, &["arr", "arrp", "arra", "xgev", "enc", "csn"]),
+        ("Relance", 1, &["pas", "pasp", "prog", "perte"]),
+    ],
+];
+/// mode Moneyball : colonnes de gauche et de droite ; joueur de champ, gardien
+const LISTES: [[&[Theme]; 2]; 2] = [
+    [
+        &[
+            ("Attaque", 0, &["buts", "xg", "xgt", "xgtir", "conv", "tirs", "tc", "tcp", "loin"]),
+            ("Création", 1, &["pd", "xa", "occ", "pcl", "pclj", "cent", "cenr", "cenp", "dri"]),
+        ],
+        &[
+            ("Gardien", 0, &["arr", "arrp", "arra", "xgev", "enc", "csn"]),
+            ("Saison du gardien", 4, &["cst", "capt", "repo", "deto"]),
+        ],
+    ],
+    [
+        &[
+            ("Possession et physique", 3, &["past", "pas", "pasp", "prog", "perte", "dist", "spr"]),
+            (
+                "Défense et jeu aérien",
+                2,
+                &["press", "pressr", "rec", "tac", "tacp", "int", "degag", "blocs", "teta", "tetg", "tetp"],
+            ),
+        ],
+        &[
+            ("Relance", 1, &["past", "pas", "pasp", "prog", "perte", "degag"]),
+            ("Physique et défense", 3, &["dist", "spr", "rec", "int"]),
+        ],
+    ],
+];
+/// maximum des barres des totaux d'une saison
+const TOTAUX: [(&str, f64); 4] = [("cst", 20.0), ("capt", 60.0), ("repo", 60.0), ("deto", 40.0)];
 
 /// (donnée de FM, fr, en)
 const ATTRIBUTS: [(&str, &str, &str); 37] = [
@@ -200,15 +264,22 @@ const PAR_90_GARDIEN: [Ligne; 10] = [
     (Decimal, "DistanceRanPer90", "Distance / 90", "Distance / 90", 14.0),
 ];
 const MOINS_MIEUX: [&str; 3] = ["YellowCards", "PossessionLostPer90", "ConcededPer90"];
-/// mode Moneyball : à la place des attributs, 16 stats absentes de la colonne de droite (clés de STATS)
-const SANS_ATTRIBUTS: [&str; 16] =
-    ["tc", "tcp", "xa", "occ", "prog", "pas", "cenp", "perte", "rec", "tac", "int", "tet", "tetp", "press", "degag", "spr"];
+/// mode Moneyball : la saison en une ligne ; « saison. » = ligne de FM, sinon donnée du joueur
+const LIGNE_SAISON: [(Genre, &str); 5] = [
+    (Decimal, "saison.AverageRating"),
+    (Entier, "saison.Appearances"),
+    (Entier, "Minutes.PropertyValue"),
+    (Entier, "saison.PlayerOfTheMatchAwards"),
+    (Entier, "saison.YellowCards"),
+];
 
 const PAGE: &str = "OnThePitchComparisonMainBlock";
 const ENTETE_FM: &str = "OnThePitchPlayerComparisonHeader";
 const RAPPORT_FM: &str = "OnThePitchComparisonReportTab";
 /// maximum d'une part (variable du poste + rang de la part), pour le comparer à la donnée de FM
 const VAR_MAX: &str = "uipickercomparaisonmax";
+const VAR_THEME: &str = "uipickercomparaisontheme";
+const GARDIEN: &str = "selectedleftplayer.IsGoalkeeper";
 const PREFIXE_C: &str = "UIPickerComparaison";
 const GRANDE_FENETRE: &str = "app.GridBreakpointIsLarge";
 /// SIVisible « nombre à virgule OP nombre à virgule » de FM
@@ -240,12 +311,16 @@ fn contraire(op: i32) -> i32 {
     if op == INF { SUP_EGAL } else { INF_EGAL }
 }
 
-fn classe_c(quoi: &str, j: usize) -> String {
-    format!("uipicker-comparaison-{quoi}-{}", ["g", "d"][j])
+fn theme_c(genre: usize) -> String {
+    format!("uipicker-comparaison-theme-{genre}")
 }
 
-fn opaque(c: [f64; 3]) -> [f64; 4] {
-    [c[0], c[1], c[2], 1.0]
+/// (donnée, libellé, genre, maximum, moins = mieux) d'une stat de la pizza ou des listes
+fn stat_c(cle: &str) -> (&'static str, String, Genre, f64, bool) {
+    let (donnee, _, pourcent) = stat(cle);
+    let genre = if pourcent { Pourcent } else if STATS_ENTIERES.contains(&cle) { Entier } else { Decimal };
+    let maximum = TOTAUX.iter().find(|x| x.0 == cle).map_or_else(|| max_liste(cle), |x| x.1);
+    (donnee, traduit(&stats_plus::libelle(cle)), genre, maximum, stats90::MOINS_MIEUX.contains(&cle))
 }
 
 fn colonne() -> Css {
@@ -275,8 +350,20 @@ fn centre() -> Css {
     fus(plein(), css! { "align-items" => "center", "justify-content" => "center" })
 }
 
+/// une ligne de duel
+struct Duel<'a> {
+    genre: Genre,
+    libelle: &'a str,
+    maximum: f64,
+    moins: bool,
+    /// moins = mieux montré par la barre aussi : longue = petite valeur, avec une flèche après le nom
+    rogne: bool,
+}
+
 struct Outils {
     mb: Sources,
+    /// SIStyleSetter de FM qui lit une couleur
+    setter: Src,
     decimaux: (Modele, i64),
     moneyball: bool,
 }
@@ -306,28 +393,102 @@ impl P<'_> {
         Ok(sw)
     }
 
-    /// couleurs des barres (SIProgressBar) et des parts (jauge ronde : variables de FM)
+    /// barre creuse et anneau des thèmes
     fn o_regles(&mut self) -> Result<()> {
-        for (j, x) in COTES.iter().enumerate() {
-            for (quoi, couleur) in [("vif", x.vif), ("terne", x.terne)] {
-                let mut props = vec![(458752, vec![(4, rgba(couleur, 1.0))])];
-                props.extend([131079, 131076, 131077, 131078].map(|id| (id, vec![(3, px(0.0))])));
-                let c = format!(".{}", classe_c(quoi, j));
-                portail::regle(&mut self.o, &[(&c, false), (".progress-bar-value", false)], props, None, 0)?;
-            }
-            for (quoi, largeur) in [("part", GEO.0 / 2.0), ("bord", BORD)] {
-                let perso = |n: &str, ty: i64, v: Value| (-1, n.to_string(), vec![(ty, v)]);
-                let rien = || rgba([0.0; 3], 0.0);
-                let props = vec![
-                    perso("--track-width", 2, fl(largeur)),
-                    perso("--track-colour", 4, rien()),
-                    perso("--current-colour", 4, rgba(x.part, 1.0)),
-                    perso("--line-width", 2, fl(0.0)),
-                    perso("--line-colour", 4, rien()),
-                ];
-                regle_classe(&mut self.o.f, &classe_c(quoi, j), props)?;
-            }
+        let mut props = vec![(458752, vec![(4, rgba(FOND_CREUX, 1.0))])];
+        let droits = rond(0.0).into_iter().map(|(k, _)| pid(k)); // bout droit
+        props.extend([131079, 131076, 131077, 131078].into_iter().chain(droits).map(|id| (id, vec![(3, px(0.0))])));
+        portail::regle(&mut self.o, &[(&format!(".{CREUX}"), false), (".progress-bar-value", false)], props, None, 0)?;
+        for (i, (_, couleur)) in GENRES.iter().enumerate() {
+            let perso = |n: &str, ty: i64, v: Value| (-1, n.to_string(), vec![(ty, v)]);
+            let rien = || rgba([0.0; 3], 0.0);
+            let props = vec![
+                perso("--track-width", 2, fl(ANNEAU.1)),
+                perso("--track-colour", 4, rien()),
+                perso("--current-colour", 4, rgba(*couleur, 1.0)),
+                perso("--line-width", 2, fl(0.0)),
+                perso("--line-colour", 4, rien()),
+            ];
+            regle_classe(&mut self.o.f, &theme_c(i), props)?;
         }
+        Ok(())
+    }
+
+    // ---------- les couleurs des clubs
+    /// élément de FM qui lit la couleur `chemin` (fond de l'élément, ou écriture de ses enfants)
+    fn o_setter(&mut self, k: &Outils, parent: i64, index: Option<usize>, (guid, enfants): (&str, bool), chemin: &str, css: Css) -> Result<i64> {
+        let r = copie(&mut self.o.t, &k.setter, parent, index, false, false)?;
+        if let Some(sd) = self.o.t.sd_mut(r) {
+            poser(sd, &["BindFunction", "m_target", "m_guid"], Value::from(guid));
+        }
+        let args = [(T_CHEMIN.to_vec(), chemin_arg(chemin)), (T_BOOL.to_vec(), vec![u8::from(enfants)])];
+        poser_args(&mut self.o.t, r, "BindFunction", &args);
+        sans_clic(&mut self.o.t, r);
+        self.style(r, css)?;
+        Ok(r)
+    }
+
+    /// calque plein à la couleur du club du joueur j, sous le contenu de `parent`
+    fn o_fond(&mut self, k: &Outils, parent: i64, j: usize, css: Css) -> Result<()> {
+        self.o_setter(k, parent, Some(0), (FN_FOND, false), &format!("{V_CLUB}{j}"), fus(plein(), css))?;
+        Ok(())
+    }
+
+    /// là où poser un texte écrit sur la couleur du club j
+    fn o_ecrire(&mut self, k: &Outils, parent: i64, j: usize) -> Result<i64> {
+        let css = css! { "flex-direction" => "row", "align-items" => "center", "flex-shrink" => 1, "min-width" => 0 };
+        self.o_setter(k, parent, None, (FN_TEXTE, true), &format!("{V_TEXTE}{j}"), css)
+    }
+
+    /// au-dessus de `r` : uipickerclub0 / 1 (couleur du club) et uipickertexte0 / 1 (écriture dessus)
+    fn o_regleur(&mut self, k: &Outils, r: i64) -> Result<()> {
+        let quoi = || absent("régleur de FM");
+        let parent = self.o.t.parent_de(r).ok_or_else(quoi)?;
+        let index = index_de(&self.o.t, parent, r);
+        let haut = copie(&mut self.o.t, &k.mb.regleur, parent, index, false, false)?;
+        let modele = self.o.t.sd(haut).and_then(|d| d.get("BindFunction")).and_then(Value::as_list).and_then(|l| {
+            l.iter().find(|f| va(f, &["m_target", "m_guid"]).and_then(Value::as_str) == Some(FN_REGLER_SI)).cloned()
+        });
+        let modele = modele.ok_or_else(quoi)?;
+        let type_op = args_fn(&modele)?.into_iter().find(|a| a.0.ends_with(b"ComparisonOperator]")).ok_or_else(quoi)?.0;
+        let fonction = |guid: &str, avant: &[&str], egaux: &[&str]| {
+            let chemins = |c: &[&str]| c.iter().map(|x| (T_CHEMIN.to_vec(), chemin_arg(x))).collect::<Vec<_>>();
+            let mut args = chemins(avant);
+            args.push((T_BOOL.to_vec(), vec![0]));
+            if !egaux.is_empty() {
+                args.push((type_op.clone(), OP_EGAL.to_le_bytes().to_vec()));
+                args.extend(chemins(egaux));
+            }
+            let mut f = modele.clone();
+            poser(&mut f, &["m_target", "m_guid"], Value::from(guid));
+            poser_args_fn(&mut f, &args);
+            f
+        };
+        let [g, d] = COTES.each_ref().map(|x| format!("{}.Team.Club", x.nom));
+        let mut fns = Vec::new();
+        for (v, a, b, repli) in [(V_CLUB, "PrimaryColor", "SecondaryColor", V_BLANC), (V_TEXTE, "SecondaryColor", "PrimaryColor", V_NOIR)] {
+            let choix = format!("{V_CHOIX}{v}");
+            fns.push(fonction(FN_SI_EXISTE, &[&g, &format!("{g}.{a}"), repli, &format!("{v}0")], &[]));
+            let egaux = [format!("{g}.UniqueId"), format!("{d}.UniqueId")];
+            fns.push(fonction(FN_REGLER_SI, &[&format!("{d}.{b}"), &format!("{d}.{a}"), &choix], &[&egaux[0], &egaux[1]]));
+            fns.push(fonction(FN_SI_EXISTE, &[&d, &choix, repli, &format!("{v}1")], &[]));
+        }
+        let mut vars = vec![var(V_BLANC, BLANC_FM), var(V_NOIR, NOIR_FM), var(V_RIEN, "Float|0|")];
+        for (v, depart) in [(V_CLUB, BLANC_FM), (V_TEXTE, NOIR_FM)] {
+            vars.extend([format!("{v}0"), format!("{v}1"), format!("{V_CHOIX}{v}")].map(|n| var(&n, depart)));
+        }
+        for (cle, liste) in [("ValueVariables", vars), ("ReferenceVariables", vec![]), ("BindFunction", fns)] {
+            sd_set(&mut self.o.t, haut, &format!("{cle}_UxmlAttributeFlags"), Value::Int(i64::from(!liste.is_empty())));
+            sd_set(&mut self.o.t, haut, cle, Value::List(liste));
+        }
+        self.style(haut, colonne())?;
+        self.o.t.deplacer(r, haut, None)
+    }
+
+    /// moins = mieux
+    fn o_fleche(&mut self, parent: i64, marge: f64) -> Result<()> {
+        let css = css! { "width" => 12, "height" => 12, "flex-shrink" => 0, "margin-left" => marge, "opacity" => 0.6 };
+        self.boite(parent, css, &[stats_plus::FLECHE])?;
         Ok(())
     }
 
@@ -351,12 +512,12 @@ impl P<'_> {
 
     // ---------- une ligne de duel
     /// barre qui part du centre ; la piste (parent) coupe ce qui dépasse
-    fn o_barre(&mut self, parent: i64, genre: Genre, chemin: &str, maximum: f64, j: usize, vive: bool) -> Result<()> {
-        let couleur = opaque(if vive { COTES[j].vif } else { COTES[j].terne });
-        let b = if genre == Entier {
+    fn o_barre(&mut self, k: &Outils, parent: i64, l: &Duel, chemin: &str, j: usize, vive: bool) -> Result<()> {
+        let teinte = if vive { vec![] } else { css! { "opacity" => OPACITE_TERNE } };
+        let b = if l.genre == Entier {
             let (bord, sens) = if j == 0 { ("right", "flex-end") } else { ("left", "flex-start") };
             let css = css! {
-                "position" => "absolute", "top" => 0, "bottom" => 0, "flex-direction" => "row", "width" => pct(10000.0 / maximum),
+                "position" => "absolute", "top" => 0, "bottom" => 0, "flex-direction" => "row", "width" => pct(10000.0 / l.maximum),
                 "justify-content" => sens,
             };
             let boite = self.boite(parent, fus(css, vec![(bord, Value::from(0))]), &[])?;
@@ -365,32 +526,40 @@ impl P<'_> {
             })?;
             vider(&mut self.o.t, b);
             fixer_classes(&mut self.o.t, b, &[]);
-            let css = css! {
-                "width" => 0, "height" => BARRE, "flex-shrink" => 0, "border-radius" => BARRE / 2.0, "background-color" => couleur,
-            };
+            let css = css! { "width" => 0, "height" => BARRE, "flex-shrink" => 0, "border-radius" => BARRE / 2.0 };
             self.style(b, css)?;
+            self.o_fond(k, b, j, fus(teinte, css! { "border-radius" => BARRE / 2.0 }))?;
             b
         } else {
-            let b = self.copier("MatchPreviewTileMatchPrediction", "barre", parent, vec![], |t, r| {
+            // calque plein à la couleur du club, puis la partie vide par-dessus
+            let boite = self.boite(parent, plein(), &[])?;
+            sans_clic(&mut self.o.t, boite);
+            self.o_fond(k, boite, j, teinte)?;
+            let b = self.copier("MatchPreviewTileMatchPrediction", "barre", boite, vec![], |t, r| {
                 crate::hierarchie::typ(t, r) == "SIProgressBar"
             })?;
-            fixer_classes(&mut self.o.t, b, &[&classe_c(if vive { "vif" } else { "terne" }, j)]);
-            let css = css! { "width" => pct(100.0), "height" => BARRE, "background-color" => [0.0, 0.0, 0.0, 0.0] };
+            fixer_classes(&mut self.o.t, b, &[CREUX]);
+            // 1 px de plus que la piste, qui coupe : aucun filet de couleur autour
+            let css = css! {
+                "width" => pct(100.0), "height" => BARRE + 2.0, "top" => -1, "bottom" => -1, "background-color" => [0.0, 0.0, 0.0, 0.0],
+            };
             self.style(b, fus(plein(), css))?;
-            if j == 0 {
-                self.echelle(b, -1.0, 1.0)?; // retournée
+            if j == 1 {
+                self.echelle(b, -1.0, 1.0)?; // retournée : le vide part du bord extérieur
             }
             b
         };
         sd_set(&mut self.o.t, b, "name", Value::from(""));
         let mut args = args_de(&self.o.t, b, "BindFunction")?;
-        let mut bornes = [0.0, maximum].into_iter();
+        let mut bornes = [0.0, l.maximum].into_iter();
         for a in args.iter_mut() {
             if a.0 == T_CHEMIN {
                 a.1 = chemin_arg(chemin);
             } else if a.0 == T_SINGLE {
                 let v = bornes.next().ok_or_else(|| absent("barre : bornes"))?;
                 a.1 = (v as f32).to_le_bytes().to_vec();
+            } else if a.0 == T_BOOL && l.genre != Entier {
+                a.1 = vec![u8::from(!l.rogne)]; // Inverted : la barre montre ce qui manque
             }
         }
         poser_args(&mut self.o.t, b, "BindFunction", &args);
@@ -399,9 +568,8 @@ impl P<'_> {
     }
 
     /// [valeur] [barre] libellé [barre] [valeur] ; chemins : la donnée comparée de chaque joueur, textes : celle affichée
-    fn o_duel(&mut self, k: &Outils, parent: i64, l: (Genre, &str, f64, bool), chemins: [&str; 2], textes: [&str; 2]) -> Result<()> {
-        let (genre, libelle, maximum, moins) = l;
-        let entier = genre == Entier;
+    fn o_duel(&mut self, k: &Outils, parent: i64, l: Duel, chemins: [&str; 2], textes: [&str; 2]) -> Result<()> {
+        let entier = l.genre == Entier;
         let css = css! {
             "flex-direction" => "row", "align-items" => "center", "max-height" => LIGNE_MAX, "border-top-width" => 1,
             "border-top-color" => PISTE,
@@ -412,26 +580,69 @@ impl P<'_> {
             let css = css! { "width" => CASE, "height" => 23, "flex-shrink" => 0, "align-items" => "center", "justify-content" => "center" };
             let case = self.boite(lg, css, &[])?;
             let milieu = |c: [f64; 4]| css! { "text-align" => "middle-center", "color" => c };
-            self.o_valeur(k, case, genre, textes[j], &FORT, milieu(GRISE))?;
-            let v = self.o_compare(k, case, gagne(j, moins), chemins, entier, plein())?;
-            let css = css! { "border-radius" => 3, "background-color" => opaque(COTES[j].vif) };
-            let pastille = self.boite(v, fus(centre(), css), &[])?;
-            self.o_valeur(k, pastille, genre, textes[j], &FORT, milieu(SOMBRE))?;
+            let v = self.o_si_note(k, case, chemins[j])?;
+            self.o_valeur(k, v, l.genre, textes[j], &FORT, milieu(GRISE))?;
+            let v = self.o_compare(k, case, gagne(j, l.moins), chemins, entier, plein())?;
+            let pastille = self.boite(v, fus(centre(), css! { "border-radius" => 3 }), &[])?;
+            self.o_fond(k, pastille, j, css! { "border-radius" => 3, "border-width" => 1, "border-color" => LISERE })?;
+            let v = self.o_ecrire(k, pastille, j)?;
+            self.o_valeur(k, v, l.genre, textes[j], &FORT, milieu(SOMBRE))?;
             let css = css! {
                 "height" => BARRE, "border-radius" => BARRE / 2.0, "background-color" => PISTE, "overflow" => "hidden",
                 "margin-left" => 10, "margin-right" => 10, "flex-grow" => 1, "flex-shrink" => 1, "flex-basis" => 0, "min-width" => 0,
             };
             let piste = self.boite(lg, css, &[])?;
-            self.o_barre(piste, genre, chemins[j], maximum, j, false)?;
-            let v = self.o_compare(k, piste, gagne(j, moins), chemins, entier, plein())?;
-            self.o_barre(v, genre, chemins[j], maximum, j, true)?;
+            self.o_barre(k, piste, &l, chemins[j], j, false)?;
+            let v = self.o_compare(k, piste, gagne(j, l.moins), chemins, entier, plein())?;
+            self.o_barre(k, v, &l, chemins[j], j, true)?;
             *cote = (case, piste);
         }
-        let css = css! { "width" => LIBELLE, "flex-shrink" => 0, "text-align" => "middle-center" };
-        self.texte_fixe(libelle, lg, &BLANC_LIGNE, css)?;
+        let largeur = LIBELLE[usize::from(k.moneyball)];
+        let css = css! { "width" => largeur, "flex-shrink" => 0, "text-align" => "middle-center" };
+        self.texte_fixe(l.libelle, lg, &BLANC_LIGNE, css)?;
         let (case, piste) = cotes[1];
         self.o.t.deplacer(piste, lg, None)?;
-        self.o.t.deplacer(case, lg, None)
+        self.o.t.deplacer(case, lg, None)?;
+        if l.rogne {
+            // par-dessus la fin de la case du libellé : sa largeur ne change pas
+            let b = self.boite(lg, centre(), &[])?;
+            sans_clic(&mut self.o.t, b);
+            self.o_fleche(b, largeur - 14.0)?;
+        }
+        Ok(())
+    }
+
+    /// note moyenne d'un joueur sans match : rien (FM écrirait « fraction#1 »)
+    fn o_si_note(&mut self, k: &Outils, parent: i64, chemin: &str) -> Result<i64> {
+        if !chemin.ends_with(".AverageRating") {
+            return Ok(parent);
+        }
+        self.o_compare(k, parent, SUP, [chemin, V_RIEN], false, css! { "flex-direction" => "row", "align-items" => "center" })
+    }
+
+    /// « valeur | valeur », la meilleure dans une petite case à la couleur du club
+    fn o_paire(&mut self, k: &Outils, parent: i64, genre: Genre, chemins: [&str; 2], moins: bool) -> Result<()> {
+        let entier = genre == Entier;
+        let lg = self.boite(parent, css! { "flex-direction" => "row", "align-items" => "center", "justify-content" => "center" }, &[])?;
+        for (j, c) in chemins.into_iter().enumerate() {
+            let op = gagne(j, moins);
+            let cote = self.o_si_note(k, lg, c)?;
+            let v = self.o_compare(k, cote, op, chemins, entier, vec![])?;
+            let css = css! {
+                "flex-direction" => "row", "align-items" => "center", "flex-shrink" => 1, "min-width" => 0, "padding-left" => 6,
+                "padding-right" => 6,
+            };
+            let case = self.boite(v, css, &[])?;
+            self.o_fond(k, case, j, css! { "border-radius" => 3, "border-width" => 1, "border-color" => LISERE })?;
+            let v = self.o_ecrire(k, case, j)?;
+            self.o_valeur(k, v, genre, c, &FORT, vec![])?;
+            let v = self.o_compare(k, cote, contraire(op), chemins, entier, vec![])?;
+            self.o_valeur(k, v, genre, c, &GRIS, vec![])?;
+            if j == 0 {
+                self.texte_fixe("|", lg, &GRIS, css! { "margin-left" => 4, "margin-right" => 4 })?;
+            }
+        }
+        Ok(())
     }
 
     /// « i » de FM (aperçu du joueur au survol), 16 px, à gauche du nom
@@ -447,14 +658,33 @@ impl P<'_> {
         Ok(())
     }
 
-    /// titre, puis le nom de chaque joueur dans sa couleur
-    fn o_tete(&mut self, tu: i64, titre: &str) -> Result<()> {
+    /// nom en blanc, trait à la couleur du club dessous : FM n'applique pas une couleur d'écriture branchée à un texte montré
+    /// dès l'ouverture, et du blanc sur un club jaune ne se lit pas
+    fn o_nom_club(&mut self, k: &Outils, parent: i64, j: usize, classes: &[&str], marge: f64) -> Result<()> {
+        self.o_info(parent, j, vec![])?;
+        let css = css! {
+            "flex-direction" => "row", "align-items" => "center", "flex-shrink" => 1, "min-width" => 0, "padding-bottom" => 5,
+            "margin-right" => marge,
+        };
+        let case = self.boite(parent, css, &[])?;
+        let css = css! {
+            "position" => "absolute", "left" => 0, "right" => 0, "bottom" => 0, "height" => 4, "border-radius" => 2, "border-width" => 1,
+            "border-color" => LISERE,
+        };
+        self.o_setter(k, case, None, (FN_FOND, false), &format!("{V_CLUB}{j}"), css)?;
+        let css = css! { "flex-shrink" => 1, "min-width" => 0, "color" => [1.0, 1.0, 1.0, 1.0] };
+        self.texte_lie(&format!("{}.InitialSurname", COTES[j].nom), case, classes, css)?;
+        Ok(())
+    }
+
+    /// titre, puis le nom de chaque joueur
+    fn o_tete(&mut self, k: &Outils, tu: i64, titre: &str) -> Result<()> {
         self.texte_fixe(titre, tu, &STYLE_TITRE, css! { "flex-shrink" => 0, "margin-bottom" => 6 })?;
         let lg = self.rangee(tu, css! { "justify-content" => "space-between", "margin-bottom" => 6 })?;
-        for (j, x) in COTES.iter().enumerate() {
+        for j in 0..COTES.len() {
             let css = css! { "flex-direction" => "row", "align-items" => "center", "flex-shrink" => 1, "min-width" => 0 };
             let cote = self.boite(lg, css, &[])?;
-            self.o_nom(cote, j, &FORT_LIGNE, css! { "color" => opaque(x.vif), "flex-shrink" => 1, "min-width" => 0 })?;
+            self.o_nom_club(k, cote, j, &FORT_LIGNE, 0.0)?;
         }
         Ok(())
     }
@@ -499,24 +729,31 @@ impl P<'_> {
     }
 
     /// photo | nom + Changer, club / âge / poste, quatre chiffres ; le 2e joueur en miroir
-    fn o_cote(&mut self, parent: i64, j: usize) -> Result<()> {
+    fn o_cote(&mut self, k: &Outils, parent: i64, j: usize) -> Result<()> {
         let x = &COTES[j];
         let (sens, bout) = [("row", "flex-start"), ("row-reverse", "flex-end")][j];
         let equipe = format!("{}.team", x.nom);
         let maps = [("person", x.nom, TYPE_PERSONNE), ("player", x.nom, TYPE_PERSONNE), ("binding", x.nom, TYPE_PERSONNE), ("team", &equipe, EQUIPE)];
         let rm = self.remap(parent, &maps, fus(souple(), css! { "flex-direction" => sens, "align-items" => "center" }))?;
         let css = css! {
-            "width" => PHOTO, "height" => PHOTO, "flex-shrink" => 0, "border-width" => CERCLE, "border-color" => opaque(x.vif),
-            "background-color" => SOMBRE, "border-radius" => PHOTO / 2.0, "overflow" => "hidden", "align-items" => "center",
-            "justify-content" => "center",
+            "width" => PHOTO, "height" => PHOTO, "flex-shrink" => 0, "border-radius" => PHOTO / 2.0, "overflow" => "hidden",
+            "align-items" => "center", "justify-content" => "center",
         };
         let cadre = self.boite(rm, css, &[&classe("carte")])?;
-        self.q_photo(cadre, PHOTO - 2.0 * CERCLE)?;
-        calque(&mut self.o, self.src, cadre, "", css! { "background-color" => VOILE_SURVOL }, &[&classe("voile")])?;
+        self.o_fond(k, cadre, j, css! { "border-radius" => 9999, "border-width" => 1, "border-color" => LISERE })?;
+        // photo, voile de survol et bouton découpés par le disque du dedans : rien ne dépasse sur le cercle
+        let css = css! {
+            "position" => "absolute", "left" => CERCLE, "top" => CERCLE, "right" => CERCLE, "bottom" => CERCLE, "border-radius" => 9999,
+            "background-color" => SOMBRE, "overflow" => "hidden", "align-items" => "center", "justify-content" => "center",
+        };
+        let dedans = self.boite(cadre, css, &[])?;
+        sans_clic(&mut self.o.t, dedans);
+        self.q_photo(dedans, PHOTO - 2.0 * CERCLE)?;
+        calque(&mut self.o, self.src, dedans, "", css! { "background-color" => VOILE_SURVOL }, &[&classe("voile")])?;
         let bouton = ["LeftPlayerPortraitButton", "RightPlayerPortraitButton"][j];
         let (s, b) = self.trouver(ENTETE_FM, "bouton de la photo", |t, r| t.nom(r) == bouton)?;
         let ev = s.t.sd(b).and_then(|d| d.get("Events")).cloned().ok_or_else(|| absent("bouton de la photo"))?;
-        bouton_plein(&mut self.o, self.src, cadre, &format!("{PREFIXE_C}Fiche{}", ["G", "D"][j]), ev)?;
+        bouton_plein(&mut self.o, self.src, dedans, &format!("{PREFIXE_C}Fiche{}", ["G", "D"][j]), ev)?;
 
         let col = self.colonne(rm, fus(souple(), css! { "align-items" => bout, "margin-left" => 24, "margin-right" => 24 }))?;
         let bord = ["flex-start", "flex-end"][j];
@@ -561,7 +798,7 @@ impl P<'_> {
         Ok(())
     }
 
-    fn o_entete(&mut self, page: i64) -> Result<()> {
+    fn o_entete(&mut self, k: &Outils, page: i64) -> Result<()> {
         let css = css! {
             "height" => ENTETE, "min-height" => ENTETE_MIN, "flex-shrink" => 1, "padding" => 0, "margin-bottom" => ECART, "overflow" => "hidden",
         };
@@ -569,11 +806,11 @@ impl P<'_> {
         for (j, sens) in [GAUCHE_A_DROITE, DROITE_A_GAUCHE].into_iter().enumerate() {
             let css = css! { "top" => 0, "bottom" => 0, "width" => pct(PART_FONDU) };
             let bord = vec![(["left", "right"][j], Value::from(0))];
-            self.q_degrade(tu, &format!("uipickercouleur{j}"), sens, (FONDU, 0.0), fus(css, bord))?;
+            self.q_degrade(tu, &format!("{V_CLUB}{j}"), sens, (FONDU, 0.0), fus(css, bord))?;
         }
         let css = css! { "flex-direction" => "row", "align-items" => "center", "padding-left" => 28, "padding-right" => 28 };
         let corps = self.boite(tu, fus(pleine(), css), &[])?;
-        self.o_cote(corps, 0)?;
+        self.o_cote(k, corps, 0)?;
         let css = css! {
             "font-size" => 50, "color" => [1.0, 1.0, 1.0, 0.65], "flex-shrink" => 0, "margin-left" => 20, "margin-right" => 20,
         };
@@ -581,7 +818,7 @@ impl P<'_> {
         let droite = self.boite(corps, colonne(), &[])?;
         let css = css! { "flex-direction" => "row", "align-items" => "center" };
         let v = self.hi_si(droite, COTES[1].nom, false, fus(souple(), css))?;
-        self.o_cote(v, 1)?;
+        self.o_cote(k, v, 1)?;
         let css = css! { "align-items" => "flex-end", "justify-content" => "center" };
         let v = self.hi_si(droite, COTES[1].nom, true, fus(souple(), css))?;
         self.o_changer(v, 1, None, |t, r| {
@@ -591,160 +828,251 @@ impl P<'_> {
     }
 
     // ---------- la pizza
-    /// une part : cercle coupé (rayon = valeur, fonction de FM) > jauge ronde pleine, tournée ; puis son bord
-    fn o_part(&mut self, k: &Outils, parent: i64, chemin: &str, maximum: f64, (i, n): (usize, usize), j: usize) -> Result<()> {
-        let d = GEO.0;
-        let angle = (i as f64 - 0.5) * 360.0 / n as f64; // 1re part centrée en haut
-        for bord in [false, true] {
-            let b = self.boite(parent, centre(), &[])?;
-            let clip = copie(&mut self.o.t, &k.mb.echelle, b, None, false, false)?;
-            regler_echelle(&mut self.o.t, clip, chemin, d / maximum)?;
-            if bord {
-                // 1 px de plus que la découpe de chaque côté, pour couvrir ses marches (FM : min + pente x valeur)
-                let mut args = args_de(&self.o.t, clip, "BindFunction")?;
-                for (a, v) in args.iter_mut().filter(|a| a.0 == T_SINGLE).zip([2.0, 2.0 + d / maximum]) {
-                    a.1 = (v as f32).to_le_bytes().to_vec();
-                }
-                poser_args(&mut self.o.t, clip, "BindFunction", &args);
+    /// cercle à la couleur du club j, de diamètre = valeur (moins = mieux : l'inverse), centré dans `parent`
+    fn o_disque(&mut self, k: &Outils, parent: i64, chemin: &str, maximum: f64, j: usize, moins: bool) -> Result<()> {
+        let b = self.boite(parent, centre(), &[])?;
+        let clip = copie(&mut self.o.t, &k.mb.echelle, b, None, false, false)?;
+        regler_echelle(&mut self.o.t, clip, chemin, D / maximum)?;
+        if moins {
+            // FM : min + (max - min) x valeur
+            let mut args = args_de(&self.o.t, clip, "BindFunction")?;
+            for (a, v) in args.iter_mut().filter(|a| a.0 == T_SINGLE).zip([D, D - D / maximum]) {
+                a.1 = (v as f32).to_le_bytes().to_vec();
             }
-            let css = css! { "width" => 0, "height" => 0, "min-width" => 0, "min-height" => 0, "flex-shrink" => 0 };
-            // au-delà du maximum, le bord reste sur celui du disque
-            let plus = if bord { css! { "max-width" => d, "max-height" => d } } else { fus(css! { "overflow" => "hidden" }, rond(9999.0)) };
-            self.style(clip, fus(css, plus))?;
-            let g = jauge_pleine(&mut self.o.t, &k.mb.jauge, clip)?;
-            poser_classes(&mut self.o.t, g, &[&classe_c(if bord { "bord" } else { "part" }, j)]);
-            let css = if bord {
-                css! { "position" => "absolute", "left" => 0, "top" => 0, "width" => pct(100.0), "height" => pct(100.0) }
-            } else {
-                carre(d)
-            };
-            regle_ex(&mut self.o.f, &mut self.o.t, g, &css, Some(angle), None)?;
+            poser_args(&mut self.o.t, clip, "BindFunction", &args);
         }
-        Ok(())
+        let css = css! {
+            "width" => 0, "height" => 0, "min-width" => 0, "min-height" => 0, "flex-shrink" => 0, "max-width" => D, "max-height" => D,
+        };
+        self.style(clip, css)?;
+        self.o_fond(k, clip, j, css! { "border-radius" => 9999, "border-width" => 1, "border-color" => LISERE })
+    }
+
+    /// une part de tarte : moitié droite d'un carré tourné, puis moitié gauche d'un second ; rend le cadre où poser les
+    /// disques (centré comme la pizza)
+    fn o_coin(&mut self, pv: i64, angle: f64, ouverture: f64) -> Result<i64> {
+        let c = D + 4.0;
+        // arrondi = découpe par masque, la seule qui suit une rotation
+        let moitie = |x: f64| css! {
+            "position" => "absolute", "left" => x, "top" => 0, "width" => c / 2.0, "height" => c, "overflow" => "hidden", "border-radius" => 1,
+        };
+        let entier = |x: f64| css! { "position" => "absolute", "left" => x, "top" => 0, "width" => c, "height" => c };
+        let a = self.boite(pv, vec![], &[])?;
+        regle_ex(&mut self.o.f, &mut self.o.t, a, &carre(c), Some(angle), None)?;
+        let d = self.boite(a, moitie(c / 2.0), &[])?;
+        let b = self.boite(d, vec![], &[])?;
+        regle_ex(&mut self.o.f, &mut self.o.t, b, &entier(-c / 2.0), Some(ouverture), None)?;
+        let g = self.boite(b, moitie(0.0), &[])?;
+        let cadre = self.boite(g, entier(0.0), &[])?;
+        for r in [a, d, b, g, cadre] {
+            sans_clic(&mut self.o.t, r);
+        }
+        Ok(cadre)
     }
 
     /// côtés des parts et centre, de la couleur de la tuile
     fn o_separations(&mut self, pv: i64, n: usize) -> Result<()> {
-        stats90::pizza::separations(&mut self.o.t, &mut self.o.f, pv, GEO.0, n, -0.5)?;
+        stats90::pizza::separations(&mut self.o.t, &mut self.o.f, pv, D, n, 0.0)?;
         let css = fus(carre(CENTRE), rond(CENTRE / 2.0));
         calque(&mut self.o, self.src, pv, "", css, &[CLASSE_FOND])?;
         Ok(())
     }
 
-    /// la pizza des deux joueurs pour un poste
-    fn o_dessin(&mut self, k: &Outils, geo: &Geo, pv: i64, stats: &[(&str, f64)]) -> Result<()> {
+    /// la pizza des deux joueurs, un anneau de couleur par thème
+    fn o_dessin(&mut self, k: &Outils, parent: i64, themes: &[Theme]) -> Result<()> {
+        let stats: Vec<&str> = themes.iter().flat_map(|x| x.2).copied().collect();
         let n = stats.len();
-        // parts jointives : les séparations font l'écart
-        let arc = (ECHELLE_ARC as f64 / n as f64).round() as i64;
-        let vars = vars_de(&mut self.o.t, pv).ok_or_else(|| absent("variables du poste"))?;
-        vars.retain(|v| v.get("m_name").and_then(Value::as_str) != Some(VAR_ARC));
-        vars.push(var(VAR_ARC, &format!("Int|{arc}|")));
+        let pv = copie(&mut self.o.t, &k.mb.variables, parent, None, false, false)?;
+        self.style(pv, css! { "width" => GRAPHE.0, "height" => GRAPHE.1 })?;
+        let mut vars = Vec::new();
         for b in REPERES {
-            let d = geo.d * b;
-            let css = css! {
-                "position" => "absolute", "left" => (geo.lg - d) / 2.0, "top" => (geo.hg - d) / 2.0, "width" => d, "height" => d,
-                "border-width" => 1, "border-color" => [1.0, 1.0, 1.0, 0.12], "border-radius" => d / 2.0,
-            };
-            self.boite(pv, css, &[])?;
+            let d = D * b;
+            let css = css! { "border-width" => 1, "border-color" => [1.0, 1.0, 1.0, 0.12], "border-radius" => d / 2.0 };
+            self.boite(pv, fus(carre(d), css), &[])?;
         }
-        for (i, (cle, maximum)) in stats.iter().enumerate() {
-            let (donnee, libelle, pourcent) = stat(cle);
-            // « Arrêts » est un entier, vide au format décimal ; en Moneyball l'essai validé le lit comme les autres
-            let entier = STATS_ENTIERES.contains(cle) && !k.moneyball;
+        for (i, cle) in stats.iter().enumerate() {
+            let (donnee, libelle, genre, maximum, moins) = stat_c(cle);
+            let entier = genre == Entier;
             let chemins = COTES.each_ref().map(|x| format!("{}.{donnee}{FIN}", x.nom));
-            let [g, d] = [chemins[0].as_str(), chemins[1].as_str()];
+            let c = [chemins[0].as_str(), chemins[1].as_str()];
+            let coin = self.o_coin(pv, i as f64 * 360.0 / n as f64, 360.0 / n as f64)?;
+            for j in 0..2 {
+                self.o_disque(k, coin, c[j], maximum, j, moins)?;
+            }
             let borne = format!("{VAR_MAX}{i}");
-            vars_de(&mut self.o.t, pv).ok_or_else(|| absent("variables du poste"))?.push(var(&borne, &donnee_max(*maximum, entier)));
-            for (j, c) in [g, d].into_iter().enumerate() {
-                self.o_part(k, pv, c, *maximum, (i, n), j)?;
+            if !moins {
+                vars.push(var(&borne, &donnee_max(maximum, entier)));
             }
-            for (j, (op, c)) in [(INF_EGAL, g), (SUP, d)].into_iter().enumerate() {
-                let v = self.o_compare(k, pv, op, [g, d], entier, centre())?;
-                self.o_part(k, v, c, *maximum, (i, n), j)?;
-                let plein = self.o_compare(k, v, SUP_EGAL, [c, &borne], entier, centre())?;
-                self.o_part(k, plein, [d, g][j], *maximum, (i, n), 1 - j)?;
-            }
-            let a = (i as f64 * 360.0 / n as f64).to_radians();
-            let (x, y) = (geo.lg / 2.0 + geo.rx * a.sin(), geo.hg / 2.0 - geo.ry * a.cos());
-            let css = css! {
-                "position" => "absolute", "left" => x - geo.ll / 2.0, "top" => y - geo.hl / 2.0, "width" => geo.ll, "height" => geo.hl,
-                "align-items" => "center", "justify-content" => "center",
-            };
-            let b = self.boite(pv, css, &[])?;
-            let classes = ["body-sm", "global-text-primary", "content-no-wrap", "content-ellipsis"];
-            self.texte_fixe(&traduit(libelle).replace("/90", ""), b, &classes, css! { "max-width" => pct(100.0) })?;
-            let lg = self.boite(b, css! { "flex-direction" => "row", "align-items" => "center", "justify-content" => "center" }, &[])?;
-            let genre = if pourcent { Pourcent } else if entier { Entier } else { Decimal };
-            for (j, c) in [g, d].into_iter().enumerate() {
-                let op = gagne(j, ["perte", "enc"].contains(cle));
-                let v = self.o_compare(k, lg, op, [g, d], entier, vec![])?;
-                self.o_valeur(k, v, genre, c, &FORT, css! { "color" => opaque(COTES[j].vif) })?;
-                let v = self.o_compare(k, lg, contraire(op), [g, d], entier, vec![])?;
-                self.o_valeur(k, v, genre, c, &GRIS, vec![])?;
-                if j == 0 {
-                    self.texte_fixe("|", lg, &GRIS, css! { "margin-left" => 4, "margin-right" => 4 })?;
+            // la plus petite des deux parts devant (moins = mieux : celle de la plus grande valeur)
+            for (j, op) in (if moins { [SUP_EGAL, INF] } else { [INF_EGAL, SUP] }).into_iter().enumerate() {
+                let v = self.o_compare(k, coin, op, c, entier, centre())?;
+                self.o_disque(k, v, c[j], maximum, j, moins)?;
+                if !moins {
+                    let plein = self.o_compare(k, v, SUP_EGAL, [c[j], &borne], entier, centre())?;
+                    self.o_disque(k, plein, c[1 - j], maximum, 1 - j, moins)?;
                 }
             }
+            let libelle = match *cle {
+                "prog" => traduit("Passes prog."),
+                "perte" => traduit("Ballons perdus"),
+                _ => libelle,
+            };
+            self.o_etiquette(k, pv, (i as f64 + 0.5) * 360.0 / n as f64, &libelle, genre, c, moins)?;
         }
-        self.o_separations(pv, n)
+        self.o_separations(pv, n)?;
+        let mut debut = 0;
+        for (i, (_, genre, cles)) in themes.iter().enumerate() {
+            let nom = format!("{VAR_THEME}{i}");
+            let part = cles.len() as f64 / n as f64 - 2.0 * ANNEAU.2 / 360.0;
+            vars.push(var(&nom, &format!("Int|{}|", (ECHELLE_ARC as f64 * part).round())));
+            let g = jauge_pleine(&mut self.o.t, &k.mb.jauge, pv)?;
+            let mut args = args_de(&self.o.t, g, "BindFunction")?;
+            args.iter_mut().filter(|a| a.0 == T_CHEMIN).for_each(|a| a.1 = chemin_arg(&nom));
+            poser_args(&mut self.o.t, g, "BindFunction", &args);
+            poser_classes(&mut self.o.t, g, &[&theme_c(*genre)]);
+            let angle = debut as f64 * 360.0 / n as f64 + ANNEAU.2;
+            regle_ex(&mut self.o.f, &mut self.o.t, g, &carre(ANNEAU.0), Some(angle), None)?;
+            debut += cles.len();
+        }
+        sd_set(&mut self.o.t, pv, "ValueVariables", Value::List(vars));
+        sd_set(&mut self.o.t, pv, "ValueVariables_UxmlAttributeFlags", Value::Int(1));
+        if self.o.t.sd(pv).is_some_and(|d| d.get("ReferenceVariables").is_some()) {
+            sd_set(&mut self.o.t, pv, "ReferenceVariables", Value::List(vec![]));
+        }
+        Ok(())
     }
 
-    /// mécanique de la pizza du Moneyball (11 postes, départ sur le poste du 1er joueur) avec notre dessin ; rend
-    /// (support des variables, rangée des boutons, pizza)
-    fn o_postes(&mut self, k: &Outils, parent: i64) -> Result<(i64, i64, i64)> {
-        let g = geo(GEO.0, GEO.1, GEO.2, GEO.3, GEO.4);
+    /// nom de la stat et les deux valeurs, au milieu de sa part (`degres`), du côté extérieur
+    #[allow(clippy::too_many_arguments)]
+    fn o_etiquette(&mut self, k: &Outils, pv: i64, degres: f64, libelle: &str, genre: Genre, chemins: [&str; 2], moins: bool) -> Result<()> {
+        let (rx, ry, large, haut, sortie) = ETIQUETTE;
+        let (sin, cos) = degres.to_radians().sin_cos();
+        let axe = sin.abs() < 0.2; // en haut ou en bas
+        let sens = if sin > 0.0 { 1.0 } else { -1.0 };
+        let x = GRAPHE.0 / 2.0 + sens * 8.0 + if axe { 0.0 } else { rx * sin };
+        let y = GRAPHE.1 / 2.0 - ry * cos - if axe { sortie * cos.signum() } else { 0.0 };
+        let css = css! {
+            "position" => "absolute", "left" => if sens > 0.0 { x } else { x - large }, "top" => y - haut / 2.0, "width" => large,
+            "height" => haut, "flex-direction" => "column", "justify-content" => "center",
+            "align-items" => if sens > 0.0 { "flex-start" } else { "flex-end" },
+        };
+        let b = self.boite(pv, css, &[])?;
+        let lg = self.boite(b, css! { "flex-direction" => "row", "align-items" => "center", "flex-shrink" => 0 }, &[])?;
+        self.texte_fixe(libelle, lg, &["body-sm", "global-text-primary", "content-no-wrap"], css! { "flex-shrink" => 0 })?;
+        if moins {
+            self.o_fleche(lg, 4.0)?;
+        }
+        self.o_paire(k, b, genre, chemins, moins)
+    }
+
+    /// la page et la rangée des boutons de poste (départ sur le poste du 1er joueur) ; en Moneyball, pas de poste
+    fn o_postes(&mut self, k: &Outils, parent: i64) -> Result<(i64, Option<i64>)> {
+        if k.moneyball {
+            return Ok((self.boite(parent, vec![], &[])?, None));
+        }
+        let g = geo(D, D, D, 0.0, 0.0);
         let c = Ctx { g, sujet: format!("{}.", COTES[0].nom), src: &k.mb, moderne: false, nue: true };
         pizza_postes(&c, &mut self.o.t, &mut self.o.f, parent, None, 0, 1.0, false, Liste::Non)?;
-        let support = *self.o.t.enfants(parent).last().ok_or_else(|| absent("pizza"))?;
-        let &[boutons, plot, genres] = self.o.t.enfants(support).as_slice() else { return Err(absent("pizza")) };
-        let pizza = *self.o.t.enfants(plot).first().ok_or_else(|| absent("pizza"))?;
-        for (pv, (_, stats)) in self.o.t.enfants(pizza).into_iter().zip(POSTES.iter()) {
-            self.o_dessin(k, &g, pv, stats)?;
-        }
+        let support = *self.o.t.enfants(parent).last().ok_or_else(|| absent("postes"))?;
+        let &[boutons, plot, genres] = self.o.t.enfants(support).as_slice() else { return Err(absent("postes")) };
         self.o.t.retirer(genres);
-        self.o.t.deplacer(boutons, support, None)?;
-        self.o.t.deplacer(pizza, support, None)?;
         self.o.t.retirer(plot);
-        let vars = vars_de(&mut self.o.t, support).ok_or_else(|| absent("variables de la pizza"))?;
-        for (j, x) in COTES.iter().enumerate() {
-            let [r, v, b] = x.vif.map(|v| (255.0 * v).round() as i64);
-            vars.push(var(&format!("uipickercouleur{j}"), &format!("String|rgba({r}, {v}, {b}, 255)|")));
-        }
-        Ok((support, boutons, pizza))
+        Ok((support, Some(boutons)))
     }
 
     /// deux grandeurs selon la fenêtre (1080p, plus grand) ; `o_echelles` règle les facteurs, taille par taille
-    fn o_poser_pizza(&mut self, tu: i64, pizza: i64) -> Result<()> {
+    fn o_poser_pizza(&mut self, k: &Outils, tu: i64) -> Result<()> {
         let lg = self.rangee(tu, css! { "align-items" => "center" })?;
         let b = self.boite(lg, css! { "flex-grow" => 1 }, &[])?;
-        let titre = self.tx("Pizza superposée", "Overlaid pizza");
-        self.texte_fixe(&titre, b, &STYLE_TITRE, vec![])?;
-        for (j, x) in COTES.iter().enumerate() {
-            self.o_nom(lg, j, &["body-sm-strong"], css! { "color" => opaque(x.vif), "margin-right" => 10 })?;
+        self.texte_fixe(&traduit("Profil complet"), b, &STYLE_TITRE, vec![])?;
+        for (j, marge) in [14.0, 0.0].into_iter().enumerate() {
+            self.o_nom_club(k, lg, j, &["body-sm-strong"], marge)?;
         }
-        let texte = self.tx("par 90 min, part du maximum du poste", "per 90 mins, share of the position's maximum");
-        self.texte_fixe(&texte, lg, &GRIS_LIGNE, css! { "flex-shrink" => 1, "min-width" => 0 })?;
+        if k.moneyball {
+            self.o_ligne_saison(k, tu)?; // hors Moneyball, la saison a sa colonne
+        }
         let sw = self.o_aiguillage(tu, GRANDE_FENETRE)?;
+        let mut premiere = None;
         for i in 0..2 {
             let case = self.boite(sw, fus(souple(), css! { "align-items" => "center", "justify-content" => "center" }), &[])?;
             let cadre = self.boite_en(case, css! { "flex-shrink" => 0 }, &[], &format!("{PREFIXE_C}Pizza{i}"), None)?;
-            if i == 0 {
+            if let Some(pizza) = premiere {
                 self.o.t.cloner(pizza, cadre, None)?;
             } else {
-                self.o.t.deplacer(pizza, cadre, None)?;
+                let pizza = self.o_aiguillage(cadre, GARDIEN)?;
+                for themes in PIZZAS {
+                    self.o_dessin(k, pizza, themes)?;
+                }
+                premiere = Some(pizza);
+            }
+        }
+        Ok(())
+    }
+
+    fn o_ligne_saison(&mut self, k: &Outils, tu: i64) -> Result<()> {
+        let maps = COTES.each_ref().map(|x| format!("{}.SeasonStatsCombinedRow", x.nom));
+        let css = css! { "flex-direction" => "row", "align-self" => "stretch", "flex-shrink" => 0, "margin-top" => 4 };
+        let rm = self.remap(tu, &[("saison0", &maps[0], SAISON_FM), ("saison1", &maps[1], SAISON_FM)], css)?;
+        let titres = [
+            self.tx("Note moyenne", "Average rating"),
+            self.tx("Matchs", "Appearances"),
+            traduit("Minutes"),
+            self.tx("Homme du match", "Player of the match"),
+            self.tx("Cartons jaunes", "Yellow cards"),
+        ];
+        for (i, ((genre, donnee), titre)) in LIGNE_SAISON.into_iter().zip(titres).enumerate() {
+            let trait_ = if i > 0 { css! { "border-left-width" => 1, "border-left-color" => PISTE } } else { vec![] };
+            let css = css! { "flex-direction" => "column", "align-items" => "center" };
+            let c = self.boite(rm, fus(fus(souple(), css), trait_), &[])?;
+            self.texte_fixe(&titre, c, &GRIS_LIGNE, css! { "max-width" => pct(100.0) })?;
+            let chemins = [0, 1].map(|j| match donnee.strip_prefix("saison.") {
+                Some(x) => format!("saison{j}.{x}"),
+                None => format!("{}.{donnee}", COTES[j].nom),
+            });
+            self.o_paire(k, c, genre, [&chemins[0], &chemins[1]], donnee.ends_with("YellowCards"))?;
+        }
+        Ok(())
+    }
+
+    /// mode Moneyball : stats face à face, un titre de couleur par thème ; les noms à côté du premier
+    fn o_liste(&mut self, k: &Outils, tu: i64, themes: &[Theme]) -> Result<()> {
+        for (i, (titre, genre, cles)) in themes.iter().enumerate() {
+            let css = css! {
+                "flex-direction" => "row", "align-items" => "center", "align-self" => "stretch", "flex-shrink" => 0,
+                "margin-top" => if i > 0 { 6 } else { 0 }, "margin-bottom" => 2,
+            };
+            let lg = self.boite(tu, css, &[])?;
+            for (j, bord) in ["flex-start", "flex-end"].into_iter().enumerate() {
+                let css = css! { "flex-direction" => "row", "align-items" => "center", "justify-content" => bord };
+                let c = self.boite(lg, fus(souple(), css), &[])?;
+                if i == 0 {
+                    self.o_nom_club(k, c, j, &FORT_LIGNE, 0.0)?;
+                }
+                if j == 0 {
+                    let css = css! {
+                        "color" => rgba(GENRES[*genre].1, 1.0), "flex-shrink" => 0, "margin-left" => 8, "margin-right" => 8,
+                    };
+                    self.texte_fixe(&traduit(titre).to_uppercase(), lg, &FORT, css)?;
+                }
+            }
+            for cle in *cles {
+                let (donnee, libelle, genre, maximum, moins) = stat_c(cle);
+                let c = COTES.each_ref().map(|x| format!("{}.{donnee}{FIN}", x.nom));
+                let c = [c[0].as_str(), c[1].as_str()];
+                self.o_duel(k, tu, Duel { genre, libelle: &libelle, maximum, moins, rogne: moins }, c, c)?;
             }
         }
         Ok(())
     }
 
     fn o_echelles(&mut self, racine: i64, facteurs: [f64; 2]) -> Result<()> {
-        let g = geo(GEO.0, GEO.1, GEO.2, GEO.3, GEO.4);
+        let (large, haut) = GRAPHE;
         for (i, z) in facteurs.into_iter().enumerate() {
             let cadre = self.du_nom(Some(racine), &format!("{PREFIXE_C}Pizza{i}"))?;
-            self.style(cadre, css! { "width" => g.lg * z, "height" => g.hg * z })?;
+            self.style(cadre, css! { "width" => large * z, "height" => haut * z })?;
             let pizza = *self.o.t.enfants(cadre).first().ok_or_else(|| absent("pizza"))?;
             let css = css! {
-                "position" => "absolute", "left" => g.lg * (z - 1.0) / 2.0, "top" => g.hg * (z - 1.0) / 2.0, "width" => g.lg, "height" => g.hg,
+                "position" => "absolute", "left" => large * (z - 1.0) / 2.0, "top" => haut * (z - 1.0) / 2.0, "width" => large, "height" => haut,
             };
             regle_ex(&mut self.o.f, &mut self.o.t, pizza, &css, None, Some(z))?;
         }
@@ -810,11 +1138,11 @@ impl P<'_> {
         regles_effets(&mut self.o, racine, "")?;
         self.o_regles()?;
 
-        let (page, boutons, pizza) = self.o_postes(k, cadre)?;
+        let (page, boutons) = self.o_postes(k, cadre)?;
         self.hi_nommer(page, nom);
         regle_vide(&mut self.o.t, page);
         self.style(page, colonne())?;
-        self.o_entete(page)?;
+        self.o_entete(k, page)?;
         self.o.t.deplacer(corps, page, None)?;
         self.style(corps, css! { "flex-grow" => 1, "flex-shrink" => 1, "flex-basis" => 0, "min-height" => CONTENU_MIN })?;
         let r = self.du_nom(Some(corps), "HasData")?;
@@ -832,11 +1160,17 @@ impl P<'_> {
         let options = self.du_nom(Some(rangee), "AttributesTabOptions")?;
         self.o.t.deplacer(options, droite, None)?;
         let lg = self.rangee(v, css! { "align-items" => "center" })?;
-        let texte = self.tx("Comparé au poste", "Compared to position");
+        let texte = if k.moneyball {
+            self.tx("Par 90 minutes, saison en cours", "Per 90 minutes, current season")
+        } else {
+            self.tx("Attributs du poste", "Position attributes")
+        };
         self.texte_fixe(&texte, lg, &GRIS, css! { "margin-right" => 10 })?;
-        self.o.t.deplacer(boutons, lg, None)?;
-        regle_vide(&mut self.o.t, boutons);
-        self.style(boutons, css! { "flex-direction" => "row", "flex-shrink" => 0 })?;
+        if let Some(boutons) = boutons {
+            self.o.t.deplacer(boutons, lg, None)?;
+            regle_vide(&mut self.o.t, boutons);
+            self.style(boutons, css! { "flex-direction" => "row", "flex-shrink" => 0 })?;
+        }
 
         let onglets = self.du_nom(Some(corps), "TabsContent")?;
         let cases = self.o.t.enfants(onglets);
@@ -854,23 +1188,24 @@ impl P<'_> {
             }
         }
         vider(&mut self.o.t, cases[0]);
-        self.o_ensemble(k, cases[0], pizza)?;
-        self.o_tailles(page)
+        self.o_ensemble(k, cases[0])?;
+        let tailles = self.o_tailles(page)?;
+        self.o_regleur(k, tailles)
     }
 
     /// deux colonnes, une seule construite : joueur de champ, gardien
     fn o_selon_poste(&mut self, parent: i64) -> Result<[i64; 2]> {
-        let sw = self.o_aiguillage(parent, "selectedleftplayer.IsGoalkeeper")?;
+        let sw = self.o_aiguillage(parent, GARDIEN)?;
         self.style(sw, colonne())?;
         Ok([self.boite(sw, colonne(), &[])?, self.boite(sw, colonne(), &[])?])
     }
 
-    fn o_trois(&mut self, parent: i64, css: Css) -> Result<[i64; 3]> {
+    fn o_trois(&mut self, parent: i64, colonnes: [f64; 3], css: Css) -> Result<[i64; 3]> {
         let lg = self.boite(parent, fus(css, css! { "flex-direction" => "row", "align-self" => "stretch" }), &[])?;
         let mut tuiles = [0; 3];
         for (i, tu) in tuiles.iter_mut().enumerate() {
             let css = css! {
-                "margin-bottom" => 0, "padding" => MARGE, "overflow" => "hidden", "flex-grow" => COLONNES[i],
+                "margin-bottom" => 0, "padding" => MARGE, "overflow" => "hidden", "flex-grow" => colonnes[i],
                 "margin-left" => if i > 0 { ECART } else { 0.0 },
             };
             *tu = self.tuile(lg, fus(souple(), css))?;
@@ -878,55 +1213,60 @@ impl P<'_> {
         Ok(tuiles)
     }
 
-    fn o_ensemble(&mut self, k: &Outils, vue: i64, pizza: i64) -> Result<()> {
-        let [gauche, milieu, droite] = self.o_trois(vue, souple())?;
-        let noms = COTES.each_ref().map(|x| x.nom);
+    fn o_ensemble(&mut self, k: &Outils, vue: i64) -> Result<()> {
+        let [gauche, milieu, droite] = self.o_trois(vue, COLONNES, souple())?;
+        self.o_poser_pizza(k, milieu)?;
         if k.moneyball {
-            let titre = self.tx("Le jeu, par 90 min", "Play, per 90 mins");
-            self.o_tete(gauche, &titre)?;
-            for cle in SANS_ATTRIBUTS {
-                let (donnee, libelle, pourcent) = stat(cle);
-                let libelle = traduit(libelle);
-                let (genre, libelle, maximum) = if pourcent {
-                    let l = libelle.replace("% ", "");
-                    let mut c = l.chars();
-                    let l = c.next().map(|x| x.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default();
-                    (Pourcent, format!("{l} %"), 100.0)
-                } else {
-                    (Decimal, libelle.replace("/90", ""), max_liste(cle))
-                };
-                let c = noms.map(|x| format!("{x}.{donnee}{FIN}"));
-                let c = [c[0].as_str(), c[1].as_str()];
-                self.o_duel(k, gauche, (genre, &libelle, maximum, MOINS_MIEUX.contains(&donnee)), c, c)?;
+            for (tu, listes) in [gauche, droite].into_iter().zip(LISTES) {
+                for (col, themes) in self.o_selon_poste(tu)?.into_iter().zip(listes) {
+                    self.o_liste(k, col, themes)?;
+                }
             }
         } else {
-            let titre = self.tx("Attributs", "Attributes");
-            self.o_tete(gauche, &titre)?;
-            let sw = self.o_aiguillage(gauche, VAR_POSTE)?;
-            self.style(sw, colonne())?;
-            let titres = [self.tx("Physique", "Physical"), self.tx("Mental", "Mental"), self.tx("Technique", "Technical")];
-            for groupes in PAR_POSTE {
-                let col = self.boite(sw, colonne(), &[])?;
-                for (titre, cles) in titres.iter().zip(groupes) {
-                    let css = css! { "flex-shrink" => 0, "margin-top" => 2, "text-align" => "middle-center" };
-                    self.texte_fixe(titre, col, &GRIS_LIGNE, css)?;
-                    for cle in cles {
-                        let &(_, fr, en) = ATTRIBUTS.iter().find(|x| x.0 == *cle).ok_or_else(|| absent(cle))?;
-                        let c = noms.map(|x| format!("{x}.Attribute{cle}.AttributeMinValue"));
-                        let v = noms.map(|x| format!("{x}.Attribute{cle}.PropertyValue"));
-                        let libelle = self.tx(fr, en);
-                        self.o_duel(k, col, (Entier, &libelle, 20.0, false), [&c[0], &c[1]], [&v[0], &v[1]])?;
-                    }
+            self.o_attributs(k, gauche)?;
+            self.o_saison(k, droite)?;
+        }
+
+        let css = css! { "height" => BAS + ECART, "flex-shrink" => 0, "flex-direction" => "column" };
+        let v = self.hi_si(vue, GRANDE_FENETRE, false, css)?;
+        let [gauche, milieu, droite] = self.o_trois(v, COLONNES_BAS, css! { "height" => BAS, "margin-top" => ECART })?;
+        self.o_rapport(gauche, 0)?;
+        self.o_niveau(milieu)?;
+        self.o_rapport(droite, 1)
+    }
+
+    fn o_attributs(&mut self, k: &Outils, tu: i64) -> Result<()> {
+        let titre = self.tx("Attributs", "Attributes");
+        self.o_tete(k, tu, &titre)?;
+        let noms = COTES.each_ref().map(|x| x.nom);
+        let sw = self.o_aiguillage(tu, VAR_POSTE)?;
+        self.style(sw, colonne())?;
+        let titres = [self.tx("Physique", "Physical"), self.tx("Mental", "Mental"), self.tx("Technique", "Technical")];
+        for groupes in PAR_POSTE {
+            let col = self.boite(sw, colonne(), &[])?;
+            for (titre, cles) in titres.iter().zip(groupes) {
+                let css = css! { "flex-shrink" => 0, "margin-top" => 2, "text-align" => "middle-center" };
+                self.texte_fixe(titre, col, &GRIS_LIGNE, css)?;
+                for cle in cles {
+                    let &(_, fr, en) = ATTRIBUTS.iter().find(|x| x.0 == *cle).ok_or_else(|| absent(cle))?;
+                    let c = noms.map(|x| format!("{x}.Attribute{cle}.AttributeMinValue"));
+                    let v = noms.map(|x| format!("{x}.Attribute{cle}.PropertyValue"));
+                    let libelle = self.tx(fr, en);
+                    let l = Duel { genre: Entier, libelle: &libelle, maximum: 20.0, moins: false, rogne: false };
+                    self.o_duel(k, col, l, [&c[0], &c[1]], [&v[0], &v[1]])?;
                 }
             }
         }
-        self.o_poser_pizza(milieu, pizza)?;
+        Ok(())
+    }
+
+    fn o_saison(&mut self, k: &Outils, tu: i64) -> Result<()> {
         let titre = self.tx("Statistiques de la saison", "Season stats");
-        self.o_tete(droite, &titre)?;
+        self.o_tete(k, tu, &titre)?;
+        let noms = COTES.each_ref().map(|x| x.nom);
         let maps = noms.map(|x| format!("{x}.SeasonStatsCombinedRow"));
-        let rm = self.remap(droite, &[("saison0", &maps[0], SAISON_FM), ("saison1", &maps[1], SAISON_FM)], colonne())?;
-        let colonnes = if k.moneyball { vec![rm] } else { self.o_selon_poste(rm)?.to_vec() };
-        for (gardien, col) in colonnes.into_iter().enumerate() {
+        let rm = self.remap(tu, &[("saison0", &maps[0], SAISON_FM), ("saison1", &maps[1], SAISON_FM)], colonne())?;
+        for (gardien, col) in self.o_selon_poste(rm)?.into_iter().enumerate() {
             let gardien = gardien == 1;
             let par_90: &[Ligne] = if gardien { &PAR_90_GARDIEN } else { &PAR_90 };
             let saison = SAISON.iter().filter(|x| !gardien || !["Goals", "Assists"].contains(&x.1)).map(|x| (x, true));
@@ -934,20 +1274,14 @@ impl P<'_> {
                 let c = if totale { ["saison0", "saison1"].map(|x| format!("{x}.{cle}")) } else { noms.map(|x| format!("{x}.{cle}{FIN}")) };
                 let c = [c[0].as_str(), c[1].as_str()];
                 let libelle = self.tx(fr, en);
-                self.o_duel(k, col, (genre, &libelle, maximum, MOINS_MIEUX.contains(&cle)), c, c)?;
+                self.o_duel(k, col, Duel { genre, libelle: &libelle, maximum, moins: MOINS_MIEUX.contains(&cle), rogne: false }, c, c)?;
             }
         }
-
-        let css = css! { "height" => BAS + ECART, "flex-shrink" => 0, "flex-direction" => "column" };
-        let v = self.hi_si(vue, GRANDE_FENETRE, false, css)?;
-        let [gauche, milieu, droite] = self.o_trois(v, css! { "height" => BAS, "margin-top" => ECART })?;
-        self.o_rapport(gauche, 0)?;
-        self.o_niveau(milieu)?;
-        self.o_rapport(droite, 1)
+        Ok(())
     }
 
     /// la même page dans les 3 tailles : plus grande que sa place puis réduite d'autant
-    fn o_tailles(&mut self, page: i64) -> Result<()> {
+    fn o_tailles(&mut self, page: i64) -> Result<i64> {
         let parent = self.o.t.parent_de(page).ok_or_else(|| absent(PAGE))?;
         let sw = self.o_aiguillage(parent, MODE_AFFICHAGE)?;
         for (z, facteurs) in ZOOM.into_iter().zip(ECHELLES) {
@@ -959,7 +1293,7 @@ impl P<'_> {
             }
         }
         self.o.t.retirer(page);
-        Ok(())
+        Ok(sw)
     }
 }
 
@@ -981,7 +1315,9 @@ fn appliquer(c: &Contexte) -> Result<Pose> {
     regler_langue(&c.suffixe, |fr, en| (c.tx)(fr, en));
     let src = c.sources()?;
     let decimaux = crate::pastilles::visible_model_fn(c.l, DECIMAUX.0, DECIMAUX.1)?.ok_or_else(|| absent("comparaison de FM"))?;
-    let k = Outils { mb: sources(c.l)?.map_err(Error)?, decimaux, moneyball };
+    let setter = trouver_src(c.l, "FeedbackMatchBlock", |t, r| typ(t, r).ends_with("SIStyleSetter") && fn_de(t, r, "BindFunction") == FN_FOND)?
+        .ok_or_else(|| absent("couleur de fond de FM"))?;
+    let k = Outils { mb: sources(c.l)?.map_err(Error)?, setter, decimaux, moneyball };
     let mut p = P::new(c.original(PAGE, &marque)?, &src, c, PREFIXE_C);
     p.remap_de = Some(RAPPORT);
     p.o_page(&k, &nom)?;
@@ -1021,7 +1357,7 @@ mod tests {
     #[test]
     fn comparaison_maximum() {
         assert_eq!(donnee_max(4.0, true), "Int|4|");
-        for m in POSTES.iter().flat_map(|(_, s)| s.iter().map(|x| x.1)) {
+        for m in PIZZAS.concat().iter().flat_map(|x| x.2).map(|c| stat_c(c).3) {
             let d = donnee_max(m, false);
             assert!(!d.contains(['.', ',']));
             assert_eq!(d.split('|').nth(1).unwrap().parse::<f64>().unwrap(), m);
@@ -1036,11 +1372,10 @@ mod tests {
                 assert_ne!(vrai(gagne(j, moins), a, b), vrai(contraire(gagne(j, moins)), a, b));
             }
         }
-        let g = geo(GEO.0, GEO.1, GEO.2, GEO.3, GEO.4);
         for (echelle, zoom) in ECHELLES.iter().zip([1.15, 1.10, 1.0]) {
             for (z, largeur) in echelle.iter().zip([1920.0, 2560.0]) {
                 let place = (largeur / zoom - 40.0) * COLONNES[1] / COLONNES.iter().sum::<f64>() - ECART - 2.0 * MARGE;
-                assert!(g.lg * z <= place);
+                assert!(GRAPHE.0 * z <= place);
             }
         }
     }

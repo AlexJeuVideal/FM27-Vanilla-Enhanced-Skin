@@ -86,7 +86,7 @@ pub const ECRANS: &[Ecran] = &[
     Ecran { nom: "ecran_finances", parent: Some("finances_tuile_unique"), appliquer: finances::appliquer, retirer: finances::retirer, bundles: &[], autres: None },
     Ecran { nom: "ecran_portail", parent: None, appliquer: portail::appliquer, retirer: portail::retirer, bundles: portail::BUNDLES, autres: Some(portail::autres) },
     Ecran { nom: "ecran_medical", parent: None, appliquer: medical::appliquer, retirer: medical::retirer, bundles: medical::BUNDLES, autres: Some(medical::autres) },
-    Ecran { nom: "ecran_profil_entraineur", parent: None, appliquer: profil_entraineur::appliquer, retirer: profil_entraineur::retirer, bundles: &[], autres: None },
+    Ecran { nom: "ecran_profil_entraineur", parent: None, appliquer: profil_entraineur::appliquer, retirer: profil_entraineur::retirer, bundles: profil_entraineur::BUNDLES, autres: Some(profil_entraineur::autres) },
     Ecran { nom: "ecran_data_hub", parent: None, appliquer: data_hub::appliquer, retirer: data_hub::retirer, bundles: data_hub::BUNDLES, autres: Some(data_hub::grille) },
     Ecran { nom: "ecran_club_ensemble", parent: Some("club_vue_ensemble"), appliquer: club_ensemble::appliquer, retirer: club_ensemble::retirer, bundles: &[], autres: None },
     Ecran { nom: "ecran_vision", parent: None, appliquer: vision::appliquer, retirer: vision::retirer, bundles: vision::BUNDLES, autres: Some(vision::autres) },
@@ -982,6 +982,18 @@ impl<'a> P<'a> {
     // ---------- morceaux communs aux écrans de la Dynamique
     pub fn si_entier(&mut self, parent: i64, chemin: &str, op: i32, val: i32) -> Result<i64> {
         visible_entier(&mut self.o, self.src, parent, chemin, op, val, "")
+    }
+
+    /// zone haute de `base` px + `ligne` px par élément (`nombre` = un entier de FM, `max` au plus) ; son contenu se pose avec
+    /// `plein()` : une liste de FM n'a pas de hauteur à elle, des cales donnent la sienne à la zone
+    pub fn zone_selon_nombre(&mut self, parent: i64, nombre: &str, base: f64, ligne: f64, max: i32) -> Result<i64> {
+        let z = self.colonne(parent, css! { "align-self" => "stretch", "flex-shrink" => 1, "min-height" => 0 })?;
+        self.boite(z, css! { "height" => base, "flex-shrink" => 0 }, &[])?;
+        for k in 0..max {
+            let v = self.si_entier(z, nombre, crate::hierarchie::OP_SUP, k)?;
+            self.boite(v, css! { "height" => ligne, "flex-shrink" => 0 }, &[])?; // sur le SIVisible, FM ignore la hauteur
+        }
+        Ok(z)
     }
 
     pub fn si(&mut self, parent: i64, chemin: &str, inverse: bool) -> Result<i64> {

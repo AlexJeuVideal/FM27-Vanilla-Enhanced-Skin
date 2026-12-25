@@ -4,20 +4,24 @@
 //! Modèle : MedicalCentreCurrentInjuriesBlock ; grille : MedicalCentreCurrentInjuriesReport (Grand seulement).
 //! Pas de version classique du skin : retiré = l'écran de FM.
 
+use super::club::MOT_AUTO;
 use super::prets::RAPPORT;
 use super::*;
 
-const VERSION: i64 = 6;
+const VERSION: i64 = 9;
 /// px, Grand
 const LARGEUR_FICHE: f64 = 440.0;
 const PHOTO: f64 = 48.0;
 /// px, une ligne de la fiche
 const LIGNE: f64 = 36.0;
-/// px, hauteur de la courbe de la saison
+/// px, hauteur minimum de la courbe de la saison
 const COURBE: f64 = 180.0;
-/// hauteur : liste des blessés / joueurs à risque et saison (Grand)
-const PART_BLESSES: i32 = 2;
-const PART_BAS: i32 = 3;
+/// liste des blessés : en-tête du tableau + 1 ligne, une ligne (celle de FM), lignes au plus avant de défiler (Grand)
+const LISTE_BASE: f64 = 40.0;
+const LISTE_LIGNE: f64 = 52.0;
+const LISTE_MAX: i32 = 8;
+/// px, « sous surveillance » : jamais plus petite
+const RETOURS_MIN: f64 = 150.0;
 
 pub const BUNDLES: &[&str] = &[crate::finances_tuile_unique::TUILES_BUNDLE];
 const MODELE: &str = "MedicalCentreCurrentInjuriesBlock";
@@ -66,30 +70,33 @@ impl P<'_> {
         let page = self.boite_en(corps, fus(souple(), css! { "flex-direction" => "row", "align-self" => "stretch" }), &[], nom, None)?;
         sd_set(&mut self.o.t, page, "name_UxmlAttributeFlags", Value::Int(1));
         let gauche = self.colonne(page, souple())?;
-        let tu = self.tuile(gauche, fus(souple(), css! { "margin-bottom" => 0 }))?;
+        // à la hauteur du nombre de blessés ; prend toute la place quand le bas n'est pas affiché (Moyen, Petit)
+        let css = css! { "margin-bottom" => 0, "flex-grow" => 1, "flex-shrink" => 1, "min-width" => 0, "min-height" => 0 };
+        let tu = self.tuile(gauche, css)?;
         self.o.t.deplacer(titre, tu, None)?;
         garder_classes(&mut self.o.t, titre, |c| !c.starts_with("margin-"));
         self.style(titre, css! { "margin-bottom" => 8, "align-self" => "stretch" })?;
         let texte = self.du_nom(None, "CurrentInjuriesTitleText")?;
         self.o.t.set_classes(texte, STYLE_TITRE.iter().map(|c| c.to_string()).collect());
-        self.o.t.deplacer(tableau, tu, None)?;
-        self.style(tableau, css! { "min-height" => 0, "flex-shrink" => 1 })?;
+        let zone = self.zone_selon_nombre(tu, "Team.CurrentInjuryListCount", LISTE_BASE, LISTE_LIGNE, LISTE_MAX)?;
+        self.style(zone, css! { "flex-grow" => 1, "min-height" => LISTE_BASE + 3.0 * LISTE_LIGNE })?;
+        self.o.t.deplacer(tableau, zone, None)?;
+        self.style(tableau, plein())?;
         let table = self.du_nom(None, "NearingReturnTable")?; // le premier blessé est choisi d'office
         sd_set(&mut self.o.t, table, "DefaultSelectFirstElement", Value::Int(1));
         sd_set(&mut self.o.t, table, "DefaultSelectFirstElement_UxmlAttributeFlags", Value::Int(1));
 
         // Grand : sous la liste, joueurs à risque et saison
-        let css = fus(souple(), css! { "flex-grow" => PART_BAS, "margin-top" => TUILE_ECART });
+        let css = fus(souple(), css! { "flex-grow" => 12, "margin-top" => TUILE_ECART }); // presque tout le reste
         let v = self.m_si(gauche, GRANDE_FENETRE, false, css)?;
-        self.style(tu, css! { "flex-grow" => PART_BLESSES })?;
         let bas = self.boite(v, fus(souple(), css! { "flex-direction" => "row", "align-self" => "stretch" }), &[])?;
         let css = css! { "margin-bottom" => 0, "margin-right" => TUILE_ECART, "overflow" => "hidden" };
         let tu = self.tuile(bas, fus(souple(), css))?;
         self.m_risques(tu)?;
         let droite = self.boite(bas, fus(souple(), css! { "flex-direction" => "column", "align-self" => "stretch" }), &[])?;
-        let tu = self.tuile(droite, css! { "margin-bottom" => TUILE_ECART, "padding" => 12, "overflow" => "hidden" })?;
+        let tu = self.tuile(droite, css! { "margin-bottom" => TUILE_ECART, "padding" => 12, "overflow" => "hidden", "flex-grow" => 1 })?;
         self.m_bilan(tu)?;
-        let tu = self.tuile(droite, fus(souple(), css! { "margin-bottom" => 0, "padding" => 12, "overflow" => "hidden" }))?;
+        let tu = self.tuile(droite, fus(souple(), css! { "margin-bottom" => 0, "padding" => 12, "overflow" => "hidden", "min-height" => RETOURS_MIN }))?;
         self.m_retours(tu)?;
 
         // Moyen et Petit : bandeau sous la liste
@@ -134,7 +141,7 @@ impl P<'_> {
         })?;
         let tout = self.o.t.parcours(Some(r));
         for x in &tout {
-            // tout s'étirait (flex-grow de FM) : chaque partie à sa hauteur, la courbe à COURBE
+            // tout s'étirait (flex-grow de FM) : chaque partie à sa hauteur, la courbe prend le reste
             garder_classes(&mut self.o.t, *x, |c| c != CLASSE && c != "flex-grow-class");
         }
         let gravites = self.cherche(Some(r), "gravités", |t, x| typ(t, x) == "BindingVariables")?;
@@ -142,10 +149,15 @@ impl P<'_> {
         for x in tout {
             if self.o.t.nom(x) == "axis_container" {
                 // 160 px chez FM : la courbe, plus haute, y était coupée
-                self.style(x, css! { "height" => COURBE + 8.0, "min-height" => COURBE + 8.0, "flex-shrink" => 0 })?;
+                self.style(x, css! { "height-auto" => MOT_AUTO, "min-height" => COURBE + 8.0, "flex-grow" => 1, "flex-shrink" => 0 })?;
+                let mut p = x;
+                while p != r {
+                    p = self.o.t.parent_de(p).ok_or_else(|| absent("courbe de la saison"))?;
+                    self.style(p, css! { "flex-grow" => 1 })?;
+                }
             }
             if typ(&self.o.t, x) == "FMLineChart" {
-                self.style(x, css! { "height" => COURBE, "min-height" => COURBE, "flex-grow" => 1, "flex-shrink" => 1, "min-width" => 0 })?;
+                self.style(x, css! { "height-auto" => MOT_AUTO, "min-height" => COURBE, "flex-grow" => 1, "flex-shrink" => 1, "min-width" => 0 })?;
             }
         }
         Ok(())

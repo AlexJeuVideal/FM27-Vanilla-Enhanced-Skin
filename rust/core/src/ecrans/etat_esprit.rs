@@ -7,7 +7,7 @@
 use super::*;
 use crate::etat_esprit as ee;
 
-const VERSION: i64 = 6;
+const VERSION: i64 = 7;
 /// px, bords des tuiles de gauche
 const ECART: f64 = 4.0;
 /// px d'une photo de préoccupé à la suivante (FM : 32, photos l'une sur l'autre)
@@ -64,6 +64,9 @@ impl P<'_> {
         let &[table] = ee::tableaux_bloc(&self.o.t).as_slice() else { return Err(absent(format!("{} : tableau", ee::BLOC))) };
         if let Some(sd) = self.o.t.sd_mut(table) {
             crate::colonnes_reglables::deverrouiller(sd);
+            // le premier joueur ouvert d'office : la fiche n'est jamais vide
+            sd.set("DefaultSelectFirstElement", Value::Int(1));
+            sd.set("DefaultSelectFirstElement_UxmlAttributeFlags", Value::Int(1));
         }
         let hote = self.o.t.parent_de(table).ok_or_else(|| absent("tableau"))?;
         let page = self.boite(hote, fus(etire(), css! { "flex-direction" => "column" }), &[])?;

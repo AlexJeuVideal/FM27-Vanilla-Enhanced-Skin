@@ -1887,10 +1887,40 @@ impl Serveur {
     fn action_staff_fiche(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
         use fm27_core::{separateur, staff_fiche};
         let nom = "staff_fiche";
+        let grille = |retirer: bool, mut r: Value| -> (u16, Value) {
+            use fm27_core::Atelier;
+            let g = &fm27_core::Outil::nouveau(&self.skin, jeu, nom, nom, &[]).gardien;
+            let tuiles = jeu.join(fm27_core::finances_tuile_unique::TUILES_BUNDLE);
+            let faire = || -> fm27_core::typetree::Result<Vec<String>> {
+                let s = g.backup_path(&tuiles);
+                let orig = Atelier::ouvrir(if s.is_file() { &s } else { &tuiles })?;
+                let mut a = Atelier::ouvrir(&tuiles)?;
+                let (change, msgs) = staff_fiche::grille(&mut a, &orig, retirer)?;
+                if change {
+                    a.sauver_dans(&tuiles, g)?;
+                }
+                Ok(msgs)
+            };
+            match faire() {
+                Ok(msgs) => {
+                    if let Some(d) = r["details"].as_array_mut() {
+                        d.extend(msgs.into_iter().map(Value::from));
+                    }
+                    (200, r)
+                }
+                Err(e) => (400, json!({"message": e.to_string()})),
+            }
+        };
         if appliquer {
-            return self.passe_vta(jeu, nom, true, staff_fiche::appliquer, |_, _| Ok(vec![]));
+            let (tx, suffixe) = (|fr: &str, en: &str| self.texte_skin(fr, en), self.suffixe_langue());
+            let (code, r) = self.passe_vta(jeu, nom, true, |l| staff_fiche::appliquer(l, &tx, &suffixe), |_, _| Ok(vec![]));
+            return if code == 200 { grille(false, r) } else { (code, r) };
         }
         let outil = fm27_core::Outil::nouveau(&self.skin, jeu, nom, nom, &separateur::VTA).avec_possedes(&separateur::VTA);
+        let (code, r) = grille(true, json!({"message": "ok", "details": []}));
+        if code != 200 {
+            return (code, r);
+        }
         match outil.retirer() {
             Ok(n) => (200, json!({"message": "ok", "details": [format!("{n} bundle(s) de modèles d'origine remis")]})),
             Err(e) => (400, json!({"message": e.to_string()})),

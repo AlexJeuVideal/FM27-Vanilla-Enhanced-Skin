@@ -24,6 +24,7 @@ pub mod comparaison;
 pub mod grille_fiche;
 pub mod fiche_data;
 pub mod stats90;
+mod stats_plus;
 
 pub const NOM_FONCTION: &str = "moneyball";
 pub const MARQUEUR: &str = "moneyball";
@@ -37,12 +38,12 @@ pub const REFAITES: [&str; 2] = ["entete_fiche", "fiche_joueur_plus"];
 
 // ---------------------------------------------------------------- mb_fiche
 const MODELE: &str = "PlayerAttributesLargeBlock";
-const VERSION: f64 = 44.0; // 44 (2026-12-24) : pizza lissée ; 43 (2026-12-23) : Pizza / Stats toujours sur une ligne ; 42 (2026-12-22) : pizza moderne, bouton Pizza / Stats dans l'en-tête d'Infos ; 37 (2026-12-13) : vue liste forcée (polygonselected) ; 36 : jauge de la tactique alignée
+const VERSION: f64 = 45.0; // 45 (2026-12-25) : 57 stats dans la vue Stats ; 44 (2026-12-24) : pizza lissée ; 43 (2026-12-23) : Pizza / Stats toujours sur une ligne ; 42 (2026-12-22) : pizza moderne, bouton Pizza / Stats dans l'en-tête d'Infos ; 37 (2026-12-13) : vue liste forcée (polygonselected) ; 36 : jauge de la tactique alignée
 const ALIGN_CONTENT: i64 = 131072;
 const FLEX_WRAP: i64 = 131086;
 const VISIBILITE: i64 = 65551;
 const NOM: &str = "UIPickerMoneyball";
-const CLASSE: &str = "uipicker-essai-moneyball-fiche-v44";
+const CLASSE: &str = "uipicker-essai-moneyball-fiche-v45";
 /// enveloppe de la variable « Pizza / Stats » autour du panneau et d'Infos
 /// déclare le choix Pizza / Stats autour du panneau ET d'Infos (fiche, infobulle)
 const NOM_VUE_INFOS: &str = "UIPickerMbVueInfos";
@@ -53,7 +54,8 @@ const VAR_POSTE: &str = "uipickermbposte";
 const VAR_ARC: &str = "uipickermbarc";
 const CLASSE_CACHE: &str = "uipicker-mb-cache";
 const FIN: &str = ".PropertyValue";
-const STATS_ENTIERES: [&str; 1] = ["arr"];
+const STATS_ENTIERES: [&str; 13] =
+    ["arr", "min", "bloin", "err", "fc", "fs", "hj", "cj", "cr", "cst", "capt", "repo", "deto"];
 const MODE: &str = "settings.AdaptiveScalingLevelIndex";
 const SCALE: i64 = 327681;
 const ROTATE: i64 = 327680;
@@ -150,6 +152,9 @@ const STATS: [(&str, &str, &str, bool); 34] = [
 ];
 
 fn stat(cle: &str) -> (&'static str, &'static str, bool) {
+    if let Some(x) = stats_plus::trouver(cle) {
+        return (x.1, x.2, x.1.ends_with("Percentage"));
+    }
     let s = STATS.iter().find(|s| s.0 == cle).expect("stat connue");
     (s.1, s.2, s.3)
 }
@@ -249,7 +254,7 @@ static LANGUE: std::sync::RwLock<(String, Vec<(String, String)>)> = std::sync::R
 
 /// Langue du skin pour les textes posés : `suffixe` = `langue.SUFFIXE` (vide en français), `traduire(fr, en)`.
 pub fn regler_langue(suffixe: &str, traduire: impl Fn(&str, &str) -> String) {
-    let v = TEXTES.iter().map(|(fr, en)| (fr.to_string(), traduire(fr, en))).collect();
+    let v = TEXTES.iter().copied().chain(stats_plus::textes()).map(|(fr, en)| (fr.to_string(), traduire(fr, en))).collect();
     if let Ok(mut l) = LANGUE.write() {
         *l = (suffixe.to_string(), v);
     }
@@ -291,6 +296,8 @@ enum Liste {
     Non,
     Bouton,
     Infos,
+    /// comme Infos, avec toutes les stats ([`stats_plus`]) : la fiche joueur
+    Fiche,
 }
 type Groupe = (&'static str, &'static [&'static str]);
 const COLONNES_LISTE: [&[Groupe]; 3] = [
@@ -314,7 +321,8 @@ fn max_liste(cle: &str) -> f64 {
             }
         }
     }
-    m.unwrap_or_else(|| MAX_HORS_POSTES.iter().find(|x| x.0 == cle).map_or(1.0, |x| x.1))
+    m.or_else(|| stats_plus::trouver(cle).map(|x| x.4))
+        .unwrap_or_else(|| MAX_HORS_POSTES.iter().find(|x| x.0 == cle).map_or(1.0, |x| x.1))
 }
 
 // efficacité / entraînement (Moyen)
@@ -739,6 +747,8 @@ pub(crate) struct Sources {
     aiguillage: Src,
     variables: Src,
     regleur: Src,
+    /// SIVisible « entier OP valeur »
+    visible: (Modele, i64),
 }
 
 fn fn_de(s: &Modele, r: i64, cle: &str) -> String {
@@ -816,10 +826,12 @@ pub(crate) fn sources(l: &Lecture) -> Result<std::result::Result<Sources, String
                 l.iter().any(|f| f.get("m_target").and_then(|t| t.get("m_guid")).and_then(Value::as_str) == Some(FN_REGLER_SI))
             })
     })?;
-    let noms = ["jauge", "echelle", "nombre", "pourcent", "entier", "groupe", "bouton", "aiguillage", "variables", "regleur"];
+    let visible = crate::pastilles::visible_model(l)?;
+    let noms =
+        ["jauge", "echelle", "nombre", "pourcent", "entier", "groupe", "bouton", "aiguillage", "variables", "regleur", "visible"];
     let presents = [
         jauge.is_some(), echelle.is_some(), nombre.is_some(), pourcent.is_some(), entier.is_some(), groupe.is_some(),
-        bouton.is_some(), aiguillage.is_some(), variables.is_some(), regleur.is_some(),
+        bouton.is_some(), aiguillage.is_some(), variables.is_some(), regleur.is_some(), visible.is_some(),
     ];
     let manque: Vec<&str> = noms.iter().zip(presents).filter(|(_, ok)| !ok).map(|(n, _)| *n).collect();
     if !manque.is_empty() {
@@ -835,6 +847,7 @@ pub(crate) fn sources(l: &Lecture) -> Result<std::result::Result<Sources, String
         aiguillage: aiguillage.unwrap(),
         variables: variables.unwrap(),
         regleur: regleur.unwrap(),
+        visible: visible.unwrap(),
     }))
 }
 
@@ -1879,6 +1892,10 @@ fn vue_liste(
         }
     }
     let c1 = plain(t, sw, None, &[], "")?;
+    if liste == Liste::Fiche {
+        regle(f, t, c1, &[("flex-grow", fl(1.0)), ("flex-direction", mot("column")), ("min-width", fl(0.0))])?;
+        return stats_plus::vue(c, t, f, c1, false);
+    }
     regle(
         f,
         t,
@@ -2159,7 +2176,7 @@ fn construire_fiche(l: &Lecture, t: &mut Modele, f: &mut Feuille, moderne: bool)
     }
     attacher(t, vue);
     let pc_ok = pour_contre_a_droite(l, &c, t, f)?;
-    let erreurs = pizza_modes(&c, t, f, racine, &MODES_FICHE, pieds, Liste::Infos)?;
+    let erreurs = pizza_modes(&c, t, f, racine, &MODES_FICHE, pieds, Liste::Fiche)?;
     sans_souris(t, racine);
     sd_set(t, racine, "pickingMode", Value::Int(0));
     sd_set(t, racine, "pickingMode_UxmlAttributeFlags", Value::Int(1));
