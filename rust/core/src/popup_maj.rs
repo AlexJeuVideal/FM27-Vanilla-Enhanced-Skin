@@ -241,6 +241,24 @@ pub fn catalogue_poser(cat: &[u8], adresse: &str) -> Result<Vec<u8>> {
     Ok(c.b)
 }
 
+/// Version que porte l'adresse posée.
+fn version_posee(cat: &[u8]) -> Option<(u32, u32)> {
+    let debut = cat.windows(DOSSIER.len()).position(|w| w == DOSSIER.as_bytes())? + DOSSIER.len();
+    let suite = &cat[debut..cat.len().min(debut + 32)];
+    let fin = suite.windows(7).position(|w| w == b".bundle")?;
+    let (a, b) = std::str::from_utf8(&suite[..fin]).ok()?.rsplit('/').next()?.split_once('.')?;
+    Some((a.parse().ok()?, b.parse().ok()?))
+}
+
+/// App mise à jour sans réinstaller le skin : l'adresse passe à sa version, sinon FM annonce une mise à jour déjà faite.
+/// Jamais vers le bas (vieille copie de l'app rouverte). `None` : rien à changer.
+pub fn catalogue_a_niveau(cat: &[u8], (a, b): (u32, u32), mac: bool) -> Result<Option<Vec<u8>>> {
+    if version_posee(cat).is_none_or(|v| v >= (a, b)) {
+        return Ok(None);
+    }
+    catalogue_poser(cat, &adresse(&format!("{a}.{b}"), mac)).map(Some)
+}
+
 /// Catalogue sans la popup (`None` : elle n'y est pas). Les empreintes changées entre-temps par l'app sont gardées.
 pub fn catalogue_retirer(cat: &[u8]) -> Option<Vec<u8>> {
     let fin = cat.len().checked_sub(FINAL.len() + 8)?;
@@ -589,6 +607,20 @@ mod tests {
         let mut b = c.b.clone();
         b[13] = 9;
         assert_eq!(catalogue_retirer(&b).unwrap()[13], 9);
+    }
+
+    #[test]
+    fn app_a_jour_sans_reinstaller() {
+        let fm = catalogue();
+        for mac in [false, true] {
+            let pose = |v: &str| catalogue_poser(&fm, &adresse(v, mac)).unwrap();
+            // de la 2.47 à la 2.49, version sautée
+            assert_eq!(catalogue_a_niveau(&pose("2.47"), (2, 49), mac).unwrap().unwrap(), pose("2.49"));
+            assert!(catalogue_a_niveau(&pose("2.49"), (2, 49), mac).unwrap().is_none());
+            assert!(catalogue_a_niveau(&pose("2.49"), (2, 47), mac).unwrap().is_none(), "vieille app rouverte");
+            assert!(catalogue_a_niveau(&pose("2.99"), (3, 0), mac).unwrap().is_some());
+        }
+        assert!(catalogue_a_niveau(&fm, (2, 49), false).unwrap().is_none(), "sans popup");
     }
 
     #[test]

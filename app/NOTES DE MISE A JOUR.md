@@ -6,6 +6,13 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 
 ## Français
 
+### v2.50 (26 décembre 2026)
+
+**App**
+- **Fenêtre « Mise à jour du skin » au menu de FM** : elle revenait alors que l'app était déjà à jour, tant que le skin n'était pas réinstallé. Elle disparaît maintenant dès que l'app est à jour.
+
+Après la mise à jour, réinstalle le skin depuis l'app, FM fermé.
+
 ### v2.49 (26 décembre 2026)
 
 **Nouveau : pages « Data »** (activées de base ; si FM rame, coupe-les dans l'app, page Data)
@@ -1702,6 +1709,13 @@ Six écrans du jeu refaits à neuf, dans un même style : des cartes aux couleur
 ---
 
 ## English
+
+### v2.50 (26 December 2026)
+
+**App**
+- **"Skin update" window in FM's main menu**: it kept coming back even though the app was already up to date, until the skin was reinstalled. It now goes away as soon as the app is up to date.
+
+After the update, reinstall the skin from the app, with FM closed.
 
 ### v2.49 (26 December 2026)
 

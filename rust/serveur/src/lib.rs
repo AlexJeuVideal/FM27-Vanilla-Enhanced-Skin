@@ -4970,13 +4970,22 @@ impl Serveur {
                 }
             }
         }
-        // menu principal d'origine (retrait, désinstallation) : l'image de la popup sort du catalogue
+        // menu principal d'origine (retrait, désinstallation) : l'image de la popup sort du catalogue ; sinon son adresse
+        // suit la version de l'app
         let popup = || -> Result<(), String> {
             let cat = aa.join("catalog.bin");
-            let Some(sans) = std::fs::read(&cat).ok().and_then(|b| fm27_core::popup_maj::catalogue_retirer(&b)) else { return Ok(()) };
-            let menu = self.jeu_aa().unwrap_or_default().join(fm27_core::popup_maj::BUNDLE);
-            let menu = fm27_core::Atelier::ouvrir(&menu).map_err(|e| e.to_string())?;
-            if fm27_core::popup_maj::posee(&menu) { Ok(()) } else { fm27_core::catalogue_crc::ecrire(&cat, &sans) }
+            let Ok(lu) = std::fs::read(&cat) else { return Ok(()) };
+            let Some(sans) = fm27_core::popup_maj::catalogue_retirer(&lu) else { return Ok(()) };
+            let jeu = self.jeu_aa().unwrap_or_default();
+            let menu = fm27_core::Atelier::ouvrir(&jeu.join(fm27_core::popup_maj::BUNDLE)).map_err(|e| e.to_string())?;
+            if !fm27_core::popup_maj::posee(&menu) {
+                return fm27_core::catalogue_crc::ecrire(&cat, &sans);
+            }
+            let Some(v) = maj::version_de(&self.version()) else { return Ok(()) };
+            match fm27_core::popup_maj::catalogue_a_niveau(&lu, v, jeu.ends_with("StandaloneOSX")).map_err(|e| e.to_string())? {
+                Some(b) => fm27_core::catalogue_crc::ecrire(&cat, &b),
+                None => Ok(()),
+            }
         };
         if let (Err(e), Some(s)) = (popup(), s) {
             s.ligne(format!("catalogue : {e}"));
