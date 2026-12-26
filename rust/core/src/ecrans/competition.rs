@@ -20,10 +20,9 @@ use crate::competition_vue as vue;
 use crate::hierarchie::OP_SUP;
 use crate::salle_trophees as st;
 use crate::staff::{path_arg, variable};
-use crate::uiargs::{build_args, parse_args};
 
 // ------------------------------------------------------------------------------------------------- réglages
-const VERSION: i64 = 34;
+const VERSION: i64 = 35;
 /// px
 const ECART: f64 = 12.0;
 const MARGE: f64 = 12.0;
@@ -643,7 +642,7 @@ impl P<'_> {
     }
 
     // ---------- en-tête
-    /// photo du trophée (salle_trophees) : l'image du logo, type « continent » ; 1 à 7 = les vrais continents
+    /// photo du trophée (salle_trophees), rien si elle n'existe pas ; 1 à 7 = les vrais continents
     fn k_trophee(&mut self, parent: i64) -> Result<()> {
         let cote = || css! { "width" => TROPHEE, "height" => TROPHEE, "flex-shrink" => 0 };
         let v = self.si_entier(parent, "comp.UniqueId", OP_SUP, st::ID_MAX_CONTINENT)?;
@@ -654,16 +653,11 @@ impl P<'_> {
         neutre(&mut self.o.t, im);
         let mut n = 0;
         if let Some(sd) = self.o.t.sd_mut(im) {
-            muter_arguments(sd, b"GraphicsUtils+ResourceType", &mut |raw| {
-                let mut args = parse_args(raw)?;
-                for a in args.iter_mut() {
-                    if arg_type(a)?.0.ends_with("GraphicsUtils+ResourceType]") {
-                        *a = valeur(a, &st::TYPE_IMAGE.to_le_bytes())?;
-                        n += 1;
-                    }
-                }
-                Ok(build_args(&args))
+            muter_arguments(sd, b"GraphicsUtils+ResourceType", &mut |_| {
+                n += 1;
+                Ok(st::arguments_si_elle_existe("comp.UniqueId"))
             })?;
+            st::image_si_elle_existe(sd);
         }
         if n == 0 {
             return Err(absent("image de la compétition"));

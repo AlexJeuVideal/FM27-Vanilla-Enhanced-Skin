@@ -15,7 +15,7 @@ use crate::club_histoire as ch;
 use crate::salle_trophees as st;
 use crate::staff::path_arg;
 
-const VERSION: i64 = 3;
+const VERSION: i64 = 4;
 pub(super) const ECART: f64 = 12.0;
 pub(super) const MARGE: f64 = 14.0;
 /// px, rangée du haut

@@ -5,10 +5,9 @@ use crate::cellule::remettre;
 use crate::club_page_bas::{a_arguments, muter_arguments, premier};
 use crate::modele::Modele;
 use crate::notes::Atelier;
-use crate::salle_trophees::TYPE_IMAGE;
+use crate::salle_trophees::{arguments_si_elle_existe, image_si_elle_existe};
 use crate::staff::{Lecture, Ouvert};
 use crate::typetree::Result;
-use crate::uiargs::{arg_type, build_args, parse_args, write_varint};
 use crate::value::Value;
 
 pub type Ecrit = (usize, i64, Value);
@@ -16,9 +15,9 @@ pub type Ecrit = (usize, i64, Value);
 pub const MARQUEUR: &str = "palmares_images";
 const MODELE: &str = "ClubHistoryHonourCardRow";
 const SOURCE: &str = "CompetitionLogo";
-const CHEMIN: &str = "row.Competition.";
+const CHEMIN: &str = "row.Competition.UniqueId";
 const PREFIXE: &str = "UIPickerPalmaresImage";
-const NOM: &str = "UIPickerPalmaresImage-v1";
+const NOM: &str = "UIPickerPalmaresImage-v2";
 const TAILLE: f64 = 48.0;
 const MARGE: f64 = 8.0;
 
@@ -28,20 +27,6 @@ fn marques(t: &Modele) -> Vec<String> {
         .map(|r| t.nom(r))
         .filter(|n| n.starts_with(PREFIXE) || n.starts_with("UIPickerEssaiTrophee"))
         .collect()
-}
-
-fn binding_path_bytes(chemin: &str) -> Vec<u8> {
-    let mut v = vec![1u8];
-    v.extend(write_varint(chemin.len() as u64));
-    v.extend_from_slice(chemin.as_bytes());
-    v
-}
-
-fn remplacer_arg_val(a: &[u8], val: &[u8]) -> Result<Vec<u8>> {
-    let (_, j) = arg_type(a)?;
-    let mut out = a[..j].to_vec();
-    out.extend_from_slice(val);
-    Ok(out)
 }
 
 fn construire(l: &Lecture, o: &mut Ouvert) -> Result<Vec<String>> {
@@ -73,30 +58,9 @@ fn construire(l: &Lecture, o: &mut Ouvert) -> Result<Vec<String>> {
         sd.set("name", Value::from(NOM));
         sd.set("name_UxmlAttributeFlags", Value::Int(1));
     }
-    let mut chemins_vus = Vec::new();
     if let Some(sd) = o.t.sd_mut(r) {
-        muter_arguments(sd, motif, &mut |raw| {
-            let mut args = parse_args(raw)?;
-            for a in args.iter_mut() {
-                let (ty_a, j) = arg_type(a)?;
-                if ty_a.ends_with("GraphicsUtils+ResourceType]") {
-                    *a = remplacer_arg_val(a, &TYPE_IMAGE.to_le_bytes())?;
-                } else if ty_a.starts_with("SI.VisualScripting.GenericVisualArg`1[SI.Bindable.BindingPath]") {
-                    let rest = &a[j..];
-                    if rest.len() >= 2 {
-                        let ch = String::from_utf8_lossy(&rest[2..]).into_owned();
-                        if let Some(su) = ch.strip_prefix("comp.") {
-                            let nv = format!("{CHEMIN}{su}");
-                            *a = remplacer_arg_val(a, &binding_path_bytes(&nv))?;
-                            chemins_vus.push(nv);
-                        } else {
-                            chemins_vus.push(ch);
-                        }
-                    }
-                }
-            }
-            Ok(build_args(&args))
-        })?;
+        muter_arguments(sd, motif, &mut |_| Ok(arguments_si_elle_existe(CHEMIN)))?;
+        image_si_elle_existe(sd);
     }
     o.f.styler(
         &mut o.t,
@@ -107,7 +71,7 @@ fn construire(l: &Lecture, o: &mut Ouvert) -> Result<Vec<String>> {
             ("margin-right", Value::Float(MARGE)),
         ],
     )?;
-    Ok(vec![format!("image du trophée posée ({})", chemins_vus.join(", "))])
+    Ok(vec!["image du trophée posée".into()])
 }
 
 pub fn appliquer(l: &Lecture) -> Result<(bool, Vec<String>, Vec<Ecrit>)> {

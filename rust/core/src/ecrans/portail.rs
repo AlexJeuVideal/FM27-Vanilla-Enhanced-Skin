@@ -24,7 +24,7 @@ pub(crate) use rencontre::texte_inclus;
 pub(crate) use style::{ALTERNEE, CHOISIE};
 mod tuiles;
 
-const VERSION: i64 = 18;
+const VERSION: i64 = 19;
 /// affichage Large de FM (x 1,5) : contenu réduit
 const ZOOM_LARGE: f64 = 0.75;
 /// option « portail_texte » : texte 25 % plus gros en Large. Place comptée en 16:9 (844 px de haut, 870 de large) : au-delà,

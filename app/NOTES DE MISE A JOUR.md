@@ -6,6 +6,16 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 
 ## Français
 
+### v2.52 (26 décembre 2026)
+
+**Corrections**
+- **Portail, matchs d'une coupe** : la liste prend toute la hauteur de la tuile. Elle s'arrêtait à la moitié quand il y avait peu de matchs.
+- **Rapport d'après-match** : le « i » d'un joueur dans les événements du match affiche de nouveau ses attributs, sa photo et son logo.
+- **Polygone de la fiche joueur à la couleur du club** : un trait de l'ancien polygone ne dépasse plus derrière.
+- **Compétitions sans trophée** (bases de données additionnelles) : plus de carré blanc à la place de l'image, sur la page de la compétition, la page club, l'histoire, le palmarès et ton profil.
+
+Après la mise à jour, réinstalle le skin depuis l'app, FM fermé.
+
 ### v2.51 (26 décembre 2026)
 
 **Pages « Data »**
@@ -1733,6 +1743,16 @@ Six écrans du jeu refaits à neuf, dans un même style : des cartes aux couleur
 ---
 
 ## English
+
+### v2.52 (26 December 2026)
+
+**Fixes**
+- **Portal, cup matches**: the list now fills the whole tile. It stopped halfway down when there were few matches.
+- **Post-match report**: a player's "i" in the match events shows their attributes, photo and club badge again.
+- **Player profile polygon in the club colour**: a line from the old polygon no longer sticks out behind it.
+- **Competitions without a trophy** (additional databases): no more white square instead of the picture, on the competition page, the club page, the history, the honours and your profile.
+
+After updating, reinstall the skin from the app, with FM closed.
 
 ### v2.51 (26 December 2026)
 

@@ -2,6 +2,7 @@
 //! place des Actualités dans `ClubSiteBlock` + carte réécrite dans `CareerMilestoneYearRow`.
 
 use crate::cellule::typ;
+use crate::ecrans::poser;
 use crate::club_page_bas::{self, a_arguments, copier_usings_parcours, muter_arguments, pct, premier};
 use crate::etat_esprit::nouveau_visible;
 use crate::modele::Modele;
@@ -10,7 +11,7 @@ use crate::notes_installations::bulle_du_i;
 use crate::pastilles;
 use crate::staff::{path_arg, text_direct, text_static, Lecture, Ouvert};
 use crate::typetree::Result;
-use crate::uiargs::{arg_type, build_args, make_comparison_binding, parse_args, write_varint};
+use crate::uiargs::{arg_type, build_args, make_comparison_binding, write_varint};
 use crate::value::Value;
 
 pub type Ecrit = (usize, i64, Value);
@@ -23,7 +24,6 @@ const TYPE_LIGNE: i64 = 1850369140;
 pub(crate) const SOURCE_LISTE: (&str, &str) = ("TeamMeetingBlock", "Players");
 pub(crate) const SOURCE_LOGO: &str = "CompetitionLogo";
 pub(crate) const SOURCE_SURVOL: &str = "PlayerReportPreviewTooltip";
-pub(crate) const TYPE_IMAGE: u32 = 11;
 const MODE_AFFICHAGE: &str = "settings.AdaptiveScalingLevelIndex";
 const OP_EGAL: i32 = 2;
 pub(crate) const OP_SUPERIEUR: i32 = 4;
@@ -76,7 +76,7 @@ pub struct Textes {
 
 impl Textes {
     fn version(&self) -> String {
-        format!("7{}", self.suffixe)
+        format!("8{}", self.suffixe)
     }
 
     fn nom_bloc(&self) -> String {
@@ -109,7 +109,7 @@ fn plain(t: &mut Modele, model: i64, parent: i64, cls: &[&str], index: Option<us
     Ok(r)
 }
 
-fn binding_path_bytes(chemin: &str) -> Vec<u8> {
+pub(crate) fn binding_path_bytes(chemin: &str) -> Vec<u8> {
     let mut v = vec![1u8];
     v.extend(write_varint(chemin.len() as u64));
     v.extend_from_slice(chemin.as_bytes());
@@ -157,6 +157,25 @@ fn par_mode(l: &Lecture, t: &mut Modele, parent: i64, nom: &str) -> Result<Optio
 
 const MOTIF_IMAGE: &[u8] = b"GraphicsUtils+ResourceType";
 
+/// fonction de FM « image d'après un n° » : elle cache l'image quand le fichier n'existe pas (bases additionnelles)
+const IMAGE_SI_ELLE_EXISTE: &str = "fd76d979673356a4b899f1075077317f";
+/// FM.UI.DatabaseTableType : Continent (images dans continent/<id>/logo)
+const TABLE_CONTINENT: u32 = 5;
+
+pub(crate) fn image_si_elle_existe(sd: &mut Value) {
+    poser(sd, &["Binding", "m_visualFunction", "m_target", "m_guid"], Value::from(IMAGE_SI_ELLE_EXISTE));
+}
+
+/// ses arguments : rien, la table, le n°
+pub(crate) fn arguments_si_elle_existe(chemin_id: &str) -> Vec<u8> {
+    let arg = |ty: &str, val: &[u8]| [&[ty.len() as u8], ty.as_bytes(), val].concat();
+    build_args(&[
+        arg("SI.Bindable.BindingKeyVisualArg", &[0]),
+        arg("SI.VisualScripting.EnumVisualArg`1[FM.UI.DatabaseTableType]", &TABLE_CONTINENT.to_le_bytes()),
+        arg("SI.VisualScripting.GenericVisualArg`1[SI.Bindable.BindingPath]", &binding_path_bytes(chemin_id)),
+    ])
+}
+
 /// SIImage du chargeur d'images de FM (logo d'une compétition)
 pub(crate) fn est_logo(t: &Modele, r: i64) -> bool {
     typ(t, r) == "SIImage" && t.sd(r).is_some_and(|sd| a_arguments(sd, MOTIF_IMAGE) && a_arguments(sd, b"comp.ObjectLookupData"))
@@ -175,25 +194,8 @@ pub(crate) fn image(o: &mut Ouvert, logo: &Ouvert, r: i64, parent: i64, taille: 
     regle_vide(&mut o.t, im);
     o.t.set_classes(im, vec![]);
     if let Some(sd) = o.t.sd_mut(im) {
-        muter_arguments(sd, MOTIF_IMAGE, &mut |raw| {
-            let mut args = parse_args(raw)?;
-            for a in args.iter_mut() {
-                let (ty_a, j) = arg_type(a)?;
-                if ty_a.ends_with("GraphicsUtils+ResourceType]") {
-                    *a = remplacer_arg_val(a, &TYPE_IMAGE.to_le_bytes())?;
-                } else if ty_a.starts_with("SI.VisualScripting.GenericVisualArg`1[SI.Bindable.BindingPath]") {
-                    let rest = &a[j..];
-                    if rest.len() >= 2 {
-                        let ch = String::from_utf8_lossy(&rest[2..]);
-                        if let Some(su) = ch.strip_prefix("comp.") {
-                            let nv = format!("row.Competition.{su}");
-                            *a = remplacer_arg_val(a, &binding_path_bytes(&nv))?;
-                        }
-                    }
-                }
-            }
-            Ok(build_args(&args))
-        })?;
+        muter_arguments(sd, MOTIF_IMAGE, &mut |_| Ok(arguments_si_elle_existe("row.Competition.UniqueId")))?;
+        image_si_elle_existe(sd);
     }
     o.f.styler(
         &mut o.t,

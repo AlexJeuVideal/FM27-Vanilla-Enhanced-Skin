@@ -11,7 +11,7 @@ use crate::hierarchie::OP_SUP;
 const OP_INF: i32 = 0;
 use crate::salle_trophees as st;
 
-const VERSION: i64 = 11;
+const VERSION: i64 = 12;
 pub const BUNDLES: &[&str] = &[crate::finances_tuile_unique::TUILES_BUNDLE];
 const ENSEMBLE: &str = "MyCareerMyProfileCardGridCompositionSet";
 /// affichage Large de FM (tout x 1,5) : contenu réduit, sinon plus de place que pour 4 lignes

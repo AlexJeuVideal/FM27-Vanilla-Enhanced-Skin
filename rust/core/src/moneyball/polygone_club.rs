@@ -8,7 +8,7 @@ use super::*;
 use crate::ecrans::{ajouter_classes, absent, css, garder_classes, regle_de, selecteur, Contexte, Ecran, Pose, P};
 use crate::hierarchie::plein;
 
-const VERSION_PC: i64 = 1;
+const VERSION_PC: i64 = 2;
 const PREFIXE_PC: &str = "UIPickerPolygoneClub";
 const CLASSE: &str = "uipicker-polygone-club";
 /// + n° de la règle d'avant, quand la hauteur est fixée
@@ -109,7 +109,10 @@ fn appliquer(c: &Contexte) -> Result<Pose> {
     let k = Outils::lire(c.l, false, crate::triangle::IMAGE_FICHE)?;
     let mut p = P::new(o, &src, c, PREFIXE_PC);
     let mut props = EFFACES.map(|n| (-1, n.to_string(), vec![(4, rgba([0.0; 3], 0.0))])).to_vec();
-    props.push((-1, "--series-1-chartpoint-radius".into(), vec![(2, fl(0.0))]));
+    // l'épaisseur aussi : couleur effacée, le trait de FM restait visible (couleur du thème)
+    for n in ["--series-1-chartpoint-radius", "--series-line-width"] {
+        props.push((-1, n.into(), vec![(2, fl(0.0))]));
+    }
     let i = p.o.f.ajouter_regle(&props)?;
     selecteur(&mut p.o, i, 100, &[&[(CLASSE, 3)]]); // 100 : devant les classes de FM et les couleurs du thème
     let racine = p.hi_racine()?;

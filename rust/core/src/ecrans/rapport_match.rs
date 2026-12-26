@@ -13,7 +13,7 @@ use super::*;
 use crate::pouces::chemin_arg;
 use crate::uiargs::arg_string;
 
-const VERSION: i64 = 9;
+const VERSION: i64 = 10;
 const PREFIXE: &str = "UIPickerRapportMatch";
 const ECART: f64 = 12.0;
 /// px, à gauche et à droite du bandeau
@@ -874,6 +874,15 @@ impl P<'_> {
         let &[tete] = s.t.racine().map(|r| s.t.enfants(r)).unwrap_or_default().as_slice() else { return Err(quoi()) };
         let r = self.greffer(&s, tete, racine, vec![])?;
         self.hi_nommer(r, nom);
+        if c.quoi == "evenement" {
+            // FM y remplace l'équipe qui regarde le joueur par celle du match en direct, vide ici : infobulle sans attributs
+            let equipe = self.du_nom(Some(r), "ReportTeamSetter")?;
+            let (parent, i) = self.r_index(equipe)?;
+            for (n, x) in self.o.t.enfants(equipe).into_iter().enumerate() {
+                self.o.t.deplacer(x, parent, Some(i + n))?;
+            }
+            self.o.t.retirer(equipe);
+        }
         let buteur = c.quoi.starts_with("buteur");
         if buteur {
             // nom cliquable, comme dans les listes de résultats

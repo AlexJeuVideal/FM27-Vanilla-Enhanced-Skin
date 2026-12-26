@@ -359,26 +359,28 @@ impl P<'_> {
         let liste = self.q_sous(tours, "matchs de coupe", |t, r| typ(t, r) == "StreamedObjectList")?;
         let cadre = self.o.t.parent_de(liste).ok_or_else(|| absent("matchs de coupe"))?;
         let id = |k: &str| crate::styles::propriete(k).map_or(0, |x| x.0);
-        let mut plus_de = 0;
-        for (n, (max, px)) in PALIERS.into_iter().chain([(i32::MAX, 0.0)]).enumerate() {
-            let v = self.si_entier(cadre, NOMBRE, OP_INF_EGAL, max)?;
-            self.style(v, pleine())?;
-            let w = self.si_entier(v, NOMBRE, crate::hierarchie::OP_SUP, plus_de)?;
-            self.style(w, pleine())?;
-            let i = crate::hierarchie::index_de(&self.o.t, cadre, liste);
-            self.o.t.deplacer(v, cadre, Some(i))?;
-            self.o.t.cloner(liste, w, None)?;
-            if px > 0.0 {
-                // la ligne est un modèle partagé avec d'autres écrans : l'écart vient d'une règle de cette page
-                let classe = format!("uipicker-portail-coupe-{n}");
-                ajouter_classes(&mut self.o.t, w, &[&classe]);
-                let v = || vec![(3, mapv(vec![("unit", Value::Int(1)), ("value", Value::Float(px))]))];
-                let i = self.o.f.ajouter_regle(&[(id("margin-top"), String::new(), v()), (id("margin-bottom"), String::new(), v())])?;
-                selecteur(&mut self.o, i, 110, &[&[(&classe, 3)], &[("MainPart", 6)]]);
+        // « au plus n » sinon « plus de n », emboîtés : une case affichée mais vide prendrait sa part de la hauteur
+        let mut place = cadre;
+        for (n, (max, px)) in PALIERS.into_iter().enumerate() {
+            let w = self.si_entier(place, NOMBRE, OP_INF_EGAL, max)?;
+            let reste = self.si_entier(place, NOMBRE, crate::hierarchie::OP_SUP, max)?;
+            for v in [w, reste] {
+                self.style(v, pleine())?;
+                if place == cadre {
+                    let i = crate::hierarchie::index_de(&self.o.t, cadre, liste);
+                    self.o.t.deplacer(v, cadre, Some(i))?;
+                }
             }
-            plus_de = max;
+            self.o.t.cloner(liste, w, None)?;
+            // la ligne est un modèle partagé avec d'autres écrans : l'écart vient d'une règle de cette page
+            let classe = format!("uipicker-portail-coupe-{n}");
+            ajouter_classes(&mut self.o.t, w, &[&classe]);
+            let v = || vec![(3, mapv(vec![("unit", Value::Int(1)), ("value", Value::Float(px))]))];
+            let i = self.o.f.ajouter_regle(&[(id("margin-top"), String::new(), v()), (id("margin-bottom"), String::new(), v())])?;
+            selecteur(&mut self.o, i, 110, &[&[(&classe, 3)], &[("MainPart", 6)]]);
+            place = reste;
         }
-        self.o.t.retirer(liste);
+        self.o.t.deplacer(liste, place, None)?;
         Ok(())
     }
 
