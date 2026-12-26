@@ -103,6 +103,7 @@ pub mod comprehension_seances;
 pub mod tuile_blessures;
 pub mod tuile_carriere;
 pub mod tuile_forme;
+pub mod triangle;
 pub mod typetree;
 pub mod uiargs;
 pub mod value;

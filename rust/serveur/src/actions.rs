@@ -153,6 +153,7 @@ impl Serveur {
                         let code = srv.installer_skin(s);
                         if code == 0 {
                             srv.oublier_maj_faite();
+                            return srv.polygone_club_demande(&d, s);
                         }
                         code
                     }),
@@ -206,10 +207,29 @@ impl Serveur {
                             srv.si_actif(n, s);
                         }
                     }
-                    0
+                    if typ_s == "couleurs_retirer" { srv.regler_polygone_club(false, s) } else { srv.polygone_club_demande(&d, s) }
                 }))
             }
         })
+    }
+
+    /// Clé « polygone_club » d'un thème ou des couleurs : « oui » = polygone de la fiche à la couleur du club, « » = celui
+    /// de FM, absente = rien ne change.
+    fn polygone_club_demande(&self, d: &Value, s: &Sortie) -> i32 {
+        d["polygone_club"].as_str().map_or(0, |v| self.regler_polygone_club(v == "oui", s))
+    }
+
+    /// Vue FM Guru : jamais posé.
+    fn regler_polygone_club(&self, oui: bool, s: &Sortie) -> i32 {
+        const NOM: &str = "polygone_club";
+        if oui == self.actif(NOM) || (oui && self.guru()) {
+            return 0;
+        }
+        let code = self.lancer_fonction(NOM, if oui { "appliquer" } else { "retirer" }, s);
+        if code == 0 && oui {
+            self.noter_versions(&[NOM]);
+        }
+        code
     }
 
     /// Titre de la tâche d'une action déjà portée (mêmes textes que serveur.py).

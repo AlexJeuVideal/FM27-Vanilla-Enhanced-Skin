@@ -231,6 +231,45 @@ impl Atelier {
         self.modifie = true;
     }
 
+    /// Nouvel objet, à remplir par `poser`, dans le fichier de l'objet `voisin` ; `ty` = type d'un objet pareil du jeu.
+    pub fn ajouter(&mut self, path_id: i64, voisin: i64, ty: &crate::bundle::SType) -> Result<()> {
+        let absent = || Error(format!("objet {voisin} absent"));
+        let ni = self.index.get(&voisin).ok_or_else(absent)?.0;
+        let sf = self.bundle.nodes[ni].sf.as_mut().ok_or_else(absent)?;
+        let type_id = sf.types.iter().position(|t| t.class_id == ty.class_id).unwrap_or_else(|| {
+            sf.types.push(ty.clone());
+            sf.types.len() - 1
+        });
+        sf.objects.push(crate::bundle::Objet { path_id, start: 0, size: 0, type_id: type_id as i32, class_id: ty.class_id });
+        self.index.insert(path_id, (ni, sf.objects.len() - 1));
+        self.noms_cache = Arc::default(); // celui d'avant est partagé avec les bundles gardés en mémoire
+        self.modifie = true;
+        Ok(())
+    }
+
+    /// Enlève un objet ajouté par `ajouter`, et son type s'il ne sert plus.
+    pub fn enlever(&mut self, path_id: i64) {
+        let Some((ni, oi)) = self.index.remove(&path_id) else { return };
+        self.ecrits.remove(&path_id);
+        let Some(sf) = self.bundle.nodes[ni].sf.as_mut() else { return };
+        let o = sf.objects.remove(oi);
+        sf.edits = std::mem::take(&mut sf.edits).into_iter().filter(|e| e.0 != oi).map(|(i, v)| (i - usize::from(i > oi), v)).collect();
+        if o.type_id as usize == sf.types.len() - 1 && sf.objects.iter().all(|x| x.type_id != o.type_id) {
+            sf.types.pop();
+        }
+        self.index.values_mut().filter(|x| x.0 == ni && x.1 > oi).for_each(|x| x.1 -= 1);
+        self.noms_cache = Arc::default();
+        self.modifie = true;
+    }
+
+    /// Type du premier objet de la classe Unity `class_id`, et cet objet.
+    pub fn exemple(&self, class_id: i32) -> Option<(&crate::bundle::SType, i64)> {
+        self.bundle.nodes.iter().filter_map(|n| n.sf.as_ref()).find_map(|sf| {
+            let o = sf.objects.iter().find(|o| o.class_id == class_id)?;
+            Some((sf.types.get(o.type_id as usize)?, o.path_id))
+        })
+    }
+
     /// Nom des objets (`m_Name` / `name`), sans lire tout l'objet.
     pub fn noms(&self) -> Vec<(i64, String)> {
         self.noms_lus().to_vec()

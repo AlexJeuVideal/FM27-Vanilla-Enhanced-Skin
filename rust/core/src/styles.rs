@@ -28,6 +28,7 @@ pub fn propriete(css: &str) -> Option<(i64, i64)> {
         "border-right-color" => (458762, 4),
         "background-color" => (458752, 4),
         "background-image" => (458753, 1),
+        "background-image-objet" => (458753, 6),
         "display-mot-cle" | "display" => (131081, 1),
         "width" => (131105, 3),
         "height" => (131087, 3),
@@ -116,6 +117,7 @@ impl Feuille {
             2 => Some("floats"),
             3 => Some("dimensions"),
             4 => Some("colors"),
+            6 => Some("assets"),
             7 | 8 | 9 => Some("strings"),
             _ => None,
         }

@@ -976,6 +976,9 @@ const TXT = {
   cPolygone: ["Polygone de la fiche joueur", "Player profile polygon"],
   cPolygoneAide: ["Couleur des polygones d'attributs (fiche joueur, infobulle, rapports) : trait fin, remplissage léger (l'opacité règle le remplissage, pas le trait). La toile derrière reste celle de FM.",
     "Colour of the attribute polygons (player profile, tooltip, reports): thin line, light fill (opacity sets the fill, not the line). The web behind stays FM's."],
+  cPolygoneClub: ["Fiche joueur : polygone à la couleur du club du joueur", "Player profile: polygon in the player's club colour"],
+  cPolygoneClubAide: ["Même dessin que dans la Comparaison ; blanc pour un joueur sans club. Remplace la couleur choisie au-dessus, sur la fiche seulement. Pas en mode Moneyball ni en vue FM Guru.",
+    "Same drawing as in the Comparison; white for a player without a club. Replaces the colour chosen above, on the profile only. Not in Moneyball mode or the FM Guru view."],
   cTexte: ["Texte de la barre du haut", "Top bar text"],
   cTexteAide: ["Les menus, la date et les icônes de la barre du haut.", "The menus, the date and the icons of the top bar."],
   cTexteAuto: ["Automatique : blanc, noir si la barre est très claire (de base)", "Automatic: white, black if the bar is very light (default)"],
@@ -2047,7 +2050,7 @@ const ORDRE_FONCTIONS = [
   "effectif_equipes", "effectif_boutons_entrainement", "effectif_repos_equipe", "dynamique_vue_ensemble",
   "hierarchie_pyramide", "cercles_amis_cartes", "etat_esprit_fm24", "ecran_etat_esprit", "ecran_medical", "jeunes_candidats_fm24",
   "fiche_joueur_plus", "fiche_contexte_equipe", "tuile_forme", "fiche_ordre_tuiles", "tuile_carriere", "tuile_blessures", "style_mediatique", "temperament_infos",
-  "listes_pour_contre", "couleurs_polygone", "hors_defaut", "suspensions_noms_courts",
+  "listes_pour_contre", "couleurs_polygone", "polygone_club", "hors_defaut", "suspensions_noms_courts",
   "ecran_avant_match", "ecran_rapport_match", "match_haut", "photos_match",
   "club_bandeau_installations", "club_page_bas", "salle_trophees", "palmares_images", "notes_installations", "club_amical", "rapport_profondeur", "club_vue_ensemble", "club_histoire", "ecran_honneurs", "ecran_vision",
   "nation_drapeau_seul", "moral_icone_seule", "colonne_personnalite", "colonne_temperament"];
@@ -2573,6 +2576,7 @@ const REGLAGES_J = [
     ["fiche_joueur_plus", "fiche", "colonne infos", ["Fiche joueur +", "Player profile +"], ["Polygone à droite d'Infos, Pour / Contre, bloc Entraînement (note, pouces, roue).", "Polygon right of Info, Pros / Cons, Training block (rating, thumbs, cog)."]],
     ["listes_pour_contre", "fiche", "pc", ["Pour / Contre en pastilles colorées", "Pros / Cons as coloured badges"], null],
     ["couleurs_polygone", "fiche", "polygone", ["Chiffres du polygone en couleur", "Coloured polygon numbers"], ["Aux couleurs des attributs réglées dans le jeu.", "In the attribute colours set in game."]],
+    ["polygone_club", "fiche", "polygone", ["Polygone à la couleur du club", "Polygon in the club colour"], ["Même dessin que dans la Comparaison. Activé par le Thème SAS.", "Same drawing as in the Comparison. Turned on by the SAS Theme."]],
     ["style_mediatique", "fiche", "infos", ["Style médiatique, pieds écartés", "Media handling, feet spread"], ["Sous Personnalité ; Réputation en bas.", "Under Personality; Reputation last."]],
     ["temperament_infos", "fiche", "infos", ["Logo du tempérament", "Mindset icon"], ["À droite de la personnalité, nom au survol. Aussi dans l'infobulle du joueur.", "Right of the personality, name on hover. Also in the player tooltip."]],
     ["suspensions_noms_courts", "fiche", "susp", ["Suspensions : noms courts", "Bans: short names"], null],
@@ -3268,7 +3272,9 @@ const THEME_EN_PLUS = ["tuiles", ...THEME_NOUVELLES];
 // clés des thèmes après « continuer » (2026-11-11 : bouton Continuer en alerte / traitement / match) : TOUJOURS à la fin
 // (code à partager = liste dans l'ordre de CLES_PERSO ; un ancien code ne les a pas -> celles en cours gardées)
 // + polygone de la fiche joueur (2026-11-14, le joueur : « brancher les thèmes aux polygones »)
-const THEME_APRES = [...CONTINUER_EN_PLUS, "polygone"];
+// + polygone_club (v2.51) : « oui » = la fonction polygone_club (couleur du club), pas une couleur ; null = non
+const OUI = "oui";
+const THEME_APRES = [...CONTINUER_EN_PLUS, "polygone", "polygone_club"];
 const aCle = (p, k) => ![...THEME_NOUVELLES, "continuer", ...THEME_APRES].includes(k) || p[k] !== undefined;   // undefined = thème d'avant le 2026-11-09 (continuer, alerte… : 2026-11-11)
 // = couleurs_interface.survol_tuiles (TUILES_SURVOL 0.06) / SCORE_SEUIL_CLAIR / SCORE_SEUIL_FONCE
 function survolTuiles(c) { const [h, l, s] = hls(c); return deHls(h, l + .06 <= .95 ? l + .06 : l - .06, s); }
@@ -3440,7 +3446,8 @@ function blocBarres() {
   const actuel = f.actif && E.couleurs ? E.couleurs
     : { barre: null, texte: null, barre2: null, accent: null, liseret: null, tac_barre: null, tac_panneau: null, tac_terrain: null,
       tuiles: null, touche: null, touche_long: null, touche_force: null, ombrage: null, polygone: null };
-  if (!brouillonBarres) brouillonBarres = { ...actuel };
+  const clubPose = fonction("polygone_club")?.actif ? OUI : null;
+  if (!brouillonBarres) brouillonBarres = { ...actuel, polygone_club: clubPose };
   const b = brouillonBarres;
   const zone = el("div", {}), zoneTac = el("div", {}), zoneTuiles = el("div", {}), zoneScore = el("div", {});
   const presets = el("div", { class: "zone-themes" });
@@ -3602,16 +3609,25 @@ function blocBarres() {
     const pose = f.actif && E.couleurs && cles.some(k => actuel[k]);
     const regl = el("div", { class: "carte", style: "padding:16px" },
       avant || null, cles.map(k => k === "continuer" ? ligneContinuer() : ligne(k)),
+      cles.includes("polygone") ? lignePolygoneClub() : null,
       el("div", { class: "boutons-section" },
         el("button", { class: "bouton principal", disabled: bloque(), onclick: () => envoyer(b) }, t("appliquerTuiles")),
         pose ? el("button", { class: "bouton danger", disabled: bloque(),
-          onclick: () => envoyer({ ...b, ...Object.fromEntries(cles.map(k => [k, null])) }) }, t("retirerTuiles")) : null));
+          onclick: () => envoyer({ ...b, ...Object.fromEntries(cles.map(k => [k, null])), ...(cles.includes("polygone") ? { polygone_club: null } : {}) }) }, t("retirerTuiles")) : null));
     const et = el("div", { class: "carte-sous" }, el("span", {}, t("maintenant")),
       pose ? el("span", { class: "badge ambre" }, cles.filter(k => actuel[k] && pastille(k)).map(k =>
         el("span", { title: t(COULEURS_TITRES[k]), style: `width:10px;height:10px;border-radius:3px;background:${cssCouleur(actuel[k])}` })),
         actuel.tuiles === TUILES_PANNEAU && cles.includes("tuiles") ? `${t("tuilesPanneauCourt")} · ` : "", t("pasLeChoixDeBase"))
         : el("span", { class: "badge vert" }, `${t("tuilesFM")} · ${t("deBase")}`));
     return [regl, et];
+  };
+  // polygone à la couleur du club : sous sa couleur, posé avec elle par « Appliquer » ou par un thème (SAS)
+  const lignePolygoneClub = () => {
+    const c = el("input", { type: "checkbox", checked: b.polygone_club === OUI });
+    c.addEventListener("change", () => { b.polygone_club = c.checked ? OUI : null; majApercu(); });
+    return el("div", { class: "ligne-couleur pleine" }, el("label", { class: "case" }, c, t("cPolygoneClub")),
+      clubPose ? el("div", {}, el("span", { class: "badge ambre" }, t("pasLeChoixDeBase"))) : null,
+      el("div", { class: "aide" }, t("cPolygoneClubAide")));
   };
   // ordre d'affichage (2026-11-09) : menus (WIP) en dernier ; match : score, commentaire, puis boutons et effectif
   // case cochée : seule la ligne « Fond des tuiles » reste, panneaux et fiche la suivent
@@ -3814,6 +3830,8 @@ for (const p of THEMES) for (const [k, a] of Object.entries(THEME_OPACITE[p.nom[
 // couleurs les plus communes » : ses gris, le bleu n'étant que pour les liens)
 const POLYGONE_THEME = { "FM 24 Kojuro": "#D8D9DC" };
 for (const p of THEMES) p.polygone = POLYGONE_THEME[p.nom[0]] || p.accent || null;
+// à la couleur du club : dans le Thème SAS seulement (2026-12-26, le joueur) ; ailleurs, chacun coche la case
+for (const p of THEMES) p.polygone_club = p.nom[0] === "Thème SAS" ? OUI : null;
 // fond lisse (2026-11-10 : thèmes neutres sombres seulement ; 2026-11-11 : tous, voir plus bas). Jamais un
 // thème clair en lisse (un aplat clair sur tout l'écran, le joueur)
 // bouton Continuer (2026-11-11, le joueur) : couleur du thème (accent, texte blanc) pour TOUS les thèmes ; sans accent
@@ -3843,7 +3861,7 @@ for (const p of THEMES) for (const k of CLES_TOUCHE) p[k] = p[k] || null;
 const memeTouche = (p, tb) => !("touche" in p) || CLES_TOUCHE.every(k => (p[k] || null) === (tb[k] || null));
 // thème en cours de choix (cases de la page) : brouillons du fond et des barres
 function themeBrouillon() {
-  const h = c => c === TUILES_PANNEAU ? c : hexOk(c) || null;   // tuiles : aussi « panneau »
+  const h = c => c === TUILES_PANNEAU || c === OUI ? c : hexOk(c) || null;   // tuiles : aussi « panneau » ; polygone_club : « oui »
   return { fond: brouillon?.fm ? null : h(brouillon?.couleur), lisse: !brouillon?.fm && !!brouillon?.lisse,
     lueur: !brouillon?.fm && !!brouillon?.lueur,
     info: brouillon?.infoDefaut ? null : h(brouillon?.infobulle),
@@ -3959,6 +3977,7 @@ function lireCode(s) {
       if (i >= d.c.length && [...THEME_NOUVELLES, ...THEME_APRES].includes(k)) continue;   // code d'avant : Match / menus / boutons / Continuer en alerte… gardés
       // bouton Continuer : un choix (fm / theme / club), pas une couleur (avant le 2026-11-11 : code refusé)
       if (k === "continuer") { p[k] = ["fm", "theme", "club"].includes(d.c[i]) ? d.c[i] : null; continue; }
+      if (k === "polygone_club") { p[k] = d.c[i] === OUI ? OUI : null; continue; }
       p[k] =d.c[i] === TUILES_PANNEAU && k === "tuiles" ? TUILES_PANNEAU : d.c[i] ? hexOk(String(d.c[i])) : null;
       if (d.c[i] && !p[k]) return null;
     }

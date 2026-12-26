@@ -103,14 +103,24 @@ pub const ECRANS: &[Ecran] = &[
     Ecran { nom: "ecran_data_competition", parent: None, appliquer: data_competition::appliquer, retirer: data_competition::retirer, bundles: data_competition::BUNDLES, autres: Some(data_competition::autres) },
     crate::moneyball::comparaison::ECRAN,
     crate::moneyball::fiche_data::ECRAN,
+    crate::moneyball::polygone_club::ECRAN,
 ];
 
 pub fn ecran(nom: &str) -> Option<&'static Ecran> {
     ECRANS.iter().find(|e| e.nom == nom)
 }
 
-pub fn types_ref(ateliers: &mut [Atelier], i: usize, v: &Value) {
-    crate::entete_fiche::types_ref_manquants(ateliers, i, v);
+/// Pose ce que rend un écran. Image à nous (`triangle::page`) : ajoutée au bundle, ou enlevée si la valeur est vide.
+pub fn poser_ecrits(ateliers: &mut [Atelier], ecrits: Vec<Ecrit>) -> Result<()> {
+    for (i, pid, v) in ecrits {
+        if crate::triangle::page(pid).is_some() {
+            crate::triangle::poser(ateliers, i, pid, v)?;
+            continue;
+        }
+        crate::entete_fiche::types_ref_manquants(ateliers, i, &v);
+        ateliers[i].poser(pid, v);
+    }
+    Ok(())
 }
 
 // ------------------------------------------------------------------------------------------------- réglages communs

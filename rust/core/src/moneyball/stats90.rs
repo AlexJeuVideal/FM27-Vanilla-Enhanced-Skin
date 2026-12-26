@@ -17,8 +17,8 @@ pub(super) mod poste;
 pub const NOM_FONCTION: &str = "fiche_stats90";
 pub const MARQUEUR: &str = "fiche_stats90";
 
-const VERSION_S90: f64 = 10.0; // 10 (2026-12-26) : couleurs des pages Data ; 9 (2026-12-25) : 57 stats
-const CLASSE_S90: &str = "uipicker-fiche-stats90-v10";
+const VERSION_S90: f64 = 11.0; // 11 (2026-12-26) : boutons de poste arrondis ; 10 (2026-12-26) : couleurs des pages Data ; 9 (2026-12-25) : 57 stats
+const CLASSE_S90: &str = "uipicker-fiche-stats90-v11";
 pub(super) const NOM_S90: &str = "UIPickerStats90";
 const NOM_VUE_S90: &str = "UIPickerStats90Vue";
 const NOM_PIZZA_S90: &str = "UIPickerStats90Pizza";
@@ -26,6 +26,7 @@ const REPERE_S90: &str = "--uipicker-stats90";
 pub(crate) const NOM_CHOIX: &str = "UIPickerStats90Choix";
 pub(super) const NOM_CACHE_FM: &str = "UIPickerStats90BoutonFM";
 const CLASSE_AIG: &str = "uipicker-stats90-aiguillage";
+const CLASSE_BOUTON: &str = "uipicker-stats90-bouton";
 const PREF_ENTETE: &str = "uipicker-stats90-entete-r";
 pub(super) const CHOIX_FM: &str = "polygonselected";
 const PRE: &str = "uipickers90";
@@ -626,6 +627,8 @@ fn construire(l: &Lecture, t: &mut Modele, f: &mut Feuille, moderne: bool) -> Re
     if moderne {
         erreurs += pizza::moderniser(&c, t, f)?;
     }
+    let vue = premier(t, None, |t, r| t.nom(r) == NOM_PIZZA_S90);
+    boutons_modernes(t, f, vue, CLASSE_BOUTON, (REPERE_S90, VERSION_S90))?;
     let petit = poste::poser(&c, t, f)?;
     erreurs += petit.unwrap_or(0);
     let cache = cacher_bouton_fm(f, t, entete)?;

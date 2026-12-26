@@ -39,7 +39,7 @@ pub(crate) const LANGUES_NOMS: [(&str, &str); 12] = [
 ];
 
 /// Fonctions dont le script est porté en Rust (servies par ce serveur).
-const PORTES: [&str; 116] = [
+const PORTES: [&str; 117] = [
     "ecran_data_equipe", // skin v2.49, Rust seulement
     "ecran_data_competition",
     "popup_maj", // Rust seulement (2026-12-24)
@@ -59,6 +59,7 @@ const PORTES: [&str; 116] = [
     // skin v2.41
     "ecran_data_hub",
     "fiche_data",
+    "polygone_club", // Rust seulement (2026-12-26)
     // skin v2.43
     "ecran_histoire",
     "ecran_honneurs",
@@ -4600,10 +4601,7 @@ impl Serveur {
             if !appliquer {
                 outil.desmarquer()?;
             }
-            for (i, pid, v) in ecrits {
-                fm27_core::ecrans::types_ref(&mut ateliers, i, &v);
-                ateliers[i].poser(pid, v);
-            }
+            ecrans::poser_ecrits(&mut ateliers, ecrits)?;
             for (a, c) in ateliers.iter_mut().zip(&chemins) {
                 a.sauver_dans(c, g)?;
             }
@@ -5136,7 +5134,7 @@ mod tests {
         let (base, s) = serveur_banc("etat");
         let e = s.etat();
         assert_eq!(e["langue"], "en");
-        assert_eq!(e["fonctions"].as_array().unwrap().len(), 106); // skin v2.49 (+ 2) ; skin v2.43 (+ 6) ; skin v2.41 (+ 2) ; skin v2.39 (+ 3) ; skin v2.37 (+ tactiques_jeunes) ; skin v2.36 (+ ecran_prets) ; v2.35 (+ 3) ; v2.33 (+ selections_retirer) ; v2.27 (+ moneyball) ; v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
+        assert_eq!(e["fonctions"].as_array().unwrap().len(), 107); // skin v2.51 (+ 1) ; skin v2.49 (+ 2) ; skin v2.43 (+ 6) ; skin v2.41 (+ 2) ; skin v2.39 (+ 3) ; skin v2.37 (+ tactiques_jeunes) ; skin v2.36 (+ ecran_prets) ; v2.35 (+ 3) ; v2.33 (+ selections_retirer) ; v2.27 (+ moneyball) ; v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
         assert_eq!(e["categories"].as_array().unwrap().len(), 22);
         // serveur.py installe() : une empreinte écrite dans backups (pas un marqueur)
         assert_eq!(e["installation"]["installe"], false);
@@ -5168,7 +5166,7 @@ mod tests {
         assert_eq!(code, 200);
         assert!(corps.contains("\"fonctions\""));
         let v: Value = serde_json::from_str(&corps).unwrap();
-        assert_eq!(v["fonctions"].as_array().unwrap().len(), 106); // skin v2.49 (+ 2) ; skin v2.43 (+ 6) ; skin v2.41 (+ 2) ; skin v2.39 (+ 3) ; skin v2.37 (+ tactiques_jeunes) ; skin v2.36 (+ ecran_prets) ; v2.35 (+ 3) ; v2.33 (+ selections_retirer) ; v2.27 (+ moneyball) ; v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
+        assert_eq!(v["fonctions"].as_array().unwrap().len(), 107); // skin v2.51 (+ 1) ; skin v2.49 (+ 2) ; skin v2.43 (+ 6) ; skin v2.41 (+ 2) ; skin v2.39 (+ 3) ; skin v2.37 (+ tactiques_jeunes) ; skin v2.36 (+ ecran_prets) ; v2.35 (+ 3) ; v2.33 (+ selections_retirer) ; v2.27 (+ moneyball) ; v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
         assert_eq!(v["options"].as_array().unwrap().len(), 36); // skin v2.43 (+ 2) ; skin v2.41 (+ portail_texte) ; skin v2.39 (+ 3) ; skin v2.36 (+ 5) ; skin v2.35 (+ stade_match_voile, comprehension_seances_vue) ; v2.17 (medias_entrainement retirée)
         assert!(v["fonctions"][0].get("options").is_some());
         let fmguru = v["options"]

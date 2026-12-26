@@ -23,6 +23,7 @@ use crate::value::Value;
 pub mod comparaison;
 pub mod grille_fiche;
 pub mod fiche_data;
+pub mod polygone_club;
 pub mod stats90;
 mod stats_plus;
 
@@ -37,7 +38,7 @@ pub const FICHIER_COUPEES: &str = "moneyball_coupees.json";
 pub const REFAITES: [&str; 2] = ["entete_fiche", "fiche_joueur_plus"];
 
 // ---------------------------------------------------------------- mb_fiche
-const MODELE: &str = "PlayerAttributesLargeBlock";
+pub const MODELE: &str = "PlayerAttributesLargeBlock";
 const VERSION: f64 = 46.0; // 46 (2026-12-26) : couleurs des pages Data ; 45 (2026-12-25) : 57 stats dans la vue Stats ; 44 (2026-12-24) : pizza lissée ; 43 (2026-12-23) : Pizza / Stats toujours sur une ligne ; 42 (2026-12-22) : pizza moderne, bouton Pizza / Stats dans l'en-tête d'Infos ; 37 (2026-12-13) : vue liste forcée (polygonselected) ; 36 : jauge de la tactique alignée
 const ALIGN_CONTENT: i64 = 131072;
 const FLEX_WRAP: i64 = 131086;
@@ -2030,19 +2031,24 @@ fn vars_de(t: &mut Modele, r: i64) -> Option<&mut Vec<Value>> {
 
 /// boutons de postes et de vue : une bande arrondie, le choisi rempli de l'accent, les autres en gris sans traits
 fn moderniser_boutons(t: &mut Modele, f: &mut Feuille) -> Result<()> {
+    boutons_modernes(t, f, None, BOUTON, (REPERE, VERSION))
+}
+
+/// pareil sous `racine`, avec la classe et le repère de règles de celui qui les pose
+fn boutons_modernes(t: &mut Modele, f: &mut Feuille, racine: Option<i64>, classe: &str, (repere, version): (&str, f64)) -> Result<()> {
     let blanc = |a: f64| rgba([1.0; 3], a);
     for (survol, alpha) in [(false, 0.0), (true, 0.12)] {
         let idx = f.ajouter_regle(&[
             p(pid("background-color"), 4, blanc(alpha)),
-            (-1, REPERE.to_string(), vec![(2, fl(VERSION))]),
+            (-1, repere.to_string(), vec![(2, fl(version))]),
         ])?;
-        let mut parts = vec![(BOUTON, 3), (INACTIF, 3)];
+        let mut parts = vec![(classe, 3), (INACTIF, 3)];
         if survol {
             parts.push(("hover", 4));
         }
         selecteurs_parts(f, idx, &parts, if survol { 31 } else { 21 })?;
     }
-    for grp in t.parcours(None) {
+    for grp in t.parcours(racine) {
         let sel = t.sd(grp).and_then(|sd| sd.get("SelectionBinding")).and_then(|b| b.get("m_path")).and_then(Value::as_str);
         if !typ(t, grp).ends_with("ButtonGroup")
             || !sel.is_some_and(|s| [VAR_POSTE, VAR_VUE].contains(&s))
@@ -2064,7 +2070,7 @@ fn moderniser_boutons(t: &mut Modele, f: &mut Feuille) -> Result<()> {
             css.extend(["border-top-width", "border-bottom-width", "border-left-width", "border-right-width"].map(|k| (k, fl(0.0))));
             css.push((if colonne { "margin-bottom" } else { "margin-right" }, fl(if Some(&b) == boutons.last() { 0.0 } else { 2.0 })));
             f.styler(t, b, &css)?;
-            ajouter(t, b, &[BOUTON]);
+            ajouter(t, b, &[classe]);
             // gris ; FM le passe en blanc dans le bouton choisi
             for x in t.parcours(Some(b)) {
                 let cl = t.classes(x);

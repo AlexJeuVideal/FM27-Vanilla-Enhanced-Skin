@@ -128,6 +128,9 @@ FONCTIONS = {
     "fiche_data": dict(cat="joueur_fiche",   # v2.41
                        fr="Fiche joueur : bouton Data (tous les graphiques du joueur en grand, à la place des attributs)",
                        en="Player profile: Data button (all the player's charts in large, instead of the attributes)"),
+    "polygone_club": dict(cat="joueur_fiche", facultatif=True,   # v2.51, Rust seulement ; posé avec le Thème SAS
+                          fr="Fiche joueur : polygone d'attributs à la couleur du club du joueur, comme dans la Comparaison",
+                          en="Player profile: attribute polygon in the player's club colour, as in the Comparison"),
     "couleurs_polygone": dict(cat="joueur_fiche",   # 2026-11-12, le joueur
                               fr="Chiffres du polygone aux couleurs des attributs (réglées dans le jeu)",
                               en="Polygon numbers in the attribute colours (set in game)"),
@@ -370,14 +373,14 @@ FONCTIONS = {
     # v2.49 (2026-12-26, essais validés en jeu)
     "ecran_data_equipe": dict(cat="effectif", textes=True,
                               fr="Data équipe : page « Data » dans le menu de ton équipe et de tous les clubs (classements, "
-                                 "nuages de points, 38 stats au choix)",
+                                 "nuages de points, 95 stats au choix)",
                               en="Team data: a \"Data\" page in the menu of your team and of every club (rankings, scatter "
-                                 "plots, 38 stats to choose from)"),
+                                 "plots, 95 stats to choose from)"),
     "ecran_data_competition": dict(cat="calendrier", textes=True,
-                                   fr="Data du championnat : page « Data » dans le menu Stats d'une compétition (meilleurs "
-                                      "joueurs, nuages de points, tous les joueurs triables)",
-                                   en="League data: a \"Data\" page in a competition's Stats menu (best players, scatter "
-                                      "plots, every player sortable)"),
+                                   fr="Data de la compétition : page « Data » dans le menu Stats d'une compétition (meilleurs "
+                                      "joueurs, nuages de points, tous les joueurs en 10 vues, 90 stats)",
+                                   en="Competition data: a \"Data\" page in a competition's Stats menu (best players, scatter "
+                                      "plots, every player in 10 views, 90 stats)"),
     # v2.43 (2026-12-23, essais validés en jeu)
     "ecran_histoire": dict(cat="club", textes=True, fr="Histoire du club : écran moderne", en="Club History: modern screen"),
     "ecran_honneurs": dict(cat="club", textes=True,
@@ -733,7 +736,7 @@ OU = {
     "temperament_infos": ("Fiche joueur, survol d'un joueur", "Player profile, hovering a player"), "fiche_joueur_plus": _FICHE,
     "listes_pour_contre": _FICHE, "suspensions_noms_courts": _FICHE, "attributs_tout_cocher": _FICHE,
     "graphes_attributs": _FICHE, "fiche_ordre_tuiles": _FICHE, "tuile_carriere": _FICHE,
-    "tuile_blessures": _FICHE, "fiche_stats90": _FICHE, "fiche_data": _FICHE,
+    "tuile_blessures": _FICHE, "fiche_stats90": _FICHE, "fiche_data": _FICHE, "polygone_club": _FICHE,
     "couleurs_polygone": ("Fiche joueur, survol d'un joueur", "Player profile, hovering a player"),
     "fiche_contexte_equipe": ("Clic sur un de tes joueurs (partout)", "Clicking one of your players (anywhere)"),
     "tuile_forme": _SURVOL,
@@ -924,6 +927,7 @@ ORDRE_SKIN = [
     "ecran_comparaison",   # après moneyball (attributs masqués si le mode est posé)
     # bouton Data de la fiche : enveloppe posée par-dessus fiche_stats90 ou le mode Moneyball
     "fiche_data",
+    "polygone_club",   # après tout ce qui écrit PlayerAttributesLargeBlock (se défait sur place)
 ]
 
 # fonction activée ou retirée seule (app, menu) : ces fonctions sont relancées ensuite (« si-actif »), parce qu'elles
@@ -970,7 +974,7 @@ SUIVANTS = {
     # posée par kinito_cartes_jeunes) refait depuis l'original
     "kinito_cartes_jeunes": ["tuile_blessures", "moneyball"],
     # Kinito 26.20 : sa bande est dans PlayerReportHeader, que entete_fiche (entete_tuile) réécrit
-    "entete_fiche": ["kinito_entete_large", "fiche_stats90", "moneyball", "fiche_data"],
+    "entete_fiche": ["kinito_entete_large", "fiche_stats90", "moneyball", "fiche_data", "polygone_club"],
     # Kinito 26.14 / 26.15 (lancés par entrainement_individuel_equipes) et 26.17 : leurs morceaux partent quand ces
     # fonctions repartent de l'original
     "entrainement_individuel_boutons": ["entrainement_individuel_equipes", "moneyball"],
@@ -987,17 +991,17 @@ SUIVANTS = {
     # + moneyball (2026-12-10) : ses pizzas sont posées dans les modèles de la fiche, de l'infobulle, des rapports, que
     #   ces fonctions réécrivent
     # + fiche_stats90 (2026-12-12) : son choix est posé dans PlayerAttributesLargeBlock, que ces fonctions réécrivent
-    "style_mediatique": ["temperament_infos", "fiche_joueur_plus", "fiche_fmguru", "fiche_stats90", "moneyball", "fiche_data"],
-    "hors_defaut": ["fiche_fmguru", "fiche_stats90", "moneyball", "fiche_data"],
-    "attributs_tout_cocher": ["fiche_fmguru", "fiche_stats90", "moneyball", "fiche_data"],
+    "style_mediatique": ["temperament_infos", "fiche_joueur_plus", "fiche_fmguru", "fiche_stats90", "moneyball", "fiche_data", "polygone_club"],
+    "hors_defaut": ["fiche_fmguru", "fiche_stats90", "moneyball", "fiche_data", "polygone_club"],
+    "attributs_tout_cocher": ["fiche_fmguru", "fiche_stats90", "moneyball", "fiche_data", "polygone_club"],
     # Kinito 26.5 réécrit PlayerRecommendationsMainBlock depuis l'original : le rapport façon FM24 est refait dessus
     "kinito_rapports_vues": ["rapport_recrutement_fm24", "moneyball"],
-    "rapport_recrutement_fm24": ["moneyball"], "fiche_joueur_plus": ["fiche_stats90", "moneyball", "fiche_data"],
-    "infobulle_pour_contre": ["moneyball"], "listes_pour_contre": ["fiche_stats90", "moneyball", "fiche_data"],
-    "couleurs_polygone": ["fiche_stats90", "moneyball", "fiche_data"],
-    "graphes_attributs": ["moneyball"], "suspensions_noms_courts": ["fiche_stats90", "moneyball", "fiche_data"],
-    "fiche_ordre_tuiles": ["fiche_stats90", "moneyball", "fiche_data"],
-    "kinito_entete_large": ["fiche_stats90", "moneyball", "fiche_data"], "tuile_blessures": ["moneyball"],
+    "rapport_recrutement_fm24": ["moneyball"], "fiche_joueur_plus": ["fiche_stats90", "moneyball", "fiche_data", "polygone_club"],
+    "infobulle_pour_contre": ["moneyball"], "listes_pour_contre": ["fiche_stats90", "moneyball", "fiche_data", "polygone_club"],
+    "couleurs_polygone": ["fiche_stats90", "moneyball", "fiche_data", "polygone_club"],
+    "graphes_attributs": ["moneyball"], "suspensions_noms_courts": ["fiche_stats90", "moneyball", "fiche_data", "polygone_club"],
+    "fiche_ordre_tuiles": ["fiche_stats90", "moneyball", "fiche_data", "polygone_club"],
+    "kinito_entete_large": ["fiche_stats90", "moneyball", "fiche_data", "polygone_club"], "tuile_blessures": ["moneyball"],
     # menus Insérer colonne recopiés de l'original (ou ui-tableviews remis d'origine au retrait de
     # colonne_personnalite) : la rubrique Séparateur est remise dessus
     # + colonne_temperament : placée après Personnalité ; remise si ui-tableviews / le menu repart de l'original
@@ -1024,7 +1028,7 @@ SUIVANTS = {
     "kinito_echange_seances": ["comprehension_seances"],
     # + fiche_data (v2.41) : son enveloppe est dans PlayerAttributesLargeBlock ; ses grands graphiques sont ceux du centre
     #   des données, moderne ou non
-    "fiche_stats90": ["fiche_data"], "moneyball": ["ecran_comparaison", "fiche_data"], "ecran_data_hub": ["fiche_data"],
+    "fiche_stats90": ["fiche_data", "polygone_club"], "fiche_data": ["polygone_club"], "moneyball": ["ecran_comparaison", "fiche_data", "polygone_club"], "ecran_data_hub": ["fiche_data", "polygone_club"],
 }
 
 # scripts lancés par le skin sans être une fonction à interrupteur : script -> dossier

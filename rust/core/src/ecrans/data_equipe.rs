@@ -10,7 +10,8 @@
 //!
 //! Les méthodes `dt_` servent aussi à data_competition.rs ; ce qui change d'une page à l'autre est dans `Page`.
 
-use super::portail::{fixer_stat, mettre, nommer, regle, stats_de, var, ALTERNEE, CHOISIE, FORCE_CLUB, GAUCHE_A_DROITE, NOMBRES, NUL, ROUGE, VERT};
+use super::data_competition::{NOTE_SAISON, S_NOTE};
+use super::portail::{fixer_stat, mettre, nommer, regle, stats_de, var, ALTERNEE, CHOISIE, GAUCHE_A_DROITE, NOMBRES, NUL, ROUGE, VERT};
 use super::prets::RAPPORT;
 use super::profil_entraineur::Element;
 use super::*;
@@ -29,7 +30,7 @@ pub(super) const fn tx(fr: &'static str, en: &'static str) -> T {
 
 // ------------------------------------------------------------------------------------------------- réglages
 /// l'essai Python était en v9
-const VERSION: i64 = 10;
+const VERSION: i64 = 16;
 pub(super) const ECART: f64 = 12.0;
 const BORD: f64 = 12.0;
 /// Grand, Moyen : la page du Petit réduite ; `nuages` est mesuré en jeu pour ces valeurs
@@ -40,6 +41,8 @@ pub(super) const TITRE_HAUT: f64 = 30.0;
 const LARGEUR_NOM: f64 = 215.0;
 const LARGEUR_JOUEUR: f64 = 300.0;
 const LARGEUR_STAT: f64 = 84.0;
+/// titre d'une stat en détail
+pub(super) const DETAIL_HAUT: f64 = 36.0;
 const HERO_HAUT: f64 = 196.0;
 const HERO_LARGE: f64 = 410.0;
 const HERO_PHOTO: i32 = 120;
@@ -49,8 +52,10 @@ const ROND_COULEUR: f64 = 0.45;
 pub(super) const TRAIT_COULEUR: f64 = 0.7;
 /// sous une petite photo : sinon on voit celle d'à côté au travers (nuages)
 const FOND_ROND: [f64; 4] = [0.13, 0.145, 0.18, 1.0];
-const BANDEAU: f64 = 142.0;
-const STADE: f64 = 0.45;
+pub(super) const BANDEAU: f64 = 124.0;
+const STADE: f64 = 0.9;
+/// par-dessus la photo et la couleur du club : les textes blancs restent lisibles sur un stade blanc ou un club jaune (contraste 5 au moins)
+pub(super) const VOILE_BANDEAU: [f64; 4] = [0.04, 0.05, 0.08, 0.52];
 const POINT: i32 = 42;
 pub(super) const PHOTO: i32 = 26;
 const MINUTES_MAX: f64 = 5400.0;
@@ -66,8 +71,8 @@ pub(super) struct Page {
     pub nuages: [(f64, f64); 3],
     /// valeur de ONGLET qui ouvre la stat en détail
     pub detail: &'static str,
-    /// données de la bulle, sur `binding`, dans l'ordre de FICHE
-    pub fiche: [&'static str; 9],
+    /// série de colonnes (FAMILLE) de la stat n° i, retenue quand on l'ouvre
+    pub famille: Option<fn(usize) -> usize>,
 }
 
 pub(super) const PREFIXE: &str = "UIPickerDataEquipe";
@@ -75,11 +80,13 @@ static PAGE: Page = Page {
     version: VERSION,
     nuages: [(690.0, 265.0), (715.0, 310.0), (780.0, 430.0)],
     detail: "const.Four",
-    fiche: [
-        "Age", "appearances", "minutes.propertyvalue", "averagerating", "goals", "expectedgoals.propertyvalue", "assists",
-        "keypasses.propertyvalue", "tacklecompleted.propertyvalue",
-    ],
+    famille: None,
 };
+/// données de la bulle, sur `binding`, dans l'ordre de FICHE
+const DONNEES: [&str; 9] = [
+    "Age", "appearances", "minutes.propertyvalue", "averagerating", "goals", "expectedgoals.propertyvalue", "assists",
+    "keypasses.propertyvalue", "tacklecompleted.propertyvalue",
+];
 const FICHE: [T; 9] = [
     tx("Âge", "Age"), tx("Matchs", "Matches"), tx("Minutes", "Minutes"), tx("Note moyenne", "Average rating"), tx("Buts", "Goals"),
     tx("Buts attendus (xG)", "Expected goals (xG)"), tx("Passes décisives", "Assists"), tx("Passes clés", "Key passes"),
@@ -138,6 +145,11 @@ const COTE: &str = "uipickerdatacote";
 /// rang dans STATS : stat en détail ; stat de la carte où on clique
 pub(super) const DETAIL: &str = "uipickerdatadetail";
 pub(super) const STAT: &str = "uipickerdatastat";
+/// au-delà, un aiguillage de FM ne cache plus la case quittée (VU : stats 64 à 71 empilées)
+const CASES_MAX: usize = 64;
+/// série de colonnes affichée ; celle de STAT
+pub(super) const FAMILLE: &str = "uipickerdatafamille";
+pub(super) const FAMILLE_STAT: &str = "uipickerdatafamillestat";
 /// constantes 0, 1, 2… (les événements de FM ne copient que des variables)
 pub(super) const ENTIER: &str = "uipickerdatan";
 const PRET: &str = "uipickerdatavuesprete";
@@ -157,6 +169,10 @@ pub(super) const NOM: [&str; 2] = ["heading-xl", "global-text-primary"];
 const NOM_LIGNE: [&str; 4] = ["heading-xl", "global-text-primary", "content-no-wrap", "content-ellipsis"];
 pub(super) const GROS_CHIFFRE: [&str; 2] = ["heading-xxl", "global-text-primary"];
 pub(super) const GROS_CHIFFRE_LIGNE: [&str; 4] = ["heading-xxl", "global-text-primary", "content-no-wrap", "content-ellipsis"];
+/// petits titres du bandeau : blancs, le gris se perd sur une photo
+pub(super) const CLAIR_LIGNE: [&str; 4] = ["body-sm", "global-text-primary", "content-no-wrap", "content-ellipsis"];
+const CHIFFRE: i32 = 27;
+const COULEUR_BANDEAU: f64 = 0.75;
 const ACCENT_LIGNE: [&str; 4] = ["heading-xl", "tifo-text-brand-horizon", "content-no-wrap", "content-ellipsis"];
 const NEGATIF_LIGNE: [&str; 4] =
     ["heading-xl", "tifo-text-communication-feedback-negative", "content-no-wrap", "content-ellipsis"];
@@ -185,23 +201,25 @@ const POSTES: [(i32, &str, T); 6] = [
     (8192, poste!("striker"), tx("Attaquants", "Strikers")),
 ];
 /// (nom, couleur de FM) ; une stat donne le rang de sa famille
-pub(super) const FAMILLES: [(T, &str); 5] = [
+pub(super) const FAMILLES: [(T, &str); 6] = [
     (tx("Attaque", "Attacking"), poste!("striker")),
     (tx("Création", "Creation"), poste!("attacking-midfield")),
     (tx("Défense", "Defending"), poste!("defenders")),
     (tx("Activité", "Work rate"), poste!("midfield")),
     (tx("Général", "General"), poste!("defensive-midfield")),
+    (tx("Gardiens", "Goalkeepers"), poste!("gk")),
 ];
 pub(super) const ATT: usize = 0;
 pub(super) const CRE: usize = 1;
 pub(super) const DEF: usize = 2;
 pub(super) const ACT: usize = 3;
 pub(super) const GEN: usize = 4;
+pub(super) const GAR: usize = 5;
 
 /// (nom, colonne de FM, famille)
 pub(super) type Stat = (T, &'static str, usize);
 /// le choix du joueur est gardé par RANG : ajouter à la fin seulement
-pub(super) const STATS: [Stat; 39] = [
+pub(super) const STATS: [Stat; 95] = [
     (tx("Buts", "Goals"), "goals", ATT),
     (tx("Buts / 90", "Goals / 90"), "stats-goals-per90", ATT),
     (tx("Buts attendus (xG)", "Expected goals (xG)"), "expected-goals", ATT),
@@ -241,7 +259,66 @@ pub(super) const STATS: [Stat; 39] = [
     (tx("Fin de contrat", "Contract expiry"), "context-team-contract-expiry-date", GEN),
     (tx("Salaire", "Wage"), "context-team-wage", GEN),
     (tx("Risque de blessure", "Injury risk"), "injury-risk-level-icon-text", GEN),
+    // celles-ci : « Stat en détail » et « Classer par » seulement (voir CARTES)
+    (tx("xG / 90", "xG / 90"), "expected-goals-per90", ATT),
+    (tx("xG hors penalty", "Non-penalty xG"), "non-penalty-expected-goals", ATT),
+    (tx("xG hors penalty / 90", "Non-penalty xG / 90"), "non-penalty-expected-goals-per90", ATT),
+    (tx("Tirs / 90", "Shots / 90"), c!("shots-per90"), ATT),
+    (tx("Tirs cadrés / 90", "Shots on target / 90"), c!("shots-on-target-per90"), ATT),
+    (tx("% de tirs convertis", "Shot conversion %"), c!("converstion-rate"), ATT),
+    (tx("xG par tir", "xG per shot"), c!("expected-goals-per-shot"), ATT),
+    (tx("Minutes par but", "Minutes per goal"), "stats-minutes-per-goal", ATT),
+    (tx("Buts hors de la surface", "Goals from outside the box"), c!("goals-outside-box"), ATT),
+    (tx("Dribbles réussis / 90", "Dribbles made / 90"), c!("dribbles-made-per90"), ATT),
+    (tx("Penaltys marqués", "Penalties scored"), "stats-penalties-scored", ATT),
+    (tx("% de penaltys marqués", "Penalties scored %"), "stats-penalties-scored-ratio", ATT),
+    (tx("Hors-jeu", "Offsides"), c!("offsides"), ATT),
+    (tx("xA / 90", "xA / 90"), "expected-assists-per90", CRE),
+    (tx("Occasions créées / 90", "Chances created / 90"), c!("chances-created-per90"), CRE),
+    (tx("Passes clés / 90", "Key passes / 90"), c!("key-passes-per90"), CRE),
+    (tx("Passes clés dans le jeu / 90", "Open play key passes / 90"), c!("open-play-key-passes-per90"), CRE),
+    (tx("Passes progressives / 90", "Progressive passes / 90"), c!("progressive-passes-per90"), CRE),
+    (tx("Passes tentées", "Passes attempted"), c!("passes-attempted"), CRE),
+    (tx("Passes réussies / 90", "Passes completed / 90"), c!("passes-completed-per90"), CRE),
+    (tx("Centres tentés", "Crosses attempted"), c!("crosses-attempted"), CRE),
+    (tx("Centres réussis / 90", "Crosses completed / 90"), c!("crosses-completed-per90"), CRE),
+    (tx("% de centres réussis", "Cross completion %"), c!("crosses-completion-ratio"), CRE),
+    (tx("Ballons perdus / 90", "Possession lost / 90"), c!("possession-lost-per90"), CRE),
+    (tx("Tacles réussis / 90", "Tackles won / 90"), c!("tackles-completed-per90"), DEF),
+    (tx("Tacles tentés", "Tackles attempted"), c!("tackles-attempted"), DEF),
+    (tx("Tacles décisifs", "Key tackles"), c!("key-tackles"), DEF),
+    (tx("Interceptions / 90", "Interceptions / 90"), c!("interceptions-per90"), DEF),
+    (tx("Dégagements / 90", "Clearances / 90"), c!("clearances-per90"), DEF),
+    (tx("Contres / 90", "Blocks / 90"), c!("blocks-per90"), DEF),
+    (tx("Tirs adverses contrés", "Shots blocked"), c!("shots-blocked-defending"), DEF),
+    (tx("Duels aériens", "Aerial challenges"), c!("headers-attempted"), DEF),
+    (tx("Têtes gagnées / 90", "Headers won / 90"), c!("headers-won-per90"), DEF),
+    (tx("Têtes clés / 90", "Key headers / 90"), c!("key-headers-per90"), DEF),
+    (tx("Erreurs menant à un but", "Mistakes leading to a goal"), c!("mistakes-leading-to-goal"), DEF),
+    (tx("Pressings tentés", "Pressures attempted"), c!("pressures-attempted"), ACT),
+    (tx("Pressings réussis / 90", "Pressures completed / 90"), c!("pressures-completed-per90"), ACT),
+    (tx("Distance / 90", "Distance / 90"), c!("distance-covered-per90"), ACT),
+    (tx("Titularisations", "Starts"), "stats-starting-appearances", GEN),
+    (tx("Points par match", "Points per match"), "stats-points-won-per-game", GEN),
+    (tx("Fautes commises", "Fouls made"), "stats-fouls-made", GEN),
+    (tx("Fautes subies", "Fouls won"), "stats-fouls-against", GEN),
+    (tx("Cartons rouges", "Red cards"), "stats-red-cards", GEN),
+    (tx("% d'arrêts", "Save %"), c!("save-ratio"), GAR),
+    (tx("% d'arrêts attendu", "Expected save %"), c!("expected-save-percentage"), GAR),
+    (tx("xG évités", "xG prevented"), c!("expected-goals-prevented"), GAR),
+    (tx("xG évités / 90", "xG prevented / 90"), c!("expected-goals-prevented-per90"), GAR),
+    (tx("Arrêts / 90", "Saves / 90"), "stats-total-saves-per90", GAR),
+    (tx("Buts encaissés", "Goals conceded"), "stats-conceded", GAR),
+    (tx("Buts encaissés / 90", "Conceded / 90"), "stats-conceded-per90", GAR),
+    (tx("Matchs sans but encaissé / 90", "Clean sheets / 90"), "stats-clean-sheets-per90", GAR),
+    (tx("Ballons captés", "Saves held"), c!("saves-held"), GAR),
+    (tx("Ballons repoussés", "Saves parried"), c!("saves-parried"), GAR),
+    (tx("Arrêts du bout des doigts", "Saves tipped"), c!("saves-tipped"), GAR),
+    (tx("Penaltys arrêtés", "Penalties saved"), "stats-penalties-saved", GAR),
+    (tx("Penaltys affrontés", "Penalties faced"), "stats-penalties-faced", GAR),
 ];
+/// stats proposées dans les cartes : chaque ligne d'une carte relit un modèle qui a une branche par stat, il doit rester petit
+pub(super) const CARTES: usize = 39;
 /// en grand, la valeur est un texte brut : pas de /90, %, date, salaire
 const PAS_EN_GRAND: [&str; 7] = ["-per90", "-ratio", "distance-covered", "age", "expiry-date", "wage", "icon-text"];
 const HEROS: [&str; 6] =
@@ -257,28 +334,54 @@ pub(super) const CLASSEMENTS: [[&str; 6]; 4] = [
     [c!("pressures-completed"), c!("distance-covered"), c!("sprints-per90"), "stats-minutes", "stats-game-win-ratio", "yellow-cards"],
 ];
 const FINITION: [&str; 3] = ["goals", "expected-goals", "expected-goals-overperformance"];
+/// les stats qui se lisent ensemble : colonnes d'une stat en détail (le premier groupe qui la contient, sinon sa famille)
+const GROUPES: [&[&str]; 13] = [
+    &["goals", c!("shots"), c!("shots-on-target"), c!("shots-on-target-ratio"), c!("converstion-rate"), "expected-goals", c!("expected-goals-per-shot"), "expected-goals-overperformance", c!("shots-per90"), c!("shots-on-target-per90"), "stats-goals-per90", "expected-goals-per90", "non-penalty-expected-goals", "non-penalty-expected-goals-per90", "stats-minutes-per-goal", c!("goals-outside-box")],
+    &["stats-penalties-scored", "stats-penalties-scored-ratio", "goals", "expected-goals", "non-penalty-expected-goals"],
+    &[c!("dribbles-made"), c!("dribbles-made-per90"), c!("offsides"), "stats-fouls-against", c!("possession-lost-per90"), c!("sprints-per90"), "goals", "assists", c!("key-passes")],
+    &["assists", "expected-assists", c!("key-passes"), c!("clear-cut-chances-created"), c!("assists-per90"), "expected-assists-per90", c!("key-passes-per90"), c!("open-play-key-passes-per90"), c!("chances-created-per90")],
+    &[c!("passes-completed"), c!("passes-attempted"), c!("pass-completion-ratio"), c!("progressive-passes"), c!("passes-completed-per90"), c!("progressive-passes-per90"), c!("possession-lost-per90"), c!("key-passes"), "expected-assists"],
+    &[c!("crosses-completed"), c!("crosses-attempted"), c!("crosses-completion-ratio"), c!("crosses-completed-per90"), "assists", "expected-assists", c!("key-passes"), c!("dribbles-made")],
+    &[c!("tackles-completed"), c!("tackles-attempted"), c!("tackle-completion-ratio"), c!("key-tackles"), c!("tackles-completed-per90"), c!("interceptions"), c!("interceptions-per90"), c!("possession-won-per90"), "stats-fouls-made", "yellow-cards"],
+    &[c!("interceptions"), c!("clearances"), c!("blocks"), c!("shots-blocked-defending"), c!("possession-won-per90"), c!("interceptions-per90"), c!("clearances-per90"), c!("blocks-per90"), c!("mistakes-leading-to-goal")],
+    &[c!("headers-won"), c!("headers-attempted"), c!("headers-won-ratio"), c!("headers-won-per90"), c!("key-headers-per90"), c!("clearances"), "goals"],
+    &[c!("pressures-completed"), c!("pressures-attempted"), c!("pressures-completed-per90"), c!("distance-covered"), c!("distance-covered-per90"), c!("sprints-per90"), c!("possession-won-per90"), "stats-minutes"],
+    &[c!("save-ratio"), c!("expected-save-percentage"), c!("expected-goals-prevented"), c!("expected-goals-prevented-per90"), "stats-total-saves-per90", "stats-clean-sheets", "stats-conceded", "stats-conceded-per90", "stats-clean-sheets-per90", c!("saves-held"), c!("saves-parried"), c!("saves-tipped"), "stats-penalties-saved", "stats-penalties-faced"],
+    &["yellow-cards", "stats-red-cards", "stats-fouls-made", "stats-fouls-against", c!("offsides"), c!("mistakes-leading-to-goal"), c!("tackles-attempted")],
+    &["stats-player-of-the-match", "stats-game-win-ratio", "stats-points-won-per-game", "stats-starting-appearances", "goals", "assists", "stats-clean-sheets"],
+];
 /// colonnes ajoutées à une stat en détail
 const AUTOUR: [&str; 5] = ["age", "position", "apps", "stats-minutes", "average-rating"];
 /// les autres : plus grand d'abord
 const CROISSANT: [&str; 2] = ["context-team-contract-expiry-date", "position"];
-/// (vue de FM réécrite, texte de FM : Général / Attaque / Défense, colonnes)
-const VUES: [(&str, i64, &[&str]); 3] = [
-    ("RecruitmentSquadContractsGeneralInfoTable-PhoneLandscape", 17482, &[
-        "age", "position", "apps", "stats-minutes", "average-rating", "goals", "assists", "stats-player-of-the-match",
+/// (vue de téléphone réécrite, texte de FM, colonnes) ; la vue choisie est gardée par rang : ajouter à la fin seulement.
+/// Noms des postes : abrégés de FM, les textes entiers (14500 à 14503) attendent une équipe et affichent « male_team#1 ».
+/// Par poste : gabarits StatsBomb (Hudl, 2023) et guide Moneyball de FMScout, avec les stats que FM a
+const VUES: [(&str, i64, &[&str]); 11] = [
+    // Général
+    ("RecruitmentSquadContractsGeneralInfoTable-PhoneLandscape", 17482, &["age", "position", "apps", "stats-minutes", "average-rating", "goals", "assists", "stats-player-of-the-match",
         "stats-game-win-ratio", "yellow-cards", "stats-clean-sheets", "injuries-this-and-last-season", "context-team-wage",
-        "context-team-contract-expiry-date",
-    ]),
-    ("RecruitmentSquadContractsContractTable-PhoneLandscape", 10030, &[
-        "stats-minutes", "goals", "stats-goals-per90", "expected-goals", "expected-goals-overperformance", c!("shots"),
-        c!("shots-on-target"), c!("shots-on-target-ratio"), c!("dribbles-made"), "assists", "expected-assists", c!("key-passes"),
-        c!("clear-cut-chances-created"), c!("progressive-passes"), c!("passes-completed"), c!("pass-completion-ratio"),
-        c!("crosses-completed"),
-    ]),
-    ("RecruitmentSquadContractsTransferTable-PhoneLandscape", 10029, &[
-        "stats-minutes", c!("tackles-completed"), c!("tackle-completion-ratio"), c!("interceptions"), c!("clearances"), c!("blocks"),
-        c!("headers-won"), c!("headers-won-ratio"), c!("possession-won-per90"), c!("pressures-completed"), c!("distance-covered"),
-        c!("sprints-per90"), "stats-game-win-ratio", "yellow-cards",
-    ]),
+        "context-team-contract-expiry-date"]),
+    // Attaque
+    ("RecruitmentSquadContractsContractTable-PhoneLandscape", 10030, &["stats-minutes", "goals", "stats-goals-per90", "expected-goals", "expected-goals-overperformance", c!("shots"), c!("shots-on-target"), c!("shots-on-target-ratio"), c!("converstion-rate"), c!("expected-goals-per-shot"), "non-penalty-expected-goals", "stats-minutes-per-goal", c!("goals-outside-box"), "stats-penalties-scored", c!("dribbles-made"), c!("offsides")]),
+    // Défense
+    ("RecruitmentSquadContractsTransferTable-PhoneLandscape", 10029, &["stats-minutes", c!("tackles-completed"), c!("tackles-attempted"), c!("tackle-completion-ratio"), c!("key-tackles"), c!("interceptions"), c!("clearances"), c!("blocks"), c!("shots-blocked-defending"), c!("possession-won-per90"), c!("pressures-completed"), c!("pressures-completed-per90"), c!("mistakes-leading-to-goal"), "stats-fouls-made", "yellow-cards"]),
+    // Gardiens
+    ("FirstTeamTableStatsGoalkeeper-PhoneLandscape", 26958, &["average-rating", "stats-minutes", c!("save-ratio"), c!("expected-save-percentage"), c!("expected-goals-prevented"), c!("expected-goals-prevented-per90"), "stats-total-saves-per90", "stats-conceded", "stats-conceded-per90", "stats-clean-sheets", c!("saves-held"), c!("saves-parried"), c!("saves-tipped"), "stats-penalties-saved", "stats-penalties-faced", c!("pass-completion-ratio")]),
+    // Défenseurs
+    ("FirstTeamTableAttributesDefensive-PhoneLandscape", 26957, &["average-rating", "stats-minutes", c!("tackles-completed-per90"), c!("tackle-completion-ratio"), c!("interceptions-per90"), c!("clearances-per90"), c!("blocks-per90"), c!("headers-won-per90"), c!("headers-won-ratio"), c!("key-tackles"), c!("possession-won-per90"), c!("progressive-passes-per90"), c!("pass-completion-ratio"), c!("crosses-completed-per90"), "expected-assists-per90", c!("mistakes-leading-to-goal")]),
+    // Milieux
+    ("FirstTeamTableStatsGoalGeneralPlay-PhoneLandscape", 26956, &["average-rating", "stats-minutes", c!("passes-completed-per90"), c!("pass-completion-ratio"), c!("progressive-passes-per90"), c!("key-passes-per90"), c!("chances-created-per90"), "expected-assists-per90", c!("dribbles-made-per90"), c!("tackles-completed-per90"), c!("tackle-completion-ratio"), c!("interceptions-per90"), c!("pressures-completed-per90"), c!("possession-won-per90"), c!("possession-lost-per90"), c!("distance-covered-per90")]),
+    // Attaquants
+    ("FirstTeamTableAttributesAttacking-PhoneLandscape", 26955, &["average-rating", "stats-minutes", "stats-goals-per90", "non-penalty-expected-goals-per90", "expected-goals-overperformance", c!("shots-per90"), c!("shots-on-target-ratio"), c!("converstion-rate"), c!("expected-goals-per-shot"), "expected-assists-per90", c!("key-passes-per90"), c!("dribbles-made-per90"), c!("headers-won-per90"), c!("pressures-completed-per90"), c!("possession-lost-per90"), "stats-fouls-against"]),
+    // Passes
+    ("FirstTeamTableStatsxG-PhoneLandscape", 13959, &["stats-minutes", "assists", "expected-assists", c!("key-passes"), c!("open-play-key-passes-per90"), c!("clear-cut-chances-created"), c!("passes-attempted"), c!("passes-completed"), c!("pass-completion-ratio"), c!("progressive-passes"), c!("progressive-passes-per90"), c!("crosses-attempted"), c!("crosses-completed"), c!("crosses-completion-ratio"), c!("possession-lost-per90")]),
+    // Jeu aérien
+    ("FirstTeamTableStatsGoalAttempts-PhoneLandscape", 13955, &["stats-minutes", c!("headers-won"), c!("headers-attempted"), c!("headers-won-ratio"), c!("headers-won-per90"), c!("key-headers-per90"), c!("clearances"), c!("clearances-per90"), "goals"]),
+    // Mouvement
+    ("FirstTeamTableAttributesPhysical-PhoneLandscape", 13958, &["stats-minutes", c!("distance-covered"), c!("distance-covered-per90"), c!("sprints-per90"), c!("dribbles-made"), c!("dribbles-made-per90"), c!("pressures-attempted"), c!("pressures-completed"), c!("pressures-completed-per90"), c!("possession-won-per90"), c!("offsides")]),
+    // Discipline
+    ("FirstTeamTableStatsDiscipline-PhoneLandscape", 18158, &["stats-minutes", "yellow-cards", "stats-red-cards", "stats-fouls-made", "stats-fouls-against", c!("offsides"), c!("mistakes-leading-to-goal")]),
 ];
 
 fn largeur(stat: &str) -> f64 {
@@ -293,8 +396,12 @@ fn largeur(stat: &str) -> f64 {
 /// la cellule de FM de chaque stat ; None : elle attend un objet, pas un nombre
 fn format(stat: &str) -> Option<Modl> {
     match stat {
-        "stats-goals-per90" | c!("assists-per90") | c!("possession-won-per90") | c!("sprints-per90") => Some(CELLULE_DECIMALE),
-        c!("shots-on-target-ratio") | c!("pass-completion-ratio") => Some(CELLULE_PART),
+        "stats-goals-per90" | c!("assists-per90") | c!("possession-won-per90") | c!("sprints-per90")
+        | "expected-goals" | "expected-assists" | "expected-goals-overperformance" | "non-penalty-expected-goals" | "stats-points-won-per-game"
+        | "stats-minutes-per-goal" | c!("expected-goals-prevented") => Some(CELLULE_DECIMALE),
+        c!("shots-on-target-ratio") | c!("pass-completion-ratio") | c!("tackle-completion-ratio") | c!("headers-won-ratio")
+        | c!("crosses-completion-ratio") | c!("save-ratio") | c!("expected-save-percentage") | "stats-game-win-ratio"
+        | "stats-penalties-scored-ratio" => Some(CELLULE_PART),
         c!("distance-covered") => Some(CELLULE_DISTANCE),
         "average-rating" => Some(CELLULE_NOTE),
         "age" => Some(CELLULE_AGE),
@@ -304,7 +411,7 @@ fn format(stat: &str) -> Option<Modl> {
 }
 
 fn stats_hero() -> Vec<Stat> {
-    STATS.iter().filter(|x| !PAS_EN_GRAND.iter().any(|f| x.1.ends_with(f))).copied().collect()
+    STATS[..CARTES].iter().filter(|x| !PAS_EN_GRAND.iter().any(|f| x.1.ends_with(f))).copied().collect()
 }
 
 pub(super) fn rang(stats: &[Stat], stat: &str) -> usize {
@@ -454,7 +561,11 @@ impl P<'_> {
 
     /// événement : ouvrir le détail de la stat dont `source` donne le rang
     pub(super) fn dt_vers(&self, source: &str) -> Value {
-        self.dt_copies(&[(source, DETAIL), (self.dt_page().detail, ONGLET)])
+        let mut paires = vec![(source, DETAIL), (self.dt_page().detail, ONGLET)];
+        if self.dt_page().famille.is_some() {
+            paires.push((FAMILLE_STAT, FAMILLE));
+        }
+        self.dt_copies(&paires)
     }
 
     /// une case par affichage (seule celle du joueur est construite), avec la taille du tracé d'un nuage
@@ -603,11 +714,46 @@ impl P<'_> {
     }
 
     // ---------- bandeau, onglets
-    fn dt_case(&mut self, tu: i64, titre: T, css: Css) -> Result<i64> {
-        let base = css! { "justify-content" => "center", "align-self" => "stretch", "padding-left" => 18 };
-        let k = self.colonne(tu, fus(fus(sp(), base), css))?;
-        self.dt_fixe(titre, k, &GRIS_LIGNE, css! { "margin-bottom" => 6, "flex-shrink" => 0 })?;
+    /// une case du bandeau : trait fin, titre, puis ce qu'on y met ; sans fond, le stade reste visible (demande du joueur)
+    fn dt_case(&mut self, tu: i64, titre: T, part: f64) -> Result<i64> {
+        self.dt_filet(tu)?;
+        let css = css! { "justify-content" => "center", "align-self" => "stretch", "padding-left" => 16, "padding-right" => 8 };
+        let k = self.colonne(tu, fus(fus(sp(), css), css! { "flex-grow" => part }))?;
+        self.dt_fixe(titre, k, &CLAIR_LIGNE, css! { "margin-bottom" => 4, "flex-shrink" => 0 })?;
         Ok(k)
+    }
+
+    pub(super) fn dt_filet(&mut self, tu: i64) -> Result<()> {
+        self.boite(tu, css! { "width" => 1, "height" => 76, "flex-shrink" => 0, "background-color" => [1.0, 1.0, 1.0, 0.28] }, &[])?;
+        Ok(())
+    }
+
+    /// voile du bandeau, puis sa rangée
+    pub(super) fn dt_sous_voile(&mut self, tu: i64) -> Result<i64> {
+        let v = self.boite(tu, fus(partout(), css! { "background-color" => VOILE_BANDEAU }), &[])?;
+        self.dt_sans_clic(v);
+        self.boite(tu, fus(pl(), css! { "flex-direction" => "row", "align-items" => "center", "padding-left" => 20, "padding-right" => 16 }), &[])
+    }
+
+    /// le meilleur du bandeau : grande photo (clic = la stat STAT en détail) | titre, valeur, nom (clic = fiche)
+    pub(super) fn dt_meilleur(&mut self, tu: i64, titre: T, chemin: &str, note: bool, part: f64) -> Result<()> {
+        self.dt_filet(tu)?;
+        let css = css! { "flex-grow" => part, "align-self" => "stretch", "padding-left" => 16, "padding-right" => 8 };
+        let k = self.boite(tu, fus(sp(), css), &[])?;
+        let joueur = format!("{chemin}.Player");
+        let si = self.si(k, &joueur, false)?;
+        self.style(si, pl())?;
+        let css = css! { "flex-direction" => "row", "align-items" => "center" };
+        let rm = self.remap(si, &[("binding", &joueur, TYPE_PERSONNE)], fus(pl(), css))?;
+        self.dt_rond(rm, 72, css! { "margin-right" => 12 }, true)?;
+        let c = self.colonne(rm, fus(sp(), css! { "justify-content" => "center", "align-items" => "flex-start" }))?;
+        self.dt_fixe(titre, c, &CLAIR_LIGNE, css! { "flex-shrink" => 0 })?;
+        let valeur = format!("{chemin}.StatValue");
+        let v = self.texte_lie(&valeur, c, &NOM_LIGNE, css! { "font-size" => CHIFFRE, "flex-shrink" => 0 })?;
+        if note {
+            self.dt_en_note(v, &valeur)?;
+        }
+        self.dt_nom(c, &SOUS_TITRE_LIGNE)
     }
 
     fn dt_bandeau(&mut self, parent: i64) -> Result<()> {
@@ -617,39 +763,48 @@ impl P<'_> {
         let im = crate::club_page_bas::photo_club(self.c.l, &mut self.o.t, &mut self.o.f, tu, Some(0))?.ok_or_else(|| absent("photo du stade"))?;
         self.dt_sans_clic(im);
         self.style(im, css! { "opacity" => STADE })?;
-        self.q_couleur_club(tu, "team.ClubForObjectLookupData", GAUCHE_A_DROITE, (FORCE_CLUB, 0.0), css! { "left" => 0 })?;
-        let tu = self.boite(tu, fus(pl(), css! { "flex-direction" => "row", "align-items" => "center", "padding" => 16 }), &[])?;
-        self.q_logo(tu, 100.0)?;
-        let css = css! { "margin-left" => 20, "margin-right" => 30, "flex-shrink" => 0, "justify-content" => "center" };
+        self.q_couleur_club(tu, "team.ClubForObjectLookupData", GAUCHE_A_DROITE, (COULEUR_BANDEAU, 0.0), css! { "left" => 0 })?;
+        let tu = self.dt_sous_voile(tu)?;
+        self.q_logo(tu, 92.0)?;
+        let css = css! { "margin-left" => 18, "margin-right" => 22, "flex-shrink" => 0, "max-width" => 330, "justify-content" => "center" };
         let c = self.colonne(tu, css)?;
-        self.dt_fixe(tx("Data équipe", "Team data"), c, &GROS_CHIFFRE, vec![])?;
-        self.texte_lie("team.Name", c, &SOUS_TITRE_LIGNE, vec![])?;
-
-        let fixe = || css! { "flex-shrink" => 0 };
-        let k = self.dt_case(tu, tx("Classement", "League position"), vec![])?;
-        self.texte_lie("team.LeaguePositionString", k, &ACCENT_LIGNE, fixe())?;
-        let k = self.dt_case(tu, tx("Forme", "Form"), css! { "flex-grow" => 1.4 })?;
-        let b = self.boite(k, css! { "height" => 24, "flex-shrink" => 0 }, &[])?;
+        self.dt_fixe(tx("Data équipe", "Team data"), c, &CLAIR_LIGNE, vec![])?;
+        self.texte_lie("team.Name", c, &GROS_CHIFFRE_LIGNE, vec![])?;
+        let b = self.boite(c, css! { "height" => 24, "margin-top" => 6, "flex-shrink" => 0 }, &[])?;
         self.y_liste_de(b, "team.RecentFormValuesAllComps", FORME, css! { "flex-direction" => "row", "flex-wrap" => "nowrap" })?;
-        let k = self.dt_case(tu, tx("Joueurs", "Players"), vec![])?;
-        self.texte_lie("team.PlayerCount", k, &NOM_LIGNE, fixe())?;
-        let k = self.dt_case(tu, tx("Âge moyen", "Average age"), vec![])?;
-        self.texte_de("FirstTeamTile_4x2", "27 years old", k, &NOM_LIGNE, fixe())?;
-        let k = self.dt_case(tu, tx("Matchs joués", "Matches played"), vec![])?;
-        self.texte_lie("team.GamesPlayedThisSeason", k, &NOM_LIGNE, fixe())?;
-        let k = self.dt_case(tu, tx("Formation", "Formation"), css! { "flex-grow" => 2 })?;
-        self.texte_lie("team.MostUsedFormation", k, &NOM_LIGNE, vec![])?;
-        let k = self.dt_case(tu, tx("Blessés / à haut risque", "Injured / high risk"), css! { "flex-grow" => 1.3 })?;
+
+        let gros = |px: i32| css! { "flex-shrink" => 0, "font-size" => px };
+        let k = self.dt_case(tu, tx("Classement", "League position"), 1.1)?;
+        self.texte_lie("team.LeaguePositionString", k, &ACCENT_LIGNE, gros(36))?;
+        for (titre, chemin, stat) in [
+            (tx("Meilleur buteur", "Top scorer"), "team.TopGoalscorerPlayer", "goals"),
+            (tx("Meilleure note", "Best rating"), "team.HighestAverageRatingPlayer", "average-rating"),
+        ] {
+            // STAT pour la photo seulement ; la variable enveloppe la case
+            let v = self.dt_variables(tu, &[(STAT, format!("Int|{}|", rang(&STATS, stat)))])?;
+            let css = css! { "flex-grow" => 2.4, "flex-direction" => "row", "align-items" => "center" };
+            self.style(v, fus(pl(), css))?;
+            self.dt_meilleur(v, titre, chemin, stat == "average-rating", 1.0)?;
+        }
+        let k = self.dt_case(tu, tx("Matchs", "Matches"), 0.8)?;
+        self.texte_lie("team.GamesPlayedThisSeason", k, &NOM_LIGNE, gros(CHIFFRE))?;
+        let k = self.dt_case(tu, tx("Joueurs", "Players"), 0.8)?;
+        self.texte_lie("team.PlayerCount", k, &NOM_LIGNE, gros(CHIFFRE))?;
+        let k = self.dt_case(tu, tx("Âge moyen", "Average age"), 1.0)?;
+        self.texte_de("FirstTeamTile_4x2", "27 years old", k, &NOM_LIGNE, gros(CHIFFRE - 4))?;
+        let k = self.dt_case(tu, tx("Formation", "Formation"), 2.1)?;
+        self.texte_lie("team.MostUsedFormation", k, &NOM_LIGNE, gros(CHIFFRE - 5))?;
+        let k = self.dt_case(tu, tx("Blessés / à haut risque", "Injured / high risk"), 1.5)?;
         let k = self.rangee(k, css! { "align-items" => "center" })?;
-        self.texte_lie("team.CurrentInjuryListCount", k, &NEGATIF_LIGNE, fixe())?;
-        self.texte_fixe("/", k, &GRIS, css! { "margin-left" => 8, "margin-right" => 8 })?;
-        self.texte_lie("team.HighRiskInjuryListCount", k, &ORANGE_LIGNE, fixe())?;
-        let k = self.dt_case(tu, tx("Masse salariale", "Wage bill"), css! { "flex-grow" => 2 })?;
-        let k = self.remap(k, &[("club", "team.Club", CLUB)], fixe())?;
-        self.texte_lie("club.WagesData.CurrentWageTotalValueWithShortText", k, &NOM_LIGNE, fixe())?;
+        self.texte_lie("team.CurrentInjuryListCount", k, &NEGATIF_LIGNE, gros(CHIFFRE))?;
+        self.texte_fixe("/", k, &SOUS_TITRE, css! { "margin-left" => 8, "margin-right" => 8 })?;
+        self.texte_lie("team.HighRiskInjuryListCount", k, &ORANGE_LIGNE, gros(CHIFFRE))?;
+        let k = self.dt_case(tu, tx("Masse salariale", "Wage bill"), 2.0)?;
+        let k = self.remap(k, &[("club", "team.Club", CLUB)], css! { "flex-shrink" => 0 })?;
+        self.texte_lie("club.WagesData.CurrentWageTotalValueWithShortText", k, &NOM_LIGNE, gros(CHIFFRE - 5))?;
         // part du budget : la barre de FM (largeur = pourcentage)
         let css = css! {
-            "height" => 7, "align-self" => "stretch", "background-color" => [1.0, 1.0, 1.0, 0.14], "margin-top" => 6,
+            "height" => 7, "align-self" => "stretch", "background-color" => [0.0, 0.0, 0.0, 0.45], "margin-top" => 6,
             "border-radius" => 3, "overflow" => "hidden",
         };
         let fond = self.boite(k, css, &[])?;
@@ -795,15 +950,21 @@ impl P<'_> {
             self.texte_fixe(texte, c, &GRIS, css! { "text-align" => "middle-right" })?;
         }
         // tous les joueurs au même point (coin en bas à gauche), chaque modèle se place seul
-        let li = self.nomme(LISTE_SOURCE.0, LISTE_SOURCE.1, trace, vec![])?;
+        let css = css! { "position" => "absolute", "left" => 0, "bottom" => 0, "width" => 1, "height" => 0 };
+        self.dt_liste(trace, "Nuage", css, guid, joueurs)
+    }
+
+    /// une liste de FM (liste, paramètre du modèle `guid`)
+    pub(super) fn dt_liste(&mut self, parent: i64, nom: &str, css: Css, guid: &str, joueurs: (&str, &str)) -> Result<()> {
+        let li = self.nomme(LISTE_SOURCE.0, LISTE_SOURCE.1, parent, vec![])?;
         fixer_classes(&mut self.o.t, li, &[]);
-        self.style(li, css! { "position" => "absolute", "left" => 0, "bottom" => 0, "width" => 1, "height" => 0 })?;
+        self.style(li, css)?;
         let sd = self.o.t.sd(li).ok_or_else(|| absent("liste de joueurs"))?;
         let lien = path_arg(sd.get("VisualFuncBinding").unwrap_or(&Value::None), joueurs.0)?;
         let mut modele = sd.get("ItemTemplate").cloned().ok_or_else(|| absent("liste de joueurs"))?;
         modele.set("m_AssetGUID", Value::from(guid));
         for (k, v) in [
-            ("name", Value::from(format!("{}Nuage", self.prefixe))),
+            ("name", Value::from(format!("{}{nom}", self.prefixe))),
             ("ItemUssClassName", Value::from("")),
             ("ItemParamName", Value::from(joueurs.1)),
             ("ItemTemplate", modele),
@@ -984,6 +1145,9 @@ impl P<'_> {
     /// (nom, famille) rangés par famille ; clic = son rang dans `variable`
     pub(super) fn dt_choix(&mut self, parent: i64, choix: &[(T, usize)], variable: &str, en_plus: &[(&str, &str)]) -> Result<()> {
         for (f, (nom, couleur)) in FAMILLES.into_iter().enumerate() {
+            if !choix.iter().any(|x| x.1 == f) {
+                continue;
+            }
             self.dt_titre(parent, nom, couleur, None, vec![], None)?;
             for (i, x) in choix.iter().enumerate().filter(|(_, x)| x.1 == f) {
                 let css = css! {
@@ -998,6 +1162,8 @@ impl P<'_> {
                 let source = format!("{ENTIER}{i}");
                 let mut paires = vec![(source.as_str(), variable)];
                 paires.extend(en_plus);
+                let famille = self.dt_page().famille.filter(|_| variable == DETAIL).map(|serie| format!("{ENTIER}{}", serie(i)));
+                paires.extend(famille.as_deref().map(|s| (s, FAMILLE)));
                 let ev = self.dt_copies(&paires);
                 self.dt_bouton(b, &format!("Stat{i}"), ev)?;
             }
@@ -1005,26 +1171,44 @@ impl P<'_> {
         Ok(())
     }
 
-    /// « Classer par » à gauche ; à droite tableau(case, rang, titre) de la stat choisie, seul construit
-    pub(super) fn dt_detail(&mut self, parent: i64, stats: &[Stat], tableau: impl Fn(&mut Self, i64, usize, i64) -> Result<()>) -> Result<()> {
+    /// « Classer par » à gauche ; rend la carte de droite
+    pub(super) fn dt_detail(&mut self, parent: i64, stats: &[Stat]) -> Result<i64> {
         let (lg, _) = self.dt_suite(parent, 2, sp())?;
         let css = css! { "flex-grow" => 0, "flex-shrink" => 0, "flex-basis" => 270, "margin-right" => ECART };
         let tu = self.dt_carte(lg, Some(tx("Classer par", "Rank by")), css)?;
         let d = self.defile(tu, None)?;
         self.dt_choix(d, &noms_stats(stats), DETAIL, &[])?;
-        let tu = self.dt_carte(lg, None, vec![])?;
-        let sw = self.dt_aiguille(tu, DETAIL, "")?;
-        for (i, x) in stats.iter().enumerate() {
-            let c = self.boite(sw, pl(), &[])?;
-            let tete = self.dt_titre(c, x.0, FAMILLES[x.2].1, None, css! { "height" => 36 }, None)?;
-            tableau(self, c, i, tete)?;
-        }
-        Ok(())
+        self.dt_carte(lg, None, vec![])
     }
 
-    fn dt_une_stat(&mut self, parent: i64, i: usize, _tete: i64) -> Result<()> {
+    /// tableau(case, rang) de la stat choisie, seul construit ; rend leur boîte
+    pub(super) fn dt_stats(&mut self, parent: i64, stats: &[Stat], tableau: impl Fn(&mut Self, i64, usize) -> Result<()>) -> Result<i64> {
+        let tu = self.boite(parent, pl(), &[])?;
+        let [debut, suite] = self.c_compare(tu, DETAIL, OP_SUP, &format!("{ENTIER}{}", CASES_MAX - 1))?;
+        let sw = self.dt_aiguille(debut, DETAIL, "")?;
+        for (i, x) in stats.iter().enumerate() {
+            let c = if i < CASES_MAX {
+                self.boite(sw, pl(), &[])?
+            } else {
+                let [sinon, oui] = self.c_compare(suite, DETAIL, OP_EGAL, &format!("{ENTIER}{i}"))?;
+                // superposées : celles qui ne sont pas choisies laissent passer la souris
+                let cadre = self.o.t.parent_de(sinon).ok_or_else(|| absent("parent"))?;
+                self.dt_sans_clic(cadre);
+                self.dt_sans_clic(sinon);
+                oui
+            };
+            self.dt_titre(c, x.0, FAMILLES[x.2].1, None, css! { "height" => DETAIL_HAUT }, None)?;
+            tableau(self, c, i)?;
+        }
+        Ok(tu)
+    }
+
+    fn dt_une_stat(&mut self, parent: i64, i: usize) -> Result<()> {
         let (_, stat, famille) = STATS[i];
-        let suite = STATS.iter().filter(|x| x.2 == famille).map(|x| x.1);
+        let suite: Vec<&str> = match GROUPES.iter().find(|g| g.contains(&stat)) {
+            Some(g) => g.to_vec(),
+            None => STATS.iter().filter(|x| x.2 == famille).map(|x| x.1).collect(),
+        };
         let colonnes = uniques(std::iter::once(stat).chain(AUTOUR).chain(suite));
         let colonnes: Vec<&str> = std::iter::once("joueur").chain(colonnes.into_iter().take(15)).collect();
         let o = Tab { haut: 36.0, entete: true, barre: 0, ..Tab::default() };
@@ -1087,7 +1271,9 @@ impl P<'_> {
             let b = case(s)?;
             s.dt_ligue(b)?;
             let b = case(s)?;
-            s.dt_detail(b, &STATS, Self::dt_une_stat)
+            let tu = s.dt_detail(b, &STATS)?;
+            s.dt_stats(tu, &STATS, Self::dt_une_stat)?;
+            Ok(())
         })
     }
 
@@ -1244,7 +1430,7 @@ impl P<'_> {
 
     /// carte de classement au choix du joueur
     fn dt_carte_liste(&mut self, vedette: bool) -> Result<()> {
-        let stats = if vedette { stats_hero() } else { STATS.to_vec() };
+        let stats = if vedette { stats_hero() } else { STATS[..CARTES].to_vec() };
         let e = self.dt_racine(if vedette { "Vedette" } else { "Liste" }, &[("team", EQUIPE, false)])?;
         self.style(e, pl())?;
         let sw = self.dt_aiguille(e, CHOISIR, "")?;
@@ -1361,7 +1547,14 @@ impl P<'_> {
         Ok(bulle)
     }
 
-    pub(super) fn dt_mini_fiche(&mut self, parent: i64) -> Result<()> {
+    fn dt_mini_fiche(&mut self, parent: i64) -> Result<()> {
+        let chemins = DONNEES.map(|c| format!("binding.{c}"));
+        let lignes: Vec<(T, &str)> = FICHE.into_iter().zip(chemins.iter().map(String::as_str)).collect();
+        self.dt_bulle(parent, &lignes)
+    }
+
+    /// photo, nom, poste, puis une ligne par (titre, donnée)
+    pub(super) fn dt_bulle(&mut self, parent: i64, lignes: &[(T, &str)]) -> Result<()> {
         let blanc = |f: f64| css! { "color" => [1.0, 1.0, 1.0, f] }; // fond sombre dans tous les thèmes
         let css = css! { "width" => 290, "padding" => 14, "border-radius" => 6, "background-color" => [0.05, 0.063, 0.082, 0.97] };
         let f = self.colonne(parent, css)?;
@@ -1370,13 +1563,16 @@ impl P<'_> {
         let c = self.colonne(lg, sp())?;
         self.texte_lie("binding.Name", c, &SOUS_TITRE_LIGNE, blanc(1.0))?;
         self.texte_lie("binding.PositionCombinedString", c, &GRIS_LIGNE, blanc(0.7))?;
-        for (titre, chemin) in FICHE.into_iter().zip(self.dt_page().fiche) {
+        for &(titre, chemin) in lignes {
             let lg = self.rangee(f, css! { "height" => 22, "align-items" => "center", "justify-content" => "space-between" })?;
             self.dt_fixe(titre, lg, &GRIS, blanc(0.7))?;
-            let chemin = format!("binding.{chemin}");
-            let v = self.texte_lie(&chemin, lg, &VALEUR_FM, blanc(1.0))?;
+            if chemin == NOTE_SAISON {
+                self.cellule(lg, S_NOTE.0, S_NOTE.1, &[("binding", chemin, 0)], vec![])?;
+                continue;
+            }
+            let v = self.texte_lie(chemin, lg, &VALEUR_FM, blanc(1.0))?;
             if chemin.contains("averagerating") {
-                self.dt_en_note(v, &chemin)?;
+                self.dt_en_note(v, chemin)?;
             }
         }
         Ok(())
@@ -1462,6 +1658,11 @@ pub(super) fn colonnes_de(tt: &Value) -> HashMap<String, Value> {
     l.iter().map(|r| (txt(r, "m_id"), r.clone())).collect()
 }
 
+/// stats de FM dont on a une copie (« uipicker-data-… »)
+fn colonnes_posees() -> Vec<&'static str> {
+    uniques(STATS.iter().map(|x| x.1).chain(VUES.iter().flat_map(|v| v.2.iter().copied())))
+}
+
 fn colonnes(a: &mut Atelier, retirer: bool) -> Result<bool> {
     let (pid, avant) = objet(a, "PlayerTableFactory")?;
     let mut tt = avant.clone();
@@ -1480,10 +1681,15 @@ fn colonnes(a: &mut Atelier, retirer: bool) -> Result<bool> {
             lignes.push(r);
         }
         let croissant = |s: &str| CROISSANT.contains(&s);
-        for s in uniques(STATS.iter().map(|x| x.1).chain(VUES.iter().flat_map(|v| v.2.iter().copied()))) {
-            lignes.push(colonne_de(modele(s)?, &format!("{COL}{s}"), largeur(s), croissant(s)));
+        for s in colonnes_posees() {
+            let mut r = colonne_de(modele(s)?, &format!("{COL}{s}"), largeur(s), croissant(s));
+            // FM en laisse en texte brut : 2.716981132, 5.15
+            if let Some(m) = format(s).filter(|m| [CELLULE_DECIMALE, CELLULE_PART].contains(m)) {
+                poser(&mut r, &["m_uxmlRef", "m_AssetGUID"], Value::from(m.1));
+            }
+            lignes.push(r);
         }
-        for (i, (_, s, _)) in STATS.iter().enumerate().filter(|(_, x)| format(x.1).is_some()) {
+        for (i, (_, s, _)) in STATS[..CARTES].iter().enumerate().filter(|(_, x)| format(x.1).is_some()) {
             let mut r = colonne_de(modele(s)?, &format!("{COL}v-{s}"), largeur(s), croissant(s));
             poser(&mut r, &["m_uxmlRef", "m_AssetGUID"], Value::from(VALEUR.1));
             let mut l = liens(&r);
@@ -1575,6 +1781,19 @@ fn sans_condition(tt: &mut Value) -> Result<()> {
     Ok(())
 }
 
+/// « Insérer colonne » : nos colonnes quand elles existent, sinon FM ne voit pas qu'une stat est déjà dans la vue
+fn nos_colonnes(tt: &mut Value) -> Result<()> {
+    let a_nous = colonnes_posees();
+    for r in liste_mut(tt, &["references", "RefIds"])? {
+        let Some(d) = r.get_mut("data") else { continue };
+        let id = txt(d, "PropertyValue");
+        if a_nous.contains(&id.as_str()) {
+            d.set("PropertyValue", Value::from(format!("{COL}{id}")));
+        }
+    }
+    Ok(())
+}
+
 /// collection de vues du téléphone, réécrite : nos 3 vues, vues perso, « Insérer colonne » de l'effectif
 fn vues(a: &mut Atelier, orig: &Atelier, retirer: bool) -> Result<bool> {
     let origine = |nom: &str| objet(orig, nom);
@@ -1586,6 +1805,7 @@ fn vues(a: &mut Atelier, orig: &Atelier, retirer: bool) -> Result<bool> {
             tt.set(k, fm.get(k).cloned().ok_or_else(|| absent(COLLECTION_FM))?);
         }
         sans_condition(&mut tt)?;
+        nos_colonnes(&mut tt)?;
         let texte = |n: i64| mapv(vec![("GameID", Value::Int(n))]);
         tt.set("m_customViewDisplayName", texte(VUE_PERSO.0));
         tt.set("m_customViewNamePrefix", texte(VUE_PERSO.1));
@@ -1599,7 +1819,9 @@ fn vues(a: &mut Atelier, orig: &Atelier, retirer: bool) -> Result<bool> {
         let mut reglages = Vec::new();
         for ((pid, vt), (nom, numero, cols)) in objets.iter_mut().zip(VUES) {
             let r = rangs.iter().find(|e| va(e, &["PropertyValue", "m_PathID"]).and_then(Value::as_i64) == Some(*pid));
-            let mut r = r.cloned().ok_or_else(|| absent(nom))?;
+            // vue d'une autre collection : la ligne de réglage de la première
+            let mut r = r.or(rangs.first()).cloned().ok_or_else(|| absent(nom))?;
+            poser(&mut r, &["PropertyValue", "m_PathID"], Value::Int(*pid));
             r.set("DisplayValue", texte(numero));
             reglages.push(r);
             poser(vt, &["m_tableView", "m_viewName"], texte(numero));
@@ -1692,7 +1914,7 @@ pub fn appliquer(c: &Contexte) -> Result<Pose> {
     e.extend(page(c, &src, HERO_NOTE.0, PREFIXE, |p| p.dt_hero(true))?);
     e.extend(page(c, &src, JOUEUR.0, PREFIXE, |p| p.dt_joueur())?);
     e.extend(page(c, &src, FORME.0, PREFIXE, |p| p.dt_forme())?);
-    e.extend(page(c, &src, VALEUR.0, PREFIXE, |p| p.dt_valeur(&STATS))?);
+    e.extend(page(c, &src, VALEUR.0, PREFIXE, |p| p.dt_valeur(&STATS[..CARTES]))?);
     e.extend(page(c, &src, LISTE.0, PREFIXE, |p| p.dt_carte_liste(false))?);
     e.extend(page(c, &src, VEDETTE.0, PREFIXE, |p| p.dt_carte_liste(true))?);
     let minutes = ("binding.minutes.propertyvalue", 0.0, MINUTES_MAX);
@@ -1709,4 +1931,23 @@ pub fn retirer(c: &Contexte, _classique: bool) -> Result<Pose> {
         e.extend(libelle(c, None)?);
     }
     Ok((ok, msgs, e))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn listes_de_stats() {
+        let ids: Vec<&str> = STATS.iter().map(|x| x.1).collect();
+        assert_eq!(uniques(ids.iter().copied()).len(), ids.len(), "stat en double");
+        for g in GROUPES {
+            assert!(g.iter().all(|s| ids.contains(s)), "groupe : {g:?}");
+        }
+        for v in VUES {
+            assert_eq!(uniques(v.2.iter().copied()).len(), v.2.len(), "colonne en double : {}", v.0);
+        }
+        let noms: Vec<&str> = VUES.iter().map(|v| v.0).collect();
+        assert_eq!(uniques(noms).len(), VUES.len(), "vue en double");
+    }
 }

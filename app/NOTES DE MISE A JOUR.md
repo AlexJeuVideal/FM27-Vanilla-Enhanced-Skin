@@ -6,6 +6,30 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 
 ## Français
 
+### v2.51 (26 décembre 2026)
+
+**Pages « Data »**
+- **Data de la compétition** (avant : Data du championnat) : toutes les stats sont maintenant celles de la compétition ouverte, championnat ou coupe. Avant, elles mélangeaient toute la saison.
+- **Beaucoup plus de stats** : 90 dans la page de la compétition, 95 dans Data équipe (création, duels aériens, pressing, discipline, gardiens, stats par 90 minutes).
+- **Onglet Joueurs de la compétition** : 10 vues prêtes (général, attaque, jeu aérien, discipline, gardiens et d'autres).
+- **Data équipe : 11 vues** dans l'onglet Joueurs.
+- **Nouvel en-tête** sur les deux pages : plus clair, avec le meilleur buteur, le meilleur passeur ou la meilleure note en grand.
+- **Pages plus légères.**
+
+**Page d'une compétition**
+- **Championnats à plusieurs groupes ou de plus de 20 équipes** (divisions régionales par exemple) : le classement n'est plus poussé en bas de l'écran sous un grand vide. Les groupes sont l'un sous l'autre, la liste défile.
+- **Tableau final** : les noms et les scores sont côte à côte, au lieu d'être aux deux bouts de la tuile, et la lettre après le score n'est plus coupée.
+
+**Comparaison de deux joueurs**
+- **Nouveau choix Pizza | Polygone** au-dessus du graphique : les polygones d'attributs des deux joueurs, l'un sur l'autre, aux couleurs de leurs clubs, avec les deux notes sur chaque axe. Les gardiens ont leurs propres axes. En mode normal ; le mode Moneyball garde sa pizza de stats.
+- **En-tête en miroir** : à droite, les infos se lisent maintenant Pied, Contrat, Salaire, Valeur. Aussi en mode Moneyball.
+
+**Fiche joueur et comparaison**
+- **Boutons de choix du poste plus modernes** en mode normal : une bande arrondie, comme en mode Moneyball.
+- **Polygone de la fiche joueur à la couleur du club** : le même dessin que dans la Comparaison. Activé avec le Thème SAS ; pour les autres thèmes, coche la case dans l'app, page Couleurs, sous la couleur du polygone.
+
+Après la mise à jour, réinstalle le skin depuis l'app, FM fermé.
+
 ### v2.50 (26 décembre 2026)
 
 **App**
@@ -1709,6 +1733,30 @@ Six écrans du jeu refaits à neuf, dans un même style : des cartes aux couleur
 ---
 
 ## English
+
+### v2.51 (26 December 2026)
+
+**"Data" pages**
+- **Competition data** (was: League data): every stat is now for the competition you opened, league or cup. Before, they mixed the whole season.
+- **Many more stats**: 90 on the competition page, 95 in Team data (creation, aerial duels, pressing, discipline, goalkeepers, stats per 90 minutes).
+- **Players tab in the competition**: 10 ready-made views (general, attack, aerial, discipline, goalkeepers and more).
+- **Team data: 11 views** in the Players tab.
+- **New header** on both pages: clearer, with the top scorer, the top assister or the best rating shown large.
+- **Lighter pages.**
+
+**A competition's page**
+- **Leagues with several groups or more than 20 teams** (regional divisions for instance): the table is no longer pushed to the bottom of the screen under a large empty space. The groups are listed one below the other and the list scrolls.
+- **Final bracket**: names and scores now sit side by side instead of at both ends of the tile, and the letter after the score is no longer cut off.
+
+**Comparing two players**
+- **New Pizza | Polygon choice** above the chart: both players' attribute polygons on top of each other, in their club colours, with both ratings on each axis. Goalkeepers get their own axes. In normal mode; Moneyball mode keeps its stats pizza.
+- **Mirrored header**: on the right, the details now read Foot, Contract, Wage, Value. In Moneyball mode too.
+
+**Player profile and comparison**
+- **More modern position buttons** in normal mode: a rounded strip, as in Moneyball mode.
+- **Player profile polygon in the club colour**: the same drawing as in the Comparison. Turned on with the SAS Theme; for the other themes, tick the box in the app, Colours page, under the polygon colour.
+
+After the update, reinstall the skin from the app, with FM closed.
 
 ### v2.50 (26 December 2026)
 

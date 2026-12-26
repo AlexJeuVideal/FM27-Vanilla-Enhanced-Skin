@@ -23,7 +23,7 @@ use crate::staff::{path_arg, variable};
 use crate::uiargs::{build_args, parse_args};
 
 // ------------------------------------------------------------------------------------------------- réglages
-const VERSION: i64 = 32;
+const VERSION: i64 = 34;
 /// px
 const ECART: f64 = 12.0;
 const MARGE: f64 = 12.0;
@@ -107,6 +107,8 @@ const LIGNE_PRIX: &str = "CompAwardWinnerRow";
 /// page « Phases » de FM : ses variables, son contenu
 const PAGE_PHASES: &str = "CompetitionStagesCard";
 const PHASES: &str = "StagesBlock";
+/// les deux équipes d'une case du tableau final
+const EQUIPES_CASE: &str = "CompetitionStatesLeagueTableStagesTreeTeams";
 const T_PRIX: i64 = 1145176064;
 const T_ANNEE: i64 = 1513318467;
 const EQUIPE: i64 = 1145176088;
@@ -280,6 +282,13 @@ impl P<'_> {
         for (k, v) in [("SetIgnorePickingMode", 0), ("VerticalScrollerVisibility", 0), ("HorizontalScrollerVisibility", 2)] {
             mettre(&mut self.o.t, table, k, Value::Int(v));
         }
+        // championnat à plusieurs groupes : un tableau par groupe, l'un sous l'autre
+        let groupes = self.k_sous(c, "liste des groupes", |t, r| {
+            typ(t, r) == "StreamedObjectList" && t.liaison(r, "Binding").as_deref() == Some("Stage.Stages")
+        })?;
+        for k in ["SetIgnorePickingMode", "VerticalScrollerVisibility"] {
+            mettre(&mut self.o.t, groupes, k, Value::Int(0));
+        }
         Ok(())
     }
 
@@ -288,15 +297,15 @@ impl P<'_> {
         let bornes = [(None, Some(PALIERS[0])), (Some(PALIERS[0]), Some(PALIERS[1])), (Some(PALIERS[1]), None)];
         for ((plus_de, au_plus), n) in bornes.into_iter().zip(PALIERS) {
             let haut = f64::from(n) * LIGNES[mode] + HORS_LIGNES;
-            let mut bas = ECART;
             let mut v = parent;
             for (op, borne) in [(OP_SUP, plus_de), (OP_INF_EGAL, au_plus)] {
                 if let Some(b) = borne {
                     v = self.si_entier(v, "comp.NumberOfTeams", op, b)?;
-                    self.style(v, css! { "align-self" => "stretch", "flex-shrink" => 0, "height" => haut, "margin-bottom" => bas })?;
-                    bas = 0.0;
+                    self.style(v, css! { "align-self" => "stretch", "flex-shrink" => 0 })?;
                 }
             }
+            // hauteur sur la dernière condition seulement : la première reste ouverte au-delà du palier (grand vide au-dessus)
+            self.style(v, css! { "height" => haut, "margin-bottom" => ECART })?;
             let tu = self.k_bloc(v, None, vec![])?;
             let x = self.o.t.cloner(lien, tu, None)?; // titre de FM : ouvre la page du classement
             self.style(x, css! { "flex-shrink" => 0 })?;
@@ -615,6 +624,21 @@ impl P<'_> {
             p.style(n, souple_plein())
         })?;
         vider(&mut self.o.t, commencee);
+        Ok(())
+    }
+
+    /// finale seule = une case sur toute la largeur : nom et score restent côte à côte, au milieu ; 10 px chez FM pour « p » : coupé
+    fn k_scores(&mut self) -> Result<()> {
+        for camp in ["Home", "Away"] {
+            let score = self.du_nom(None, &format!("{camp}Score"))?;
+            self.style(score, css! { "min-width" => 56, "justify-content" => "flex-end" })?;
+            let genre = self.du_nom(Some(score), &format!("{camp}ResultTypeVisible"))?;
+            self.style(genre, css! { "width" => 26, "padding-left" => 4 })?;
+            let ligne = self.o.t.parent_de(score).ok_or_else(|| absent("ligne de l'équipe"))?;
+            self.style(ligne, css! { "justify-content" => "center" })?;
+            let equipe = self.k_sous(ligne, "équipe", |t, r| t.template_alias(r) == "TeamCellSmall")?;
+            self.style(equipe, css! { "max-width" => 280 })?;
+        }
         Ok(())
     }
 
@@ -973,7 +997,7 @@ fn marque(t: &Modele) -> bool {
     a_prefixe(t, vue::PREFIXE) || a_prefixe(t, PREFIXE)
 }
 
-const MODELES: [&str; 9] = [vue::LIGUE, vue::COUPE, ENTETE, STAR.0, SUITE.0, MINI.0, PRIX.0, GRAND.0, ANCIEN];
+const MODELES: [&str; 10] = [vue::LIGUE, vue::COUPE, EQUIPES_CASE, ENTETE, STAR.0, SUITE.0, MINI.0, PRIX.0, GRAND.0, ANCIEN];
 
 pub fn appliquer(c: &Contexte) -> Result<Pose> {
     let src = c.sources()?;
@@ -1004,6 +1028,7 @@ pub fn appliquer(c: &Contexte) -> Result<Pose> {
     page(MINI.0, true, &|p| p.k_mini())?;
     page(PRIX.0, true, &|p| p.k_prix(46.0, "body-sm", "body-md-strong"))?;
     page(GRAND.0, true, &|p| p.k_prix(84.0, "body-md", "heading-md"))?;
+    page(EQUIPES_CASE, true, &|p| p.k_scores())?;
     page(vue::LIGUE, false, &|p| p.k_championnat(&nom))?;
     page(vue::COUPE, false, &|p| p.k_coupe(&nom))?;
     page(ENTETE, false, &|p| p.k_entete(&nom))?;

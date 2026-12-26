@@ -17,10 +17,7 @@ fn main() {
     if let Some(f) = e.autres {
         msgs.extend(f(autres, &orig[2..], retirer, false).unwrap());
     }
-    for (i, pid, v) in ecrits {
-        ecrans::types_ref(&mut ateliers, i, &v);
-        ateliers[i].poser(pid, v);
-    }
+    ecrans::poser_ecrits(&mut ateliers, ecrits).unwrap();
     msgs.iter().for_each(|m| println!("{m}"));
     let g = gardien::Gardien::nouveau(o, Default::default());
     for (x, n) in ateliers.iter_mut().zip(&noms) {
