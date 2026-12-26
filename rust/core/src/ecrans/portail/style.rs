@@ -3,8 +3,8 @@
 use super::*;
 
 /// lignes de liste : nos classes, couleurs des tableaux de FM (suivent le thème)
-pub(super) const ALTERNEE: &str = "uipicker-portail-fm-v2-alternee";
-pub(super) const CHOISIE: &str = "uipicker-portail-fm-v2-choisie";
+pub(crate) const ALTERNEE: &str = "uipicker-portail-fm-v2-alternee";
+pub(crate) const CHOISIE: &str = "uipicker-portail-fm-v2-choisie";
 const SURVOL: &str = "uipicker-portail-fm-v2-survol";
 const MENU: &str = "uipicker-portail-fm-v2-menu";
 /// px, nom de compétition ; au-delà « … »
@@ -16,7 +16,7 @@ const GRANDIR: i64 = 131084;
 
 impl P<'_> {
     /// à appeler une fois par modèle avant d'utiliser ALTERNEE, CHOISIE ou q_menu_propre ; un 2e appel ne fait rien
-    pub(super) fn q_regles_fm(&mut self) -> Result<()> {
+    pub(crate) fn q_regles_fm(&mut self) -> Result<()> {
         let regles = self.o.f.valeur.get("m_Rules").and_then(Value::as_list).unwrap_or(&[]);
         let deja = regles
             .iter()

@@ -61,7 +61,6 @@ pub mod kinito_entete_large;
 pub mod kinito_fenetre_but;
 pub mod kinito_raccourcis;
 pub mod kinito_vues;
-pub mod maillot_dos;
 pub mod modele;
 pub mod nation;
 pub mod notes;

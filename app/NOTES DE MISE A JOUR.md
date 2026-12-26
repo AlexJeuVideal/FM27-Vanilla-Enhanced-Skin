@@ -6,6 +6,46 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 
 ## Français
 
+### v2.49 (26 décembre 2026)
+
+**Nouveau : pages « Data »** (activées de base ; si FM rame, coupe-les dans l'app, page Data)
+- **Data équipe** : une page dans le menu de ton équipe, de tes jeunes et de tous les clubs. Classements avec le meilleur en grand, nuages de points, tableau triable, 38 stats au choix.
+- **Data du championnat** : une page dans le menu Stats d'une compétition. Meilleurs joueurs, classements à régler, nuages de points au choix, tous les joueurs et toutes les équipes triables.
+- Clique sur une stat ou une photo pour voir le classement complet de cette stat ; clique sur le nom pour ouvrir la fiche.
+
+**Compétitions**
+- **Page d'une compétition refaite** : en-tête plus grand avec le trophée, le tenant et les chiffres clés ; classement, matchs, stars, équipe de la semaine, récompenses et plus gros transferts sur un seul écran.
+- **Coupes** : tableau final ou phase en cours, toutes les phases dans un onglet, stars, récompenses et records.
+
+**Fiche joueur**
+- **Nouvelles couleurs des stats** : attaque, création, défense, physique et gardien ont des couleurs plus douces, les mêmes partout (pizza, Stats /90, infobulle, comparaison, bouton Data), en mode normal et en mode Moneyball.
+- **Nuages de points du bouton Data** : le joueur que tu regardes ressort en turquoise, avec sa photo, même s'il joue dans un autre club.
+- **Affichage Petit : la pizza des stats /90 sous le polygone**, à la place des Projets. Elle suit le meilleur poste du joueur, sans rien à régler ; les autres postes restent dans la vue Pizza, à droite d'Infos.
+- **Grand maillot floqué dans l'en-tête** (affichages Moyen et Petit) : le vrai maillot du club avec le nom et le numéro du joueur.
+- **Bouton Data** : l'écran restait vide pour un joueur prêté à un autre club. Ses graphiques s'affichent maintenant, et un message le dit quand le jeu n'en a aucun.
+
+**Comparaison de deux joueurs**
+- **Points forts, points faibles et étoiles** : pour un joueur d'un autre club, ils viennent maintenant du rapport de tes recruteurs, en mode normal et en mode Moneyball. Avant, ces tuiles restaient vides.
+
+**Recrutement du staff**
+- **Nouvelle vue « Affectations des entraîneurs »**, toute prête dans le menu des vues : personnalité, attributs d'entraîneur, étoiles des neuf ateliers, salaire et fin de contrat. Elle arrive avec la fonction des étoiles du staff ; plus besoin d'ajouter les colonnes une par une. Sur une petite fenêtre, elle montre moins de colonnes mais garde toutes les étoiles.
+
+**App**
+- **Nouvelle page « Data »** : les options liées aux données sont réunies au même endroit (pages Data, bouton Data et Stats /90 de la fiche joueur, centre des données, comparaison de deux joueurs). Un bandeau rappelle qu'elles peuvent rallonger les chargements et ralentir le jeu : si FM rame, coupe d'abord celles-ci. Le mode Moneyball garde sa page, en bas du menu.
+
+**Un souci ? Dis-le-nous, avec les détails**
+Texte coupé, mauvais alignement, taille bizarre, écran vide, crash : tout nous intéresse, même un petit détail. Pour qu'on puisse le reproduire chez nous et le corriger, donne :
+- l'écran exact et ce que tu as fait juste avant, clic par clic ;
+- une capture de tout l'écran ;
+- ta taille d'affichage dans FM (Petit, Moyen ou Grand), la définition de ton écran et la langue du jeu ;
+- la version du skin et les options concernées, avec ou sans le mode Moneyball ;
+- si ça arrive à chaque fois ou seulement de temps en temps ;
+- pour un crash : les fichiers `Player.log` et `Player-prev.log` de FM, et `Journal - Log.txt` du dossier du skin. Récupère-les avant de relancer FM, sinon ils sont remplacés.
+
+Sans ces informations, on ne peut souvent pas retrouver le problème. Merci, c'est grâce à vos retours que le skin s'améliore.
+
+Après la mise à jour, réinstalle le skin depuis l'app, FM fermé.
+
 ### v2.48 (25 décembre 2026)
 
 **Stats du joueur : beaucoup plus de choix**
@@ -1662,6 +1702,46 @@ Six écrans du jeu refaits à neuf, dans un même style : des cartes aux couleur
 ---
 
 ## English
+
+### v2.49 (26 December 2026)
+
+**New: "Data" pages** (on by default; if FM is slow, turn them off in the app, Data page)
+- **Team data**: a page in the menu of your team, your youth teams and every club. Rankings with the best player shown large, scatter plots, a sortable table, 38 stats to choose from.
+- **League data**: a page in a competition's Stats menu. Best players, rankings you can set up, scatter plots of your choice, every player and every team sortable.
+- Click a stat or a photo to see the full ranking for that stat; click the name to open the profile.
+
+**Competitions**
+- **Competition page redone**: a bigger header with the trophy, the holder and the key figures; table, matches, stars, team of the week, awards and biggest transfers on one screen.
+- **Cups**: final bracket or current stage, all the stages in one tab, stars, awards and records.
+
+**Player profile**
+- **New stat colours**: attack, creation, defence, physical and goalkeeping now use softer colours, the same everywhere (pizza, per-90 Stats, tooltip, comparison, Data button), in both normal and Moneyball mode.
+- **Scatter charts behind the Data button**: the player you are looking at stands out in turquoise, with their photo, even if they play for another club.
+- **Small display: the per-90 stats pizza under the polygon**, instead of Plans. It follows the player's best position, nothing to set; the other positions are still in the Pizza view, to the right of Info.
+- **Large printed shirt in the header** (Medium and Small displays): the club's real shirt with the player's name and number.
+- **Data button**: the screen stayed empty for a player loaned out to another club. Their charts now show up, and a message tells you when the game has none.
+
+**Comparing two players**
+- **Strengths, weaknesses and stars**: for a player at another club, they now come from your scouts' report, in normal and Moneyball mode. These tiles used to stay empty.
+
+**Staff recruitment**
+- **New "Coach Assignments" view**, ready to use in the views menu: personality, coaching attributes, stars for all nine training categories, wage and contract expiry. It comes with the staff stars feature; no need to add the columns one by one any more. In a small window it shows fewer columns but keeps all the stars.
+
+**App**
+- **New "Data" page**: the data options now sit in one place (Data pages, Data button and per-90 Stats on the player profile, data hub, comparing two players). A banner reminds you that they can make loading longer and slow the game down: if FM is slow, turn these off first. Moneyball mode keeps its own page, at the bottom of the menu.
+
+**Something wrong? Tell us, with the details**
+Cut-off text, bad alignment, odd size, empty screen, crash: we want to hear about all of it, even small things. So that we can reproduce it and fix it, please give:
+- the exact screen and what you did just before, click by click;
+- a screenshot of the whole screen;
+- your display size in FM (Small, Medium or Large), your screen resolution and the game's language;
+- the skin version and the options involved, with or without Moneyball mode;
+- whether it happens every time or only now and then;
+- for a crash: FM's `Player.log` and `Player-prev.log` files, and `Journal - Log.txt` from the skin's folder. Grab them before starting FM again, otherwise they get replaced.
+
+Without this, we often cannot track the problem down. Thank you, your reports are what makes the skin better.
+
+After updating, reinstall the skin from the app, with FM closed.
 
 ### v2.48 (25 December 2026)
 

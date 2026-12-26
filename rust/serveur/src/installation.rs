@@ -75,9 +75,9 @@ const RETIRES_PAR_ORIGINE: &[(&str, &str)] = &[
 const TEMPERAMENT: [&str; 2] = ["temperament_infos", "colonne_temperament"];
 
 /// Écrans refaits que l'interrupteur « Nouveaux / Anciens écrans » change d'un coup, dans l'ordre de pose.
-/// `rapport_profondeur` (entrée de menu) et `fiche_data` (bouton Data) sont des ajouts, pas des écrans refaits.
+/// `rapport_profondeur` (entrée de menu), `fiche_data` (bouton Data) et les pages Data sont des ajouts, pas des écrans refaits.
 pub(crate) fn ecrans_refaits() -> impl DoubleEndedIterator<Item = &'static str> {
-    catalogue::ORDRE_SKIN.iter().copied().filter(|n| n.starts_with("ecran_"))
+    catalogue::ORDRE_SKIN.iter().copied().filter(|n| n.starts_with("ecran_") && !matches!(*n, "ecran_data_equipe" | "ecran_data_competition"))
 }
 
 pub fn fonction(nom: &str) -> Option<&'static Fonction> {
@@ -432,10 +432,10 @@ impl Serveur {
     fn devenues_de_base(&self, s: &Sortie) {
         // ecran_prets (v2.36) : écran tout neuf, le Setup passé sur une ancienne version garde les marqueurs du joueur
         // ecran_portail, ecran_medical, ecran_profil_entraineur : pareil (v2.39) ; ecran_data_hub, fiche_data (v2.41) ; les 6 derniers (v2.43)
-        const DEVENUES: [&str; 14] = [
+        const DEVENUES: [&str; 16] = [
             "fiche_stats90", "ecran_prets", "ecran_portail", "ecran_medical", "ecran_profil_entraineur", "ecran_data_hub", "fiche_data",
             "ecran_honneurs", "ecran_vision", "ecran_avant_match", "ecran_rapport_match", "ecran_comparaison", "rapport_profondeur",
-            "popup_maj",
+            "popup_maj", "ecran_data_equipe", "ecran_data_competition", // v2.49
         ];
         if self.guru() {
             return;

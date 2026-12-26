@@ -357,15 +357,26 @@ fn chargement(a: &mut Atelier, rgb: Rgb, accent: Option<Rgb>) -> Result<String> 
     ))
 }
 
-/// stade générique de club_page_bas (PNG du skin) à la place de la texture de test inutilisée de FM
-fn poser_stade(a: &mut Atelier, png: &Path) -> Result<bool> {
-    let Some((pid, mut tt)) = texture(a, STADE_TEXTURE) else { return Ok(false) };
-    let f = std::fs::File::open(png).map_err(|e| Error(format!("stade : {e}")))?;
-    let mut dec = png::Decoder::new(std::io::BufReader::new(f));
+/// tissu (mailles translucides) du grand maillot de l'en-tête
+const TISSU: &[u8] = include_bytes!("inclus/maillot_tissu.png");
+
+/// le tissu du maillot est-il dans les fonds du jeu ? (FM : autre taille, compressée)
+pub fn tissu_pose(jeu: &Path) -> bool {
+    let png_h = u32::from_be_bytes([TISSU[20], TISSU[21], TISSU[22], TISSU[23]]) as i64;
+    Atelier::ouvrir(&jeu.join(BUNDLE))
+        .ok()
+        .and_then(|a| texture(&a, crate::entete_tuile::TISSU_TEXTURE))
+        .is_some_and(|(_, tt)| entier(&tt, "m_Height") == png_h && entier(&tt, "m_TextureFormat") == FORMAT_RGBA32)
+}
+
+/// image PNG à la place d'une texture inutilisée de FM (stade générique de club_page_bas, tissu du maillot)
+fn poser_png(a: &mut Atelier, nom: &str, png: &[u8]) -> Result<bool> {
+    let Some((pid, mut tt)) = texture(a, nom) else { return Ok(false) };
+    let mut dec = png::Decoder::new(std::io::Cursor::new(png));
     dec.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
-    let mut lecteur = dec.read_info().map_err(|e| Error(format!("stade : {e}")))?;
+    let mut lecteur = dec.read_info().map_err(|e| Error(format!("{nom} : {e}")))?;
     let mut buf = vec![0; lecteur.output_buffer_size()];
-    let info = lecteur.next_frame(&mut buf).map_err(|e| Error(format!("stade : {e}")))?;
+    let info = lecteur.next_frame(&mut buf).map_err(|e| Error(format!("{nom} : {e}")))?;
     let (l, h) = (info.width as usize, info.height as usize);
     let rgba: Vec<u8> = match info.color_type {
         png::ColorType::Rgba => buf[..l * h * 4].to_vec(),
@@ -390,12 +401,13 @@ const SALLE_MARQUEUR: &str = "backups/essai_salle_honneurs.actif";
 pub fn fonds_ecrire(skin: &Path, jeu: &Path, gardien: &Gardien, theme: Option<&Fond>) -> Result<Vec<String>> {
     // stade générique : page club ou fond du match (stade_match, 2026-12-17)
     let stade = skin.join("backups/club_page_bas.actif").is_file() || skin.join("backups/stade_match.actif").is_file();
+    let maillot = skin.join("backups/entete_fiche.actif").is_file();
     let salle = skin.join(SALLE_MARQUEUR).is_file();
     let chemin = jeu.join(BUNDLE);
     let orig = gardien.backup_path(&chemin);
     let mut msgs = Vec::new();
     let mut compet = None;
-    if theme.is_none() && !stade {
+    if theme.is_none() && !stade && !maillot {
         if orig.is_file() {
             gardien.restore(&chemin)?;
         }
@@ -407,7 +419,11 @@ pub fn fonds_ecrire(skin: &Path, jeu: &Path, gardien: &Gardien, theme: Option<&F
             msgs.extend(m);
         }
         if stade {
-            poser_stade(&mut a, &skin.join("outils/club/images/UIPickerStadeDefaut.png"))?;
+            let png = std::fs::read(skin.join("outils/club/images/UIPickerStadeDefaut.png")).map_err(|e| Error(format!("stade : {e}")))?;
+            poser_png(&mut a, STADE_TEXTURE, &png)?;
+        }
+        if maillot && !poser_png(&mut a, crate::entete_tuile::TISSU_TEXTURE, TISSU)? {
+            msgs.push("tissu du maillot : texture introuvable (le jeu a changé ?)".into());
         }
         a.sauver_dans(&chemin, gardien)?;
     }

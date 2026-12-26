@@ -6,10 +6,16 @@
 
 use super::*;
 
-const VERSION: i64 = 4;
+const VERSION: i64 = 5;
 /// px, cercle compris (44 : trop large, vu en jeu)
 const TETE: f64 = 32.0;
 const CERCLE: f64 = 2.0;
+/// joueur de la fiche (bouton Data) : px, cercle compris ; turquoise, hors de l'accent du thème (notre club)
+const TETE_FICHE: f64 = 44.0;
+const CERCLE_FICHE: f64 = 3.0;
+const COULEUR_FICHE: [f64; 4] = [0.13, 0.88, 0.78, 1.0];
+/// donné par FM au graphique ; vide dans le centre des données
+const JOUEUR_FICHE: &str = "pinTargetHandlerPlayer";
 /// classe de FM : fond = l'accent du thème
 pub(crate) const ACCENT: &str = "scattergraph_simple_geometry_highlighted";
 const FOND_TETE: [f64; 4] = [0.05, 0.06, 0.08, 1.0];
@@ -31,6 +37,7 @@ const GRAPHE_MIN: f64 = 100.0;
 const FOND_MOT: [f64; 4] = [0.05, 0.06, 0.08, 0.72];
 
 const PREFIXE: &str = "UIPickerDataHub";
+pub(crate) const NOM_LEGENDE: &str = "UIPickerDataHubLegende";
 /// notre classe (et celle de l'essai Python, à reconnaître pour la refaire ou la défaire)
 pub(crate) const MARQUES: [&str; 2] = ["uipicker-data-hub-v", "uipicker-essai-data-hub-v"];
 const MOTS: &str = "uipicker-data-hub-mots";
@@ -98,16 +105,21 @@ fn aiguillage_equipe(t: &Modele, chemin: &str) -> Result<(i64, i64, i64)> {
 
 impl P<'_> {
     /// rond à la couleur d'accent (classe FM) > rond sombre plus petit ; (dehors, dedans)
-    fn dh_cercle(&mut self, parent: i64, index: Option<usize>, cote: f64, nom: &str) -> Result<(i64, i64)> {
+    fn dh_cercle(&mut self, parent: i64, index: Option<usize>, cote: f64, bord: f64, nom: &str) -> Result<(i64, i64)> {
         let dehors = self.boite_en(parent, rond(cote), &["flex-no-shrink-class", ACCENT], nom, index)?;
-        let fond = fus(rond(cote - 2.0 * CERCLE), css! { "background-color" => FOND_TETE });
+        let fond = fus(rond(cote - 2.0 * bord), css! { "background-color" => FOND_TETE });
         let dedans = self.boite_en(dehors, fond, &[], &format!("{nom}Fond"), None)?;
         Ok((dehors, dedans))
     }
 
     /// cercle d'accent > bouton de FM (fiche du joueur) > photo de FM ; joueur = chemin de la personne
     fn dh_tete(&mut self, parent: i64, index: Option<usize>, joueur: &str) -> Result<()> {
-        let (_, dedans) = self.dh_cercle(parent, index, TETE, &format!("{PREFIXE}Tete"))?;
+        self.dh_tete_de(parent, index, joueur, TETE, CERCLE, "Tete").map(|_| ())
+    }
+
+    /// le cercle du dehors
+    fn dh_tete_de(&mut self, parent: i64, index: Option<usize>, joueur: &str, tete: f64, bord: f64, nom: &str) -> Result<i64> {
+        let (dehors, dedans) = self.dh_cercle(parent, index, tete, bord, &format!("{PREFIXE}{nom}"))?;
         let (g, cellule) = self.trouver(POINT_GRAND, "PlayerPortraitCell", |t, r| t.template_alias(r) == "PlayerPortraitCell")?;
         let rm = g.t.parent_de(cellule).ok_or_else(|| absent("PlayerPortraitCell"))?;
         let maps = mappings(&g.t, rm);
@@ -123,7 +135,7 @@ impl P<'_> {
         vider(&mut self.o.t, rm);
         sd_set(&mut self.o.t, rm, "Mappings", Value::List(vec![pers, personne, equipe]));
 
-        let cote = TETE - 2.0 * CERCLE;
+        let cote = tete - 2.0 * bord;
         let taille = || css! { "width" => cote, "height" => cote, "flex-shrink" => 0 };
         // 2 modèles de FM s'appellent PlayerPortraitCell : celui du nuage a le bouton (clic = fiche du joueur)
         let s = self.c.l.ouvrir_si("PlayerPortraitCell", &|t| a_nom(t, "CellButton"))?.ok_or_else(|| absent("#CellButton"))?;
@@ -141,7 +153,46 @@ impl P<'_> {
         let (i, ph) = self.trouver("ScatterChartPlayerTeamGeometryTooltip", "PersonPicture", |t, r| t.template_alias(r) == "PersonPicture")?;
         let photo = self.greffer(&i, ph, bt, vec![])?;
         regle_vide(&mut self.o.t, photo);
-        self.style(photo, taille())
+        self.style(photo, taille())?;
+        Ok(dehors)
+    }
+
+    /// nuage de la fiche (bouton Data) : la tête du joueur affiché par-dessus son point ; rien ailleurs
+    fn dh_joueur_fiche(&mut self) -> Result<()> {
+        let zone = self.du_nom(None, "player-binding")?;
+        let racine = self.cherche(None, "paramètres du point", |t, r| {
+            t.sd(r).and_then(|d| d.get("Parameters")).and_then(Value::as_list).is_some_and(|l| l.iter().any(|p| txt(p, "name") == "ourteam"))
+        });
+        let ajout = |l: &mut Vec<Value>| -> Result<()> {
+            let mut p = l.iter().find(|p| txt(p, "name") == "ourteam").cloned().ok_or_else(|| absent("paramètre ourteam"))?;
+            p.set("name", Value::from(JOUEUR_FICHE));
+            p.set("type", mapv(vec![("id", Value::Int(TYPE_PERSONNE))]));
+            l.push(p);
+            Ok(())
+        };
+        match racine {
+            Ok(r) => ajout(self.o.t.sd_mut(r).and_then(|d| d.get_mut("Parameters")).and_then(Value::as_list_mut).ok_or_else(|| absent("paramètres"))?)?,
+            // en composant de la racine (BindingRoot)
+            Err(_) => {
+                let comps: Vec<i64> = self.o.t.parcours(None).into_iter()
+                    .flat_map(|r| self.o.t.sd(r).and_then(|d| d.get("m_components")).and_then(Value::as_list).map(<[Value]>::to_vec).unwrap_or_default())
+                    .filter_map(|c| c.get("rid").and_then(Value::as_i64)).collect();
+                let c = comps.into_iter().find(|&c| self.o.t.type_ref(c).is_some_and(|x| x.starts_with("BindingRootComponent")))
+                    .ok_or_else(|| absent("BindingRoot du point"))?;
+                ajout(self.o.t.reference_mut(c).and_then(|x| x.get_mut("data")).and_then(|d| d.get_mut("Parameters"))
+                    .and_then(Value::as_list_mut).ok_or_else(|| absent("paramètres"))?)?;
+            }
+        }
+        let v = visible_identique(&mut self.o, self.src, zone, "data.Player.UniqueId", &format!("{JOUEUR_FICHE}.UniqueId"), &format!("{PREFIXE}Fiche"))?;
+        // absolu et centré : la taille du point ne change pas
+        let moitie = -TETE_FICHE / 2.0;
+        self.style(v, css! {
+            "position" => "absolute", "left" => pct(50.0), "top" => pct(50.0), "width" => TETE_FICHE, "height" => TETE_FICHE,
+            "margin-left" => moitie, "margin-top" => moitie,
+        })?;
+        let dehors = self.dh_tete_de(v, None, "data.Player", TETE_FICHE, CERCLE_FICHE, "FicheTete")?;
+        garder_classes(&mut self.o.t, dehors, |c| c != ACCENT);
+        self.style(dehors, css! { "background-color" => COULEUR_FICHE })
     }
 
     fn dh_point_grand(&mut self) -> Result<()> {
@@ -160,8 +211,9 @@ impl P<'_> {
         let c = self.boite_en(sw, centre(), &[], &format!("{PREFIXE}Equipe0"), None)?;
         self.o.t.cloner(logo, c, None)?;
         let c = self.boite_en(sw, centre(), &[], &format!("{PREFIXE}Equipe1"), None)?;
-        let dedans = self.dh_cercle(c, None, 34.0, &format!("{PREFIXE}Logo"))?.1;
-        self.o.t.deplacer(logo, dedans, None)
+        let dedans = self.dh_cercle(c, None, 34.0, CERCLE, &format!("{PREFIXE}Logo"))?.1;
+        self.o.t.deplacer(logo, dedans, None)?;
+        self.dh_joueur_fiche()
     }
 
     fn dh_point_simple(&mut self) -> Result<()> {
@@ -285,7 +337,7 @@ impl P<'_> {
         );
         let parent = self.o.t.parent_de(titre).ok_or_else(|| absent("#Title"))?;
         let r = crate::staff::text_static(&mut self.o.t, resume, parent, &texte, None)?;
-        sd_set(&mut self.o.t, r, "name", Value::from(format!("{PREFIXE}Legende")));
+        sd_set(&mut self.o.t, r, "name", Value::from(NOM_LEGENDE));
         fixer_classes(&mut self.o.t, r, &["body-sm", "global-text-secondary"]);
         Ok(())
     }

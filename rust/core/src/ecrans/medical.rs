@@ -134,7 +134,7 @@ impl P<'_> {
     }
 
     /// page Résumé de la saison : gravités et courbe des blessures
-    fn m_bilan(&mut self, tu: i64) -> Result<()> {
+    pub(super) fn m_bilan(&mut self, tu: i64) -> Result<()> {
         const CLASSE: &str = "medicial-injury-history-state4";
         let r = self.copier("MedicalCentreSeasonSummaryInjuriesBlock", "saison", tu, css! { "flex-shrink" => 0 }, |t, r| {
             t.classes(r).iter().any(|c| c == CLASSE)

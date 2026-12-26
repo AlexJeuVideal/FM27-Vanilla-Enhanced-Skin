@@ -21,14 +21,14 @@ pub(super) const HAUT_LIGNE: f64 = 38.0;
 /// option « texte plus grand » : au moins ça (photo de 34 px entière)
 const LIGNE_LISIBLE: f64 = 34.0;
 pub(super) const LIGNE_MAX: f64 = 72.0;
-const PHOTO: f64 = 34.0;
+pub(super) const PHOTO: f64 = 34.0;
 /// %, largeur du panneau de gauche
 pub(super) const PART_UNE: f64 = 42.0;
 /// px, à gauche d'une ligne : le « i » de FM, hors du bouton (qui prendrait la souris)
 const PLACE_I: f64 = 32.0;
 /// n° de la stat choisie (0 = la première)
 const VAR_STAT: &str = "uipickerstatenvue";
-pub(super) const NOMBRES: [&str; 10] = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
+pub(crate) const NOMBRES: [&str; 10] = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
 /// px, px, % de la grande actu ; elle cède la place à la liste (Grand)
 const HAUT_ACTU: (f64, f64, f64) = (230.0, 130.0, 58.0);
 /// px (88 chez FM, image de 64)
@@ -413,7 +413,7 @@ impl P<'_> {
     }
 
     /// la photo des cartes de l'effectif (pyramide), pour la personne « binding »
-    fn q_portrait(&mut self, parent: i64, cote: f64) -> Result<()> {
+    pub(crate) fn q_portrait(&mut self, parent: i64, cote: f64) -> Result<()> {
         let src = self.src;
         let r = premier(&src.s, Some(src.btn), |r| typ(&src.s, r) == "BindingRemapper").ok_or_else(|| absent("photo du joueur"))?;
         let ph = self.o.t.cloner_externe(&src.s, r, parent, None)?;
@@ -427,20 +427,20 @@ impl P<'_> {
     }
 
     /// une ligne du sélecteur : photo, stat, joueur, valeur ; le clic est posé par q_stats
-    pub(super) fn q_ligne_modele(&mut self) -> Result<()> {
-        let css = css! { "height" => HAUT_LIGNE, "flex-direction" => "row", "align-items" => "center", "padding-right" => 12 };
-        let (_, joueur) = self.q_base_stat(&format!("{PREFIXE}Infos-Ligne"), css! { "height" => HAUT_LIGNE }, css)?;
+    pub(crate) fn q_ligne_modele(&mut self, haut: f64, cote: f64) -> Result<(i64, i64)> {
+        let css = css! { "height" => haut, "flex-direction" => "row", "align-items" => "center", "padding-right" => 12 };
+        let (case, joueur) = self.q_base_stat(&format!("{PREFIXE}Infos-Ligne"), css! { "height" => haut }, css)?;
         let i = self.boite(joueur, css! { "width" => PLACE_I, "flex-shrink" => 0, "align-items" => "center" }, &[])?;
         let v = self.m_si(i, "hasPlayer", false, css! { "align-self" => "center" })?;
         self.p_info(v)?;
-        let photo = self.boite(joueur, css! { "width" => PHOTO, "height" => PHOTO, "flex-shrink" => 0, "margin-right" => 10 }, &[])?;
+        let photo = self.boite(joueur, css! { "width" => cote, "height" => cote, "flex-shrink" => 0, "margin-right" => 10 }, &[])?;
         let v = self.m_si(photo, "hasPlayer", false, vec![])?;
-        self.q_portrait(v, PHOTO)?;
+        self.q_portrait(v, cote)?;
         let col = self.colonne(joueur, fus(souple(), css! { "align-self" => "stretch", "justify-content" => "center" }))?;
         self.texte_lie("stats.LongString", col, &FORT_LIGNE, css! { "flex-shrink" => 0 })?;
         self.texte_lie("binding.Name", col, &GRIS_LIGNE, css! { "flex-shrink" => 0 })?;
         self.q_valeur(joueur, css! { "min-width" => 52, "flex-shrink" => 0, "align-items" => "flex-end" }, 20.0)?;
         self.p_laisser_passer(joueur);
-        Ok(())
+        Ok((case, joueur))
     }
 }

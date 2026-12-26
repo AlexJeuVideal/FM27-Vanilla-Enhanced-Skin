@@ -67,7 +67,7 @@ fn vers(t: &Modele, r: i64, guid: &str) -> bool {
 }
 
 /// texte fixe dans les surcharges d'un modèle inclus
-pub(super) fn texte_inclus(t: &mut Modele, r: i64, texte: &str) {
+pub(crate) fn texte_inclus(t: &mut Modele, r: i64, texte: &str) {
     let surcharges = t.elem(r).and_then(|e| e.get("m_SerializedDataOverride")).and_then(Value::as_list).unwrap_or(&[]);
     let rids: Vec<i64> = surcharges.iter().filter_map(|s| va(s, &["m_SerializedData", "rid"]).and_then(Value::as_i64)).collect();
     for rid in rids {
@@ -108,7 +108,7 @@ impl P<'_> {
         Ok(())
     }
 
-    fn q_pastille(&mut self, parent: i64, lettre: &str, couleur: [f64; 4], css: Css) -> Result<()> {
+    pub(crate) fn q_pastille(&mut self, parent: i64, lettre: &str, couleur: [f64; 4], css: Css) -> Result<()> {
         let base = css! {
             "width" => 22, "height" => 22, "border-radius" => 2, "flex-shrink" => 0, "align-items" => "center",
             "justify-content" => "center", "background-color" => couleur,
@@ -119,7 +119,7 @@ impl P<'_> {
     }
 
     /// victoire, nul, défaite
-    fn q_lettres(&self) -> [String; 3] {
+    pub(crate) fn q_lettres(&self) -> [String; 3] {
         [self.tx("V", "W"), self.tx("N", "D"), self.tx("D", "L")]
     }
 

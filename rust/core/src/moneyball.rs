@@ -38,12 +38,12 @@ pub const REFAITES: [&str; 2] = ["entete_fiche", "fiche_joueur_plus"];
 
 // ---------------------------------------------------------------- mb_fiche
 const MODELE: &str = "PlayerAttributesLargeBlock";
-const VERSION: f64 = 45.0; // 45 (2026-12-25) : 57 stats dans la vue Stats ; 44 (2026-12-24) : pizza lissée ; 43 (2026-12-23) : Pizza / Stats toujours sur une ligne ; 42 (2026-12-22) : pizza moderne, bouton Pizza / Stats dans l'en-tête d'Infos ; 37 (2026-12-13) : vue liste forcée (polygonselected) ; 36 : jauge de la tactique alignée
+const VERSION: f64 = 46.0; // 46 (2026-12-26) : couleurs des pages Data ; 45 (2026-12-25) : 57 stats dans la vue Stats ; 44 (2026-12-24) : pizza lissée ; 43 (2026-12-23) : Pizza / Stats toujours sur une ligne ; 42 (2026-12-22) : pizza moderne, bouton Pizza / Stats dans l'en-tête d'Infos ; 37 (2026-12-13) : vue liste forcée (polygonselected) ; 36 : jauge de la tactique alignée
 const ALIGN_CONTENT: i64 = 131072;
 const FLEX_WRAP: i64 = 131086;
 const VISIBILITE: i64 = 65551;
 const NOM: &str = "UIPickerMoneyball";
-const CLASSE: &str = "uipicker-essai-moneyball-fiche-v45";
+const CLASSE: &str = "uipicker-essai-moneyball-fiche-v46";
 /// enveloppe de la variable « Pizza / Stats » autour du panneau et d'Infos
 /// déclare le choix Pizza / Stats autour du panneau ET d'Infos (fiche, infobulle)
 const NOM_VUE_INFOS: &str = "UIPickerMbVueInfos";
@@ -79,7 +79,7 @@ const SRC_BOUTONS: &str = "TeamReportFormationAnalysisBlock_16x10";
 const SRC_REGLEUR: &str = "ControllerIconRow";
 const SRC_ENTIER_CHEMIN: &str = "SeasonStats.GamesPlayed";
 const FN_REGLER_SI: &str = "c4a44b7871191264db60b54fb75c714a";
-const FN_ECHELLE: &str = "94056b2f118d57847ae873765a561038";
+pub(crate) const FN_ECHELLE: &str = "94056b2f118d57847ae873765a561038";
 const FN_JAUGE: &str = "0a1b3b6864475614e929acbce62c0c53";
 
 const ECART_DEG: f64 = 1.2;
@@ -95,12 +95,13 @@ const CLASSE_COL_LARGE: &str = "uipicker-mb-col-large";
 const LARGEUR_COL_FM_PLUS: f64 = 400.0;
 const LARGEUR_COL_MOYEN: f64 = 460.0;
 
+/// couleurs de poste de FM, celles des pages Data, éclaircies pour rester lisibles en texte
 const GENRES: [(&str, [f64; 3]); 5] = [
-    ("Attaque", [0.95, 0.42, 0.62]),
-    ("Création", [0.33, 0.62, 0.98]),
-    ("Défense", [0.68, 0.50, 0.98]),
-    ("Physique", [0.30, 0.80, 0.82]),
-    ("Gardien", [0.85, 0.85, 0.85]),
+    ("Attaque", [0.88, 0.40, 0.66]),
+    ("Création", [0.69, 0.50, 0.93]),
+    ("Défense", [0.15, 0.68, 0.60]),
+    ("Physique", [0.36, 0.62, 0.90]),
+    ("Gardien", [0.62, 0.62, 0.78]),
 ];
 
 fn genre(cle: &str) -> usize {
@@ -254,7 +255,9 @@ static LANGUE: std::sync::RwLock<(String, Vec<(String, String)>)> = std::sync::R
 
 /// Langue du skin pour les textes posés : `suffixe` = `langue.SUFFIXE` (vide en français), `traduire(fr, en)`.
 pub fn regler_langue(suffixe: &str, traduire: impl Fn(&str, &str) -> String) {
-    let v = TEXTES.iter().copied().chain(stats_plus::textes()).map(|(fr, en)| (fr.to_string(), traduire(fr, en))).collect();
+    let mut v: Vec<(String, String)> =
+        TEXTES.iter().copied().chain(stats_plus::textes()).map(|(fr, en)| (fr.to_string(), traduire(fr, en))).collect();
+    v.extend(stats90::poste::NOMS.iter().map(|(cle, fr, en)| (stats90::poste::cle_courte(cle), traduire(fr, en))));
     if let Ok(mut l) = LANGUE.write() {
         *l = (suffixe.to_string(), v);
     }
@@ -677,12 +680,12 @@ fn poser_args_fn(f: &mut Value, args: &[(Vec<u8>, Vec<u8>)]) {
     }
 }
 
-fn args_de(t: &Modele, r: i64, cle: &str) -> Result<Vec<(Vec<u8>, Vec<u8>)>> {
+pub(crate) fn args_de(t: &Modele, r: i64, cle: &str) -> Result<Vec<(Vec<u8>, Vec<u8>)>> {
     let f = t.sd(r).and_then(|sd| vf(sd, cle)).ok_or_else(|| Error(format!("{cle} absent")))?;
     args_fn(f)
 }
 
-fn poser_args(t: &mut Modele, r: i64, cle: &str, args: &[(Vec<u8>, Vec<u8>)]) {
+pub(crate) fn poser_args(t: &mut Modele, r: i64, cle: &str, args: &[(Vec<u8>, Vec<u8>)]) {
     if let Some(f) = t.sd_mut(r).and_then(|sd| vf_mut(sd, cle)) {
         poser_args_fn(f, args);
     }
@@ -695,9 +698,9 @@ fn chemin_arg(p: &str) -> Vec<u8> {
     out
 }
 
-const T_CHEMIN: &[u8] = b"SI.VisualScripting.GenericVisualArg`1[SI.Bindable.BindingPath]";
-const T_SINGLE: &[u8] = b"SI.VisualScripting.SingleVisualArg";
-const T_BOOL: &[u8] = b"SI.VisualScripting.BooleanVisualArg";
+pub(crate) const T_CHEMIN: &[u8] = b"SI.VisualScripting.GenericVisualArg`1[SI.Bindable.BindingPath]";
+pub(crate) const T_SINGLE: &[u8] = b"SI.VisualScripting.SingleVisualArg";
+pub(crate) const T_BOOL: &[u8] = b"SI.VisualScripting.BooleanVisualArg";
 const T_INT: &[u8] = b"SI.VisualScripting.Int32VisualArg";
 
 fn remplacer_tout(h: &[u8], a: &[u8], n: &[u8]) -> Vec<u8> {
@@ -2269,7 +2272,7 @@ const NOM_BULLE: &str = "UIPickerMoneyballBulle";
 const CLASSE_INFOS: &str = "uipicker-mb-infos-aere";
 const NOM_TRAIT: &str = "UIPickerMoneyballTraitPiedsBulle";
 const NOM_PIEDS: &str = "UIPickerMoneyballPiedsBulle";
-const CLASSE_BULLE: &str = "uipicker-essai-moneyball-bulle-v22";
+const CLASSE_BULLE: &str = "uipicker-essai-moneyball-bulle-v23";
 const CLASSE_HAUTE: &str = "uipicker-mb-bulle-haute";
 pub const TUILES_BUNDLE: &str = "ui-tileslayouts_assets_all.bundle";
 const COMPOSITION: &str = "PlayerReportTooltipGridComposition";
@@ -2657,7 +2660,7 @@ fn role_retirer(l: &Lecture) -> Result<Etape> {
 // ---------------------------------------------------------------- mb_partout
 const PARTOUT_VERSION: f64 = 21.0; // 21 (2026-12-24) : pizza lissée ; 20 (2026-12-22) : pizza moderne ; 16 : PortalAbilityTablesTemplate (mail d'entraînement) dans VIDES ; 15 : vue liste forcée (polygonselected)
 const NOM_PARTOUT: &str = "UIPickerMoneyballPartout";
-const CLASSE_PARTOUT: &str = "uipicker-essai-moneyball-partout-v21";
+const CLASSE_PARTOUT: &str = "uipicker-essai-moneyball-partout-v22";
 const MODELES_PARTOUT: [&str; 6] = [
     "AttributesTableTemplateIndividualTraining",
     "ScoutingReportBlock_Large",
@@ -3039,7 +3042,7 @@ fn partout_retirer(l: &Lecture) -> Result<Etape> {
 // ---------------------------------------------------------------- mb_comparaison
 const NOM_COMP: &str = "UIPickerMoneyballComparaison";
 const NOM_ENVELOPPE: &str = "UIPickerMoneyballComparaisonVue";
-const CLASSE_COMP: &str = "uipicker-essai-moneyball-comparaison-v15";
+const CLASSE_COMP: &str = "uipicker-essai-moneyball-comparaison-v16";
 const ONGLET: &str = "OnThePitchComparisonAttributesTab";
 const ENSEMBLE: &str = "PlayerAttributesComparison";
 const JOUEURS: [&str; 2] = ["selectedleftplayer.", "selectedrightplayer."];

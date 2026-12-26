@@ -6,7 +6,9 @@
 
 use super::*;
 
-const CLASSE_PIZZA: &str = "uipicker-pizza-moderne-v3";
+const CLASSE_PIZZA: &str = "uipicker-pizza-moderne-v4";
+/// classes des bandes (piste, parts, liseré)
+pub(super) const PREFIXE: &str = "uipicker-pizza-";
 /// centre évidé (part du rayon) : valeur 0 = au bord du creux
 const CREUX: f64 = 0.14;
 /// FM ne lisse pas les côtés d'une part : séparations de la couleur de la tuile, (largeur, opacité) du plus large au plus net
@@ -34,6 +36,10 @@ pub(in crate::moneyball) struct Dessin {
     textes: Option<(f64, f64)>,
     /// étiquettes réparties en hauteur de chaque côté (petites places : elles se toucheraient en haut et en bas)
     colonnes: bool,
+    /// du disque au coin de l'étiquette
+    ecart: f64,
+    /// noms courts ([`poste::NOMS`])
+    courts: bool,
 }
 
 /// diamètre et demi-hauteur maximum d'une étiquette (17 = noms encore lisibles dans les petites places)
@@ -49,7 +55,7 @@ impl Dessin {
         let gonfle = GONFLE[mode];
         // comme un texte de FM à l'écran (16 et 12 px), sans dépasser la hauteur de l'étiquette
         let tailles = |h: f64| ((0.905 * h / gonfle).min(16.0 / echelle), (0.667 * h / gonfle).min(12.0 / echelle));
-        let mut d = Dessin { diametre, haut, textes: Some(tailles(haut)), colonnes: false };
+        let mut d = Dessin { diametre, haut, textes: Some(tailles(haut)), colonnes: false, ecart: ECART_ETIQ, courts: false };
         let n = stats.len();
         let petit = tailles(haut).1 * gonfle;
         let boites: Vec<[f64; 4]> = stats
@@ -71,9 +77,16 @@ impl Dessin {
         d
     }
 
-    /// (x, y, côté) de l'étiquette k : son coin le plus proche est à ECART_ETIQ du disque
+    /// petite place en affichage Petit, noms courts
+    pub(super) fn petit(diametre: f64) -> Self {
+        let haut = 19.0;
+        let textes = Some((0.905 * haut / GONFLE[2], 0.667 * haut / GONFLE[2]));
+        Dessin { diametre, haut, textes, colonnes: true, ecart: 10.0, courts: true }
+    }
+
+    /// (x, y, côté) de l'étiquette k : son coin le plus proche est à `ecart` du disque
     fn point(&self, g: &Geo, k: usize, n: usize) -> (f64, f64, f64) {
-        let d = self.diametre / 2.0 + ECART_ETIQ;
+        let d = self.diametre / 2.0 + self.ecart;
         if self.colonnes {
             let droite = n.div_ceil(2); // à gauche, du bas vers le haut
             let (cote, i, m) = if k < droite { (1.0, k, droite) } else { (-1.0, n - 1 - k, n - droite) };
@@ -107,7 +120,16 @@ pub(in crate::moneyball) fn regles_classes(
     g: &Geo,
     poser: fn(&mut Feuille, &str, Props) -> Result<()>,
 ) -> Result<()> {
-    let rayon = mesures(g).0 / 2.0;
+    regles_bandes(f, mesures(g).0, PREFIXE, poser)
+}
+
+pub(super) fn regles_bandes(
+    f: &mut Feuille,
+    diametre: f64,
+    prefixe: &str,
+    poser: fn(&mut Feuille, &str, Props) -> Result<()>,
+) -> Result<()> {
+    let rayon = diametre / 2.0;
     let mut bandes = vec![
         ("piste".to_string(), rayon * (1.0 - CREUX), [1.0, 1.0, 1.0], 0.05),
         ("lisere".to_string(), LISERE, [0.95, 0.96, 0.97], 0.9),
@@ -121,7 +143,7 @@ pub(in crate::moneyball) fn regles_classes(
     for (quoi, largeur, couleur, alpha) in bandes {
         poser(
             f,
-            &format!("uipicker-pizza-{quoi}"),
+            &format!("{prefixe}{quoi}"),
             vec![
                 (-1, "--track-width".into(), vec![(2, fl(largeur))]),
                 (-1, "--track-colour".into(), rien()),
@@ -236,7 +258,7 @@ pub(in crate::moneyball) fn separations(t: &mut Modele, f: &mut Feuille, pv: i64
     Ok(())
 }
 
-/// valeur en gros, nom en petit ; le coin le plus proche est à ECART_ETIQ du disque, le texte part vers l'extérieur
+/// valeur en gros, nom en petit ; le coin le plus proche est à `ecart` du disque, le texte part vers l'extérieur
 #[allow(clippy::too_many_arguments)]
 fn etiquette(c: &Ctx, t: &mut Modele, f: &mut Feuille, pv: i64, k: usize, n: usize, cle: &str, dessin: &Dessin) -> Result<bool> {
     let (x, y, cote) = dessin.point(&c.g, k, n);
@@ -265,6 +287,9 @@ fn etiquette(c: &Ctx, t: &mut Modele, f: &mut Feuille, pv: i64, k: usize, n: usi
     let (v, ok) = valeur_stat(c, t, boite, cle)?;
     t.set_classes(v, vec!["heading-small-16px".into(), "global-text-primary".into()]);
     let nom = texte_fixe(t, &c.src.nombre, boite, stat(cle).1, &["body-xs-regular", "global-text-secondary"])?;
+    if dessin.courts {
+        poste::ecrire_texte(t, nom, &poste::nom_court(cle));
+    }
     let mut css = vec![("color", rgba(GENRES[genre(cle)].1, 1.0))];
     if let Some((gros, petit)) = dessin.textes {
         css.push(("font-size", fl(petit)));
@@ -334,7 +359,7 @@ pub(super) fn moderniser(c: &Ctx, t: &mut Modele, f: &mut Feuille) -> Result<usi
     let mut erreurs = 0;
     for (i, &pv) in postes.iter().enumerate() {
         let reduit = MODES_FICHE[i / POSTES.len()].0 < 1.0;
-        let dessin = Dessin { diametre, haut, textes: reduit.then_some(TAILLES_REDUIT), colonnes: false };
+        let dessin = Dessin { diametre, haut, textes: reduit.then_some(TAILLES_REDUIT), colonnes: false, ecart: ECART_ETIQ, courts: false };
         erreurs += dessiner(c, t, f, pv, POSTES[i % POSTES.len()].1, &dessin)?;
     }
     une_fois(t, f, debut);

@@ -9,7 +9,7 @@ use std::collections::{HashMap, HashSet};
 
 use crate::etat_esprit::{nouveau_visible, premier};
 use crate::hors_defaut::make_visible;
-use crate::maillot_dos;
+use crate::club_page_bas::{a_arguments, binding_path_bytes, image_fixe, muter_arguments, photo_club, remplacer_arg_val};
 use crate::modele::{Modele, octets};
 use crate::pastilles;
 use crate::pouces::{arguments_de, poser_arguments};
@@ -19,7 +19,7 @@ use crate::staff::{Lecture, Ouvert, path_arg};
 use crate::style_mediatique::paths_in;
 use crate::styles::{Feuille, propriete};
 use crate::typetree::{Error, Result};
-use crate::uiargs::{arg_type, make_comparison_binding};
+use crate::uiargs::{arg_type, build_args, make_comparison_binding, parse_args};
 use crate::value::Value;
 
 pub const MODELE: &str = "PlayerReportHeader";
@@ -27,7 +27,7 @@ pub const MODELE_RAPPORT: &str = "PlayerReportHeaderScoutSection";
 pub const MODELE_TUILE_AGENT: &str = "PlayerAgentReportTile_2x2";
 
 const PREFIXE: &str = "UIPickerEnteteTuile";
-const VERSION: u32 = 47; // v47 : 2e nationalité descendue (gomez Large, DECALAGE_NAT2_LARGE)
+const VERSION: u32 = 48; // v48 : grand maillot floqué (Moyen / Petit)
 const DECALAGE_NAT2_LARGE: f64 = 2.0;
 const CONTENEUR: &str = "report-player-full-header-max";
 const CL_CARTE: &str = "uipicker-entete-carte";
@@ -68,7 +68,24 @@ const GOMEZ_HAUT_NOM_MS: f64 = 28.0;
 const GOMEZ_MARGE: f64 = 16.0;
 const GOMEZ_LIBELLE: f64 = 112.0;
 const MEDIAS_CHEMIN: &str = "person.MediaDescription";
-const MAILLOT_KIT: &str = "person.Team.KitHome";
+/// bloc de FM recopié (couleurs du kit, kit du gardien et joueur sans club gérés par FM)
+const MAILLOT_SOURCE: &str = "BiographyPortraitMedium";
+/// tissu : texture de FM citée par aucun écran, remplacée par `theme_fond::poser_tissu`
+pub(crate) const TISSU_TEXTURE: &str = "efl_carabao_skin_fm26";
+const TISSU_GUID: &str = "b818f4fef8cd34044adff430362d0e40";
+/// FM ne recalcule pas son aiguillage « tiret / numéro » quand le joueur change : numéro lu en direct
+const MAILLOT_NUMERO: &str = "Person.SquadNumberBlankIfInvalid";
+const MAILLOT_NOM_MINI: f64 = 13.0;
+const MAILLOT_ECART: f64 = 5.0;
+/// × taille du n° : la police de FM dessine plus haut que le milieu de sa ligne (mesuré en jeu)
+const MAILLOT_DESCENTE: f64 = 0.14;
+/// vers la droite, centre mesuré en jeu
+const MAILLOT_DROITE: f64 = 2.0;
+/// px vides à gauche de la tête dans la photo : le nom ne va jamais plus loin
+const PHOTO_VIDE: f64 = 22.0;
+/// hauteur de la photo de FM en Moyen / Petit (mesurée)
+const PHOTO_HAUT: f64 = 181.0;
+const ID_TAILLE_AUTO: i64 = 65547;
 const GOMEZ_PC_PLUS: f64 = 150.0;
 const GOMEZ_PC_PAR_RANGEE: f64 = 6.0;
 const GOMEZ_PC_PLUS_LARGE: f64 = 80.0;
@@ -76,16 +93,9 @@ const PC_ECHELLE_MEDIUM: f64 = 1.3;
 const PC_PAR_RANGEE_GROS: f64 = 5.0;
 const GOMEZ_NIVEAU_DECALE: f64 = 30.0;
 const GOMEZ_CLUB_LARGE: f64 = 130.0;
-const MAILLOT_NUMERO: [f64; 4] = [1.0, 1.0, 1.0, 0.96];
 const PHOTO_RAPPORT: f64 = 0.8;
 const GOMEZ_ECART_LARGE: f64 = 2.0;
 const GOMEZ_ECART_LARGE_2C: f64 = 2.0;
-const MAILLOT_DEGRADE: i64 = 0;
-const MAILLOT_SANS_CLUB: [f64; 4] = [0.45, 0.47, 0.50, 1.0];
-const MAILLOT_FONDU: f64 = 12.0;
-const MAILLOT_ECHELLE: f64 = 0.95;
-const MAILLOT_DESCENTE: f64 = 0.08;
-const MAILLOT_NUMERO_TAILLE: f64 = 0.83;
 const NUMERO_BADGE: &str = "data_display-player-report-header-squad-number";
 const OR: [f64; 4] = [0.95, 0.71, 0.11, 1.0];
 const NUMERO_COULEUR: [f64; 4] = [0.0, 0.0, 0.0, 0.30];
@@ -113,7 +123,6 @@ const CELLULE: (f64, f64) = (6.0, 10.0);
 const CLUB: &str = "PlayerReportHeaderMaxTeamSection";
 const STATUT: &str = "PlayerTransferStatusTile_2x2";
 const STATUT_CADRES: [&str; 2] = ["transfer-status-text", "loan-status-text"];
-const MAILLOT_SETTER_SOURCE: (&str, &str) = ("TacticalTweakPlayerRow", "shirt-badge");
 const FOND_SANS_CLUB: &str = "UIPickerFondSansClub";
 const NOM_BOUTON_TUILE_AGENT: &str = "UIPickerEnteteTuileBoutonAgent-v11";
 const CL_BOUTON_AGENT: &str = "uipicker-agent-libelle-v2";
@@ -230,6 +239,24 @@ pub struct TextesEntete {
     pub ajouter_shortlist: String,
 }
 
+/// Grand maillot floqué (Moyen / Petit) : largeur réservée, hauteur, dessous de la photo, tailles du nom et du n°,
+/// hauteur en Moyen (bas du maillot = bas de la ligne « Aucune sélection »).
+#[derive(Clone, Copy)]
+struct Flocage {
+    w: f64,
+    h: f64,
+    dessous: f64,
+    nom: f64,
+    num: f64,
+    moyen: f64,
+}
+
+impl Flocage {
+    fn echelle(&self, moyen: bool) -> f64 {
+        if moyen { self.moyen / self.h } else { 1.0 }
+    }
+}
+
 #[derive(Clone, Copy)]
 struct Dims {
     poly: (f64, f64),
@@ -240,9 +267,7 @@ struct Dims {
     poids_statut_niveau: Option<(f64, f64)>,
     num_police: f64,
     num_nom: f64,
-    maillot_w: f64,
-    maillot_h: f64,
-    maillot_police: f64,
+    maillot: Flocage,
 }
 
 fn dims_de(alias: &str) -> Option<Dims> {
@@ -256,9 +281,7 @@ fn dims_de(alias: &str) -> Option<Dims> {
             poids_statut_niveau: Some((1.75, 2.65)),
             num_police: 88.0,
             num_nom: 24.0,
-            maillot_w: 112.0,
-            maillot_h: 112.0,
-            maillot_police: 54.0,
+            maillot: Flocage { w: 160.0, h: 160.0, dessous: 48.0, nom: 27.0, num: 100.0, moyen: 176.0 },
         }),
         "report-player-banner-mid" => Some(Dims {
             poly: (246.0, 184.0),
@@ -269,9 +292,7 @@ fn dims_de(alias: &str) -> Option<Dims> {
             poids_statut_niveau: None,
             num_police: 80.0,
             num_nom: 22.0,
-            maillot_w: 104.0,
-            maillot_h: 104.0,
-            maillot_police: 50.0,
+            maillot: Flocage { w: 152.0, h: 156.0, dessous: 46.0, nom: 26.0, num: 96.0, moyen: 176.0 },
         }),
         "report-player-banner-min" => Some(Dims {
             poly: (224.0, 150.0),
@@ -282,9 +303,7 @@ fn dims_de(alias: &str) -> Option<Dims> {
             poids_statut_niveau: None,
             num_police: 66.0,
             num_nom: 21.0,
-            maillot_w: 92.0,
-            maillot_h: 92.0,
-            maillot_police: 44.0,
+            maillot: Flocage { w: 130.0, h: 148.0, dessous: 42.0, nom: 23.0, num: 82.0, moyen: 163.0 },
         }),
         _ => None,
     }
@@ -655,49 +674,50 @@ fn numero(t: &mut Modele, f: &mut Feuille, src: &Ouvert, nom_txt: i64, parent: i
     Ok(num)
 }
 
-fn numero_kit_setter(l: &Lecture, t: &mut Modele, f: &mut Feuille, parent: i64, zone: &Css) -> Result<Option<i64>> {
-    let Some(s) = l.ouvrir(MAILLOT_SETTER_SOURCE.0, false)? else { return Ok(None) };
-    let Some(r) = premier(&s.t, None, |m, r| m.nom(r) == MAILLOT_SETTER_SOURCE.1 && m.type_name(r).ends_with("SIStyleSetter")) else {
-        return Ok(None);
-    };
-    let st = cloner_src(&s, t, f, r, parent, None)?;
-    for k in t.enfants(st) {
-        t.retirer(k);
+/// Aiguillages « tiret / numéro » du maillot remplacés par leur texte du numéro, lu en direct ; combien.
+fn numero_direct(t: &mut Modele, bloc: i64) -> Result<usize> {
+    let motif = b"Person.SquadNumber";
+    let sws: Vec<i64> = t
+        .parcours(Some(bloc))
+        .into_iter()
+        .filter(|&r| {
+            t.type_name(r).ends_with("BindableSwitchElement")
+                && t.sd(r).and_then(|d| d.get("Binding")).is_some_and(|b| a_arguments(b, motif))
+        })
+        .collect();
+    let mut n = 0;
+    for sw in sws {
+        let (Some(&txt), Some(parent)) = (t.enfants(sw).last(), t.parent_de(sw)) else { continue };
+        if let Some(tb) = t.sd_mut(txt).and_then(|d| d.get_mut("TextBinding")) {
+            muter_arguments(tb, motif, &mut |raw| {
+                let mut args = parse_args(raw)?;
+                for a in args.iter_mut().filter(|a| a.ends_with(motif)) {
+                    *a = remplacer_arg_val(a, &binding_path_bytes(MAILLOT_NUMERO))?;
+                    n += 1;
+                }
+                Ok(build_args(&args))
+            })?;
+        }
+        let i = t.enfants(parent).iter().position(|&e| e == sw);
+        t.deplacer(txt, parent, i)?;
+        t.retirer(sw);
     }
-    let vide = || mapv(&[("m_variable", mapv(&[("m_argumentBytes", Value::List(vec![]))]))]);
-    if let Some(sd) = t.sd_mut(st) {
-        sd.set("name", Value::from(""));
-        sd.set(
-            "BindFunction",
-            mapv(&[
-                ("m_target", mapv(&[("m_guid", Value::from(""))])),
-                ("m_inputs", vide()),
-                ("m_outputs", vide()),
-            ]),
-        );
-        sd.set("PrimaryColorDataLink", mapv(&[("m_path", Value::from(format!("{MAILLOT_KIT}.NumberColour")))]));
-        sd.set("SecondaryColorDataLink", mapv(&[("m_path", Value::from(format!("{MAILLOT_KIT}.NumberOutlineColour")))]));
-    }
-    t.set_classes(st, vs(&["column-direction-normal"]));
-    if let Some(e) = t.elem_mut(st) {
-        e.set("m_RuleIndex", Value::Int(-1));
-    }
-    let css = fusion(zone.clone(), vec![("align-items", mot("stretch")), ("justify-content", mot("center"))]);
-    f.styler(t, st, &css)?;
-    Ok(Some(st))
+    Ok(n)
 }
 
-fn maillot_numero(
-    l: &Lecture,
-    t: &mut Modele,
-    f: &mut Feuille,
-    src: &Ouvert,
-    nom_txt: i64,
-    parent: i64,
-    dims: &Dims,
-    degrade: Option<i64>,
-) -> Result<Vec<String>> {
-    let (w, h, e) = (dims.maillot_w, dims.maillot_h, dims.ecart);
+/// Grand maillot de dos aux couleurs du kit (tissu, nom, numéro), qui passe sous la photo dessinée après.
+fn maillot_floque(l: &Lecture, t: &mut Modele, f: &mut Feuille, parent: i64, dims: &Dims, moyen: bool) -> Result<Option<String>> {
+    let absent = || Ok(Some(format!("maillot : {MAILLOT_SOURCE} a changé dans le jeu, pas de maillot")));
+    let Some(src) = l.ouvrir(MAILLOT_SOURCE, false)? else { return absent() };
+    let Some(bloc) = premier(&src.t, None, |m, r| m.classes(r).iter().any(|c| c.starts_with("biography-portrait-size"))) else {
+        return absent();
+    };
+    let k = dims.maillot.echelle(moyen);
+    let e = |v: f64| round_py(v * k) as f64;
+    let d = &dims.maillot;
+    let (w, h, dessous, nom, num) = (e(d.w), e(d.h), e(d.dessous), e(d.nom), e(d.num));
+    // centré sur le maillot entier sans toucher la tête
+    let nom_max = 2.0 * (w + e(PHOTO_VIDE)) - (w + dessous) - 2.0 * MAILLOT_DROITE;
     let cadre = boite(
         t,
         f,
@@ -707,142 +727,81 @@ fn maillot_numero(
             ("min-width", px(w)),
             ("max-width", px(w)),
             ("height", px(h)),
-            ("min-height", px(h)),
-            ("max-height", px(h)),
             ("flex-shrink", px(0.0)),
-            ("flex-grow", px(0.0)),
             ("align-self", mot("center")),
-            ("margin-right", px(e)),
-            ("overflow", mot("hidden")),
+            ("margin-right", px(12.0)),
         ],
         &[],
         "",
     )?;
-    let mut msgs = Vec::new();
-    if degrade.is_none() {
-        msgs.push("maillot : dégradé de FM introuvable, maillot gris".into());
+    let c = cloner_src(&src, t, f, bloc, cadre, None)?;
+    f.styler(
+        t,
+        c,
+        &[("position", mot("absolute")), ("left", px(0.0)), ("top", px(0.0)), ("width", px(w + dessous)), ("height", px(h))],
+    )?;
+    // joueur de champ, gardien
+    if numero_direct(t, c)? != 2 {
+        t.retirer(cadre);
+        return absent();
     }
-    let k1 = format!("{MAILLOT_KIT}.BackgroundColour");
-    let k2 = format!("{MAILLOT_KIT}.ForegroundColour");
-    let hm = round_py(h * MAILLOT_ECHELLE) as usize;
-    let (lm_u, zones) = maillot_dos::decoupe(hm);
-    let (lm, hmf) = (lm_u as f64, hm as f64);
-    let dx = w as i64 - lm_u as i64 - 2;
-    let dy = round_py(h * (0.5 + MAILLOT_DESCENTE) - hmf / 2.0);
-    f.styler(t, cadre, &[("overflow", mot("visible"))])?;
-    for (k, op, rs) in zones {
-        let chemin = if k == "1" { &k1 } else { &k2 };
-        for (x, y, fw, fh) in rs {
-            let rx = (dx + x) as f64;
-            let ry = (dy + y) as f64;
-            let f_rid = if let Some(deg) = degrade {
-                let fen = boite(
-                    t,
-                    f,
-                    cadre,
-                    &[
-                        ("position", mot("absolute")),
-                        ("left", px(rx)),
-                        ("top", px(ry)),
-                        ("width", px(fw as f64)),
-                        ("height", px(fh as f64)),
-                        ("overflow", mot("hidden")),
-                    ],
-                    &[],
-                    "",
-                )?;
-                let g = t.cloner_simple(deg, fen, None)?;
-                let bgf = t
-                    .sd(g)
-                    .and_then(|d| d.get("BindGradientFunc"))
-                    .cloned()
-                    .ok_or_else(|| Error("SIGradient sans BindGradientFunc".into()))?;
-                let bgf = path_arg(&bgf, chemin)?;
-                if let Some(sd) = t.sd_mut(g) {
-                    sd.set("name", Value::from(""));
-                    sd.set("GradientDirection", Value::Int(MAILLOT_DEGRADE));
-                    sd.set("BindGradientFunc", bgf);
+    for r in t.parcours(Some(c)) {
+        let cl = t.classes(r);
+        if cl.iter().any(|x| x == "padding-top-global-padding-large") {
+            f.styler(
+                t,
+                r,
+                &[("padding-top", px(round_py(MAILLOT_DESCENTE * num) as f64)), ("padding-left", px(2.0 * MAILLOT_DROITE))],
+            )?;
+        } else if t.type_name(r).ends_with("SIText") {
+            let gros = cl.iter().any(|x| x == "fm-universe-64px");
+            let haut = if gros { num } else { nom + 6.0 };
+            f.styler(
+                t,
+                r,
+                &[
+                    ("font-size", px(if gros { num } else { nom })),
+                    ("height", px(haut)),
+                    ("min-height", px(haut)),
+                    ("max-height", px(haut)),
+                    ("width", px(nom_max)),
+                    ("max-width", px(nom_max)),
+                    ("flex-shrink", px(0.0)),
+                    ("white-space", mot("nowrap")),
+                    ("margin-top", px(if gros { MAILLOT_ECART } else { 0.0 })),
+                    ("margin-bottom", px(0.0)),
+                    ("padding-top", px(0.0)),
+                    ("padding-bottom", px(0.0)),
+                    ("-unity-text-align", mot("middle-center")),
+                ],
+            )?;
+            if !gros {
+                // majuscules, nom long réduit
+                sd_set(t, r, "TextCase", Value::Int(1));
+                sd_set(t, r, "TextCase_UxmlAttributeFlags", Value::Int(1));
+                let i = t.elem(r).and_then(|e| e.get("m_RuleIndex")).and_then(Value::as_i64).unwrap_or(-1);
+                let mut p = if i >= 0 { f.valeurs(i as usize)? } else { vec![] };
+                let dim = |v: f64| mapv(&[("unit", Value::Int(1)), ("value", Value::Float(v))]);
+                p.push((ID_TAILLE_AUTO, String::new(), vec![(7, mot("best-fit")), (3, dim(MAILLOT_NOM_MINI)), (3, dim(nom))]));
+                let i = f.ajouter_regle(&p)? as i64;
+                if let Some(e) = t.elem_mut(r) {
+                    e.set("m_RuleIndex", Value::Int(i));
                 }
-                t.set_classes(g, vec![]);
-                if let Some(el) = t.elem_mut(g) {
-                    el.set("m_RuleIndex", Value::Int(-1));
-                }
-                f.styler(
-                    t,
-                    g,
-                    &[
-                        ("position", mot("absolute")),
-                        ("left", px(-rx)),
-                        ("top", px(-ry)),
-                        ("width", px(w)),
-                        ("height", px(round_py(h * MAILLOT_FONDU) as f64)),
-                        ("flex-shrink", px(0.0)),
-                    ],
-                )?;
-                fen
-            } else {
-                boite(
-                    t,
-                    f,
-                    cadre,
-                    &[
-                        ("position", mot("absolute")),
-                        ("left", px(rx)),
-                        ("top", px(ry)),
-                        ("width", px(fw as f64)),
-                        ("height", px(fh as f64)),
-                        ("background-color", coul(MAILLOT_SANS_CLUB)),
-                    ],
-                    &[],
-                    "",
-                )?
-            };
-            if op < 1.0 {
-                f.styler(t, f_rid, &[("opacity", px(op))])?;
             }
         }
     }
-    let zone: Css = vec![
-        ("position", mot("absolute")),
-        ("left", px((dx + round_py(0.24 * lm)) as f64)),
-        ("top", px((dy + round_py(0.22 * hmf)) as f64)),
-        ("width", px(round_py(0.52 * lm) as f64)),
-        ("height", px(round_py(0.5 * hmf) as f64)),
-    ];
-    let (hote, a_setter) = match numero_kit_setter(l, t, f, cadre, &zone)? {
-        Some(st) => (st, true),
-        None => {
-            msgs.push("maillot : SIStyleSetter de FM introuvable, n° en blanc".into());
-            (cadre, false)
+    let msg = match photo_club(l, t, f, c, None)? {
+        Some(im) => {
+            image_fixe(t, im, TISSU_GUID);
+            None
         }
+        None => Some("maillot : image de FM introuvable, maillot sans tissu".into()),
     };
-    let num = numero(t, f, src, nom_txt, hote, round_py(dims.maillot_police * MAILLOT_NUMERO_TAILLE) as f64)?;
-    let mut css: Css = vec![
-        ("-unity-text-align", mot("middle-center")),
-        ("margin-right", px(0.0)),
-        ("text-outline-width", px(0.0)),
-    ];
-    if a_setter {
-        let mut cls: Vec<String> = t.classes(num).into_iter().filter(|c| !c.starts_with("fm-club-")).collect();
-        cls.push("fm-club-primary-color".to_string());
-        t.set_classes(num, cls);
-        let old_idx = t.elem(num).and_then(|el| el.get("m_RuleIndex")).and_then(Value::as_i64).unwrap_or(-1);
-        let vals = if old_idx >= 0 { f.valeurs(old_idx as usize)? } else { vec![] };
-        let pid_c = propriete("color").unwrap().0;
-        let pid_o = propriete("text-outline-color").unwrap().0;
-        let reste: Vec<_> = vals.into_iter().filter(|(id, _, _)| *id != pid_c && *id != pid_o).collect();
-        let new_idx = if reste.is_empty() { -1 } else { f.ajouter_regle(&reste)? as i64 };
-        if let Some(el) = t.elem_mut(num) {
-            el.set("m_RuleIndex", Value::Int(new_idx));
-        }
-        css.push(("flex-grow", px(1.0)));
-        css.push(("align-self", mot("stretch")));
-    } else {
-        css = fusion(css, zone);
-        css.push(("color", coul(MAILLOT_NUMERO)));
+    for r in t.parcours(Some(cadre)) {
+        sd_set(t, r, "pickingMode", Value::Int(1));
+        sd_set(t, r, "pickingMode_UxmlAttributeFlags", Value::Int(1));
     }
-    f.styler(t, num, &css)?;
-    Ok(msgs)
+    Ok(msg)
 }
 
 fn titre(t: &mut Modele, txt_src: &Ouvert, txt_rid: i64, parent: i64, texte: &str) -> Result<i64> {
@@ -2527,7 +2486,6 @@ fn tuiles_gomez(
     rm_model: i64,
     vis: &(Modele, i64),
     opts: &OptionsEntete,
-    degrade: Option<i64>,
 ) -> Result<Vec<String>> {
     let mut msgs = Vec::new();
     let e = dims.ecart;
@@ -2571,7 +2529,7 @@ fn tuiles_gomez(
     let nom_txt = premier(&src.t, Some(p.nom), |m, r| {
         m.sd(r).and_then(|d| d.get("TextBinding")).is_some_and(|tb| contient_texte(tb, "person.Name"))
     });
-    if let Some(nt) = nom_txt {
+    if nom_txt.is_some() {
         let vm = aiguillage_mode(
             t,
             f,
@@ -2582,11 +2540,11 @@ fn tuiles_gomez(
             &[("flex-shrink", px(0.0))],
             &["row-direction-normal"],
         )?;
-        let mut last_m = Vec::new();
-        for &zm in &vm[1..] {
-            last_m = maillot_numero(l, t, f, src, nt, zm, dims, degrade)?;
+        let mut manque = None;
+        for (i, &zm) in vm.iter().enumerate().skip(1) {
+            manque = maillot_floque(l, t, f, zm, dims, i == 1)?;
         }
-        msgs.extend(last_m);
+        msgs.extend(manque);
     }
     let cv_ = CELLULE.0 + 2.0;
     let ph_h = dims.haut - 2.0 * MARGE.0 - 1.0 - 2.0 * cv_;
@@ -2612,7 +2570,15 @@ fn tuiles_gomez(
         sd_set(t, ph, "name", Value::from(""));
         t.set_classes(ph, vs(&["row-direction-normal", "align-items-center", "justify-content-center"]));
         f.styler(t, ph, &[("flex-shrink", px(0.0))])?;
-        if large {
+        let mut taille = Some(ph_h).filter(|_| large);
+        if !large {
+            // bas de la tête sur le bas du maillot ; agrandie comme lui en Moyen
+            let k = dims.maillot.echelle(i == 1);
+            let haut = round_py(PHOTO_HAUT * k);
+            f.styler(t, zv, &[("top", px(-round_py((haut - round_py(dims.maillot.h * k)) as f64 / 2.0) as f64))])?;
+            taille = Some(haut as f64).filter(|_| i == 1);
+        }
+        if let Some(ph_h) = taille {
             let pw = round_py(ph_h * PHOTO_RAPPORT) as f64;
             for r in t.parcours(Some(ph)) {
                 if t.template_alias(r) == "PersonPicture" {
@@ -3222,7 +3188,7 @@ fn construire(
         None
     };
     if opts.style_gomez() {
-        msgs.extend(tuiles_gomez(l, t, f, carte, dims, src, p, photo, rm_model, vis, opts, degrade)?);
+        msgs.extend(tuiles_gomez(l, t, f, carte, dims, src, p, photo, rm_model, vis, opts)?);
         msgs.extend(zone_droite(l, t, f, carte, dims, poly_src, rm_model, vis, txt, opts, tx, fondu)?);
         return Ok(msgs);
     }

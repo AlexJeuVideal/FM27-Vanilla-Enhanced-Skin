@@ -18,6 +18,10 @@ mod joueurs;
 mod rencontre;
 pub(crate) use rencontre::{CELLULE_COMP, DROITE_A_GAUCHE, FORCE_CLUB, GAUCHE_A_DROITE, NUL, RAPPORT_MATCH, ROUGE, VERT};
 mod style;
+pub(crate) use infos::NOMBRES;
+pub(crate) use joueurs::{Taille, Top, CLUB_CELLULE};
+pub(crate) use rencontre::texte_inclus;
+pub(crate) use style::{ALTERNEE, CHOISIE};
 mod tuiles;
 
 const VERSION: i64 = 18;
@@ -70,12 +74,12 @@ fn pleine() -> Css {
     fus(souple(), css! { "align-self" => "stretch", "flex-direction" => "column" })
 }
 
-fn nommer(t: &mut Modele, r: i64, nom: &str) {
+pub(crate) fn nommer(t: &mut Modele, r: i64, nom: &str) {
     mettre(t, r, "name", Value::from(nom));
 }
 
 /// champ de l'élément + son drapeau « posé »
-fn mettre(t: &mut Modele, r: i64, champ: &str, v: Value) {
+pub(crate) fn mettre(t: &mut Modele, r: i64, champ: &str, v: Value) {
     sd_set(t, r, champ, v);
     sd_set(t, r, &format!("{champ}_UxmlAttributeFlags"), Value::Int(1));
 }
@@ -89,7 +93,7 @@ pub(super) fn px(v: f64) -> (i64, Value) {
 }
 
 /// variable du thème de FM : lue dans une règle seulement, pas dans un style intégré
-fn var(nom: &str) -> Vec<(i64, Value)> {
+pub(crate) fn var(nom: &str) -> Vec<(i64, Value)> {
     vec![(1, Value::Int(1)), (2, Value::Float(1.0)), (8, Value::from(nom))]
 }
 
@@ -137,7 +141,7 @@ pub(crate) fn regle(o: &mut Ouvert, etapes: &[(&str, bool)], props: Vec<Prop>, p
 }
 
 /// les n° de stats d'une liste de FM (« …"m_value":[27,2,…] ») et la même avec d'autres n°
-fn stats_de(t: &Modele, r: i64) -> Result<Vec<i64>> {
+pub(crate) fn stats_de(t: &Modele, r: i64) -> Result<Vec<i64>> {
     let (_, l, _) = decoupe(t, r)?;
     l.split(',').map(|x| x.trim().parse().map_err(|_| absent("liste des stats"))).collect()
 }
@@ -157,7 +161,7 @@ fn decoupe(t: &Modele, r: i64) -> Result<(String, String, String)> {
     Ok((s[..i].into(), s[i..j].into(), s[j..].into()))
 }
 
-fn fixer_stat(t: &mut Modele, r: i64, stat: i64) -> Result<()> {
+pub(crate) fn fixer_stat(t: &mut Modele, r: i64, stat: i64) -> Result<()> {
     let (a, _, b) = decoupe(t, r)?;
     let v = t.sd_mut(r).and_then(|d| d.get_mut("ValueVariables")).and_then(Value::as_list_mut).and_then(|l| l.first_mut());
     poser(v.ok_or_else(|| absent("liste des stats"))?, &["m_scopeValue", "m_serializedData"], Value::from(format!("{a}{stat}{b}")));
@@ -171,7 +175,7 @@ fn variable_entiere(t: &mut Modele, r: i64, nom: &str) {
 }
 
 /// liste de FM sans barre ni défilement, ses lignes = le modèle `guid`
-fn sans_defiler(t: &mut Modele, liste: i64, guid: &str, nombre: usize, barres: bool) {
+pub(super) fn sans_defiler(t: &mut Modele, liste: i64, guid: &str, nombre: usize, barres: bool) {
     mettre(t, liste, "SetIgnorePickingMode", Value::Int(0));
     mettre(t, liste, "NumPreviewElements", Value::Int(nombre as i64));
     if !barres {
@@ -342,9 +346,9 @@ type Gabarit = (&'static str, fn(&mut P) -> Result<()>);
 const GABARITS: [Gabarit; 8] = [
     (rencontre::CASE.0, |p| p.q_carte_modele()),
     (rencontre::FORME.0, |p| p.q_forme_modele()),
-    (infos::LIGNE.0, |p| p.q_ligne_modele()),
-    (joueurs::HAUT.0, |p| p.q_panneau_modele()),
-    (joueurs::LIGNE.0, |p| p.q_rang_joueur_modele()),
+    (infos::LIGNE.0, |p| p.q_ligne_modele(infos::HAUT_LIGNE, infos::PHOTO).map(|_| ())),
+    (joueurs::HAUT.0, |p| p.q_panneau_modele(&joueurs::top(p.c))),
+    (joueurs::LIGNE.0, |p| p.q_rang_joueur_modele(&joueurs::top(p.c))),
     (equipes::PANNEAU.0, |p| p.q_equipe_modele()),
     (equipes::CHOIX.0, |p| p.q_choix_equipe_modele()),
     (equipes::RANG.0, |p| p.q_rang_equipe_modele()),

@@ -672,6 +672,23 @@ pub(crate) fn photo_club(
     }
 }
 
+/// SIImage devenue image fixe du jeu (texture `guid`), sans liaison.
+pub(crate) fn image_fixe(t: &mut Modele, im: i64, guid: &str) {
+    if let Some(sd) = t.sd_mut(im) {
+        sd.set("ImageKind", Value::Int(0));
+        set_path(sd, &["StaticImage", "m_AssetGUID"], Value::from(guid));
+        sd.set("StaticImage_UxmlAttributeFlags", Value::Int(1));
+        if let Some(bd) = sd.get_mut("Binding") {
+            bd.set("m_kind", Value::Int(0));
+            set_path(bd, &["m_direct", "Path", "m_path"], Value::from(""));
+            set_path(bd, &["m_visualFunction", "m_target", "m_guid"], Value::from(""));
+            set_path(bd, &["m_visualFunction", "m_inputs", "m_variable", "m_argumentBytes"], Value::List(vec![]));
+            set_path(bd, &["m_visualFunction", "m_outputs", "m_variable", "m_argumentBytes"], Value::List(vec![]));
+        }
+        sd.set("Binding_UxmlAttributeFlags", Value::Int(0));
+    }
+}
+
 /// Sous la photo du club : aplat couleur du club (chemin `couleur`, échantillon de couleur de FM) puis image fixe du
 /// jeu (stade générique, texture de fonds_jeu).
 pub(crate) fn stade_defaut_sous(
@@ -736,19 +753,7 @@ pub(crate) fn stade_defaut_sous(
         f.styler(t, aplat, &plein)?;
 
         let fixe = t.cloner(photo, cadre, Some(i + 1))?;
-        if let Some(sd) = t.sd_mut(fixe) {
-            sd.set("ImageKind", Value::Int(0));
-            set_path(sd, &["StaticImage", "m_AssetGUID"], Value::from(STADE_DEFAUT_GUID));
-            sd.set("StaticImage_UxmlAttributeFlags", Value::Int(1));
-            if let Some(bd) = sd.get_mut("Binding") {
-                bd.set("m_kind", Value::Int(0));
-                set_path(bd, &["m_direct", "Path", "m_path"], Value::from(""));
-                set_path(bd, &["m_visualFunction", "m_target", "m_guid"], Value::from(""));
-                set_path(bd, &["m_visualFunction", "m_inputs", "m_variable", "m_argumentBytes"], Value::List(vec![]));
-                set_path(bd, &["m_visualFunction", "m_outputs", "m_variable", "m_argumentBytes"], Value::List(vec![]));
-            }
-            sd.set("Binding_UxmlAttributeFlags", Value::Int(0));
-        }
+        image_fixe(t, fixe, STADE_DEFAUT_GUID);
         f.styler(t, fixe, &plein)?;
         Ok(None)
     }

@@ -39,7 +39,9 @@ pub(crate) const LANGUES_NOMS: [(&str, &str); 12] = [
 ];
 
 /// Fonctions dont le script est porté en Rust (servies par ce serveur).
-const PORTES: [&str; 114] = [
+const PORTES: [&str; 116] = [
+    "ecran_data_equipe", // skin v2.49, Rust seulement
+    "ecran_data_competition",
     "popup_maj", // Rust seulement (2026-12-24)
     // écrans modernes (skin v2.36), Rust seulement
     "ecran_hierarchie",
@@ -1342,10 +1344,6 @@ impl Serveur {
         if nom == "finances_tuile_unique" {
             return self.action_finances_tuile_unique(&jeu, type_action == "appliquer");
         }
-        if nom == "competition_vue" {
-            use fm27_core::competition_vue as cv;
-            return self.passe_vta(&jeu, cv::MARQUEUR, type_action == "appliquer", cv::appliquer, cv::retirer);
-        }
         if nom == "palmares_images" {
             use fm27_core::palmares_images as pi;
             return self.passe_vta(&jeu, pi::MARQUEUR, type_action == "appliquer", pi::appliquer, pi::retirer);
@@ -2503,14 +2501,17 @@ impl Serveur {
         self.passe_vta(jeu, rr::MARQUEUR, appliquer, |l| rr::appliquer(l, &mots), |a, o| rr::retirer(a, o, &mots))
     }
 
-    /// `entete_fiche` (bannières + `entete_tuile` + `maillot_dos` + `ProConRow` + `rapport_diminutif`).
+    /// `entete_fiche` (bannières + `entete_tuile` + tissu du maillot + `ProConRow` + `rapport_diminutif`).
     fn action_entete_fiche(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
-        use fm27_core::{entete_fiche as ef, entete_tuile as et, options, separateur, Atelier};
+        use fm27_core::{entete_fiche as ef, entete_tuile as et, options, separateur, theme_fond, Atelier};
         if !appliquer {
             let outil = fm27_core::Outil::nouveau(&self.skin, jeu, ef::MARQUEUR, ef::MARQUEUR, &separateur::VTA)
                 .avec_possedes(&separateur::VTA);
             return match outil.retirer() {
-                Ok(n) => (200, json!({"message": "ok", "details": [format!("{n} bundle(s) de modèles d'origine remis")]})),
+                Ok(n) => match theme_fond::fonds_ecrire(&self.skin, jeu, &outil.gardien, theme_fond::fond_actif(&self.skin).as_ref()) {
+                    Ok(_) => (200, json!({"message": "ok", "details": [format!("{n} bundle(s) de modèles d'origine remis")]})),
+                    Err(e) => (400, json!({"message": e.to_string()})),
+                },
                 Err(e) => (400, json!({"message": e.to_string()})),
             };
         }
@@ -2553,13 +2554,16 @@ impl Serveur {
                 .iter()
                 .map(|c| Some(g.backup_path(c)).filter(|p| p.is_file()).and_then(|p| Atelier::ouvrir(&p).ok()))
                 .collect();
-            let msgs = ef::appliquer(&mut ateliers, &originaux, &opts, &tx)?;
+            let mut msgs = ef::appliquer(&mut ateliers, &originaux, &opts, &tx)?;
             for (a, c) in ateliers.iter_mut().zip(&chemins) {
                 if a.modifie {
                     a.sauver_dans(c, g)?;
                 }
             }
             outil.marquer()?;
+            if !theme_fond::tissu_pose(jeu) {
+                msgs.extend(theme_fond::fonds_ecrire(&self.skin, jeu, g, theme_fond::fond_actif(&self.skin).as_ref())?);
+            }
             Ok(msgs)
         };
         match faire() {
@@ -4667,6 +4671,7 @@ impl Serveur {
         let outil = fm27_core::Outil::nouveau(&self.skin, jeu, es::MARQUEUR, es::MARQUEUR, &[]);
         let g = &outil.gardien;
         let groupe = self.texte_skin(es::GROUPE.0, es::GROUPE.1);
+        let vues_origine = || Some(g.backup_path(&jeu.join(VUES))).filter(|p| p.is_file()).and_then(|p| Atelier::ouvrir(&p).ok());
         let faire = || -> fm27_core::typetree::Result<Vec<String>> {
             let chemins: Vec<std::path::PathBuf> = separateur::VTA.iter().map(|b| jeu.join(b)).collect();
             let mut ateliers =
@@ -4696,13 +4701,14 @@ impl Serveur {
                 }
                 let f = tableau(FABRIQUES, &|a| es::fabrique_appliquer(a, false))?;
                 msgs.push(format!("{} : {}", es::FABRIQUE, if f { "9 colonnes étoiles posées" } else { "colonnes déjà en place" }));
-                let m = tableau(VUES, &|a| es::menu_appliquer(a, Some(&groupe)))?;
-                msgs.push(format!("{} : {}", es::MENU, if m { "groupe ajouté" } else { "groupe déjà en place" }));
+                let m = tableau(VUES, &|a| Ok(es::menu_appliquer(a, Some(&groupe))? | es::vue_appliquer(a, None, false)?))?;
+                msgs.push(format!("{} : {}", es::MENU, if m { "groupe et vue ajoutés" } else { "groupe et vue déjà en place" }));
                 outil.marquer()?;
             } else {
                 outil.desmarquer()?;
-                if tableau(VUES, &|a| es::menu_appliquer(a, None))? {
-                    msgs.push(format!("{} : groupe retiré", es::MENU));
+                let orig = vues_origine();
+                if tableau(VUES, &|a| Ok(es::menu_appliquer(a, None)? | es::vue_appliquer(a, orig.as_ref(), true)?))? {
+                    msgs.push(format!("{} : groupe et vue retirés", es::MENU));
                 }
                 if tableau(FABRIQUES, &|a| es::fabrique_appliquer(a, true))? {
                     msgs.push(format!("{} : colonnes retirées", es::FABRIQUE));
@@ -5121,7 +5127,7 @@ mod tests {
         let (base, s) = serveur_banc("etat");
         let e = s.etat();
         assert_eq!(e["langue"], "en");
-        assert_eq!(e["fonctions"].as_array().unwrap().len(), 104); // skin v2.43 (+ 6) ; skin v2.41 (+ 2) ; skin v2.39 (+ 3) ; skin v2.37 (+ tactiques_jeunes) ; skin v2.36 (+ ecran_prets) ; v2.35 (+ 3) ; v2.33 (+ selections_retirer) ; v2.27 (+ moneyball) ; v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
+        assert_eq!(e["fonctions"].as_array().unwrap().len(), 106); // skin v2.49 (+ 2) ; skin v2.43 (+ 6) ; skin v2.41 (+ 2) ; skin v2.39 (+ 3) ; skin v2.37 (+ tactiques_jeunes) ; skin v2.36 (+ ecran_prets) ; v2.35 (+ 3) ; v2.33 (+ selections_retirer) ; v2.27 (+ moneyball) ; v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
         assert_eq!(e["categories"].as_array().unwrap().len(), 22);
         // serveur.py installe() : une empreinte écrite dans backups (pas un marqueur)
         assert_eq!(e["installation"]["installe"], false);
@@ -5153,7 +5159,7 @@ mod tests {
         assert_eq!(code, 200);
         assert!(corps.contains("\"fonctions\""));
         let v: Value = serde_json::from_str(&corps).unwrap();
-        assert_eq!(v["fonctions"].as_array().unwrap().len(), 104); // skin v2.43 (+ 6) ; skin v2.41 (+ 2) ; skin v2.39 (+ 3) ; skin v2.37 (+ tactiques_jeunes) ; skin v2.36 (+ ecran_prets) ; v2.35 (+ 3) ; v2.33 (+ selections_retirer) ; v2.27 (+ moneyball) ; v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
+        assert_eq!(v["fonctions"].as_array().unwrap().len(), 106); // skin v2.49 (+ 2) ; skin v2.43 (+ 6) ; skin v2.41 (+ 2) ; skin v2.39 (+ 3) ; skin v2.37 (+ tactiques_jeunes) ; skin v2.36 (+ ecran_prets) ; v2.35 (+ 3) ; v2.33 (+ selections_retirer) ; v2.27 (+ moneyball) ; v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
         assert_eq!(v["options"].as_array().unwrap().len(), 36); // skin v2.43 (+ 2) ; skin v2.41 (+ portail_texte) ; skin v2.39 (+ 3) ; skin v2.36 (+ 5) ; skin v2.35 (+ stade_match_voile, comprehension_seances_vue) ; v2.17 (medias_entrainement retirée)
         assert!(v["fonctions"][0].get("options").is_some());
         let fmguru = v["options"]

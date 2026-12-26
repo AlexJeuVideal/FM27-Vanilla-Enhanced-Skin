@@ -18,6 +18,8 @@
 //! - Cellule = NonPlayerAttributeNameWithIconCell (FM, citée par rien), réécrite depuis l'original ; colonnes dans
 //!   NonPlayerTableFactory (ui-tablefactories : refaites par moral_icone_seule, `outils::MORAL_AUTRES`) ; groupe au menu
 //!   de NonPlayerSearchResultsViewCollection (ui-tableviews).
+//! - Vue toute faite (2026-12-25, celle du joueur, sans ses séparateurs) : 7e vue de la même collection, posée dans une
+//!   vue de FM que rien ne cite.
 
 use crate::cellule::{self, typ, Issue};
 use crate::modele::Modele;
@@ -522,6 +524,97 @@ pub fn menu_appliquer(a: &mut Atelier, groupe: Option<&str>) -> Result<bool> {
         }
     }
     poser_si_change(a, pid, tt)
+}
+
+// ---------- vue toute faite (ui-tableviews) ----------
+
+/// Vue de FM que rien ne cite (d3bfec80, cherchée dans tous les bundles) : porte la nôtre
+pub const VUE: &str = "FirstTeamTableFullPlayerStatus";
+/// Texte FM « Affectations des entraîneurs » (tuile de l'entraînement) : une vue ne prend qu'un texte de FM
+const TITRE_VUE: i64 = 34884;
+/// Tailles de fenêtre où la colonne est montrée (1 petite, 2 moyenne, 4 grande)
+const TOUTES: i64 = -1;
+const MOYENNE: i64 = 6;
+const GRANDE: i64 = 4;
+/// (colonne, largeur, minimum, tailles de fenêtre)
+pub const COLONNES_VUE: [(&str, f64, f64, i64); 23] = [
+    ("status", 62.0, 40.0, TOUTES),
+    ("non-player", 282.0, 160.0, TOUTES),
+    ("age", 49.0, 40.0, MOYENNE),
+    ("preferredjob", 113.0, 90.0, GRANDE),
+    ("clubjob", 113.0, 90.0, TOUTES),
+    ("personality", 133.0, 90.0, MOYENNE),
+    ("media-handling-style", 133.0, 90.0, GRANDE),
+    ("technicalcoachingattribute", 88.0, 44.0, MOYENNE),
+    ("tacticalcoachingattribute", 89.0, 44.0, MOYENNE),
+    ("motivatingattribute", 89.0, 44.0, MOYENNE),
+    ("determinationattribute", 89.0, 44.0, MOYENNE),
+    ("authorityattribute", 89.0, 44.0, MOYENNE),
+    ("★ Technique offensive", LARGEUR, LARGEUR_MIN, TOUTES),
+    ("★ Tactique offensive", LARGEUR, LARGEUR_MIN, TOUTES),
+    ("★ Tactique défensive", LARGEUR, LARGEUR_MIN, TOUTES),
+    ("★ Technique défensive", LARGEUR, LARGEUR_MIN, TOUTES),
+    ("★ Gardien", LARGEUR, LARGEUR_MIN, TOUTES),
+    ("★ Tactique de possession", LARGEUR, LARGEUR_MIN, TOUTES),
+    ("★ Technique avec le ballon", LARGEUR, LARGEUR_MIN, TOUTES),
+    ("★ Condition physique", LARGEUR, LARGEUR_MIN, TOUTES),
+    ("★ Coups de pied arr.", LARGEUR, LARGEUR_MIN, TOUTES),
+    ("wage", 109.0, 80.0, TOUTES),
+    ("expires-small", 99.0, 80.0, TOUTES),
+];
+
+/// Notre vue ajoutée à la fin des vues de la recherche de staff, ou retirée (`orig` = bundle d'origine, pour rendre la
+/// vue de FM) ; vrai si changé.
+pub fn vue_appliquer(a: &mut Atelier, orig: Option<&Atelier>, retirer: bool) -> Result<bool> {
+    let (Some(pc), Some(pv)) = (a.par_nom(MENU), a.par_nom(VUE)) else {
+        return if retirer { Ok(false) } else { Err(Error(format!("{MENU} / {VUE} introuvables"))) };
+    };
+    let pid_de = |e: &Value| e.get("PropertyValue").and_then(|p| p.get("m_PathID")).and_then(Value::as_i64);
+    let mut tt = a.lire(pc)?;
+    let mut vues = tt.get("m_tableViewSettings").and_then(Value::as_list).map(<[Value]>::to_vec).unwrap_or_default();
+    vues.retain(|e| pid_de(e) != Some(pv));
+    let vue = if retirer {
+        orig.and_then(|o| o.lire(pv).ok())
+    } else {
+        let vide = || Error(format!("{MENU} : aucune vue de FM à copier"));
+        let mut e = vues.first().cloned().ok_or_else(vide)?;
+        let base = a.lire(pid_de(&e).ok_or_else(vide)?)?;
+        let cfg = base.get("m_tableView").and_then(|v| v.get("m_tableConfig")).and_then(Value::as_list);
+        let modele = cfg.and_then(|l| l.first()).cloned().ok_or_else(vide)?;
+        let colonnes = COLONNES_VUE
+            .iter()
+            .map(|(id, largeur, min, tailles)| {
+                let mut c = modele.clone();
+                c.set("m_columnID", Value::from(*id));
+                if let Some(m) = c.get_mut("m_columnMetadata") {
+                    m.set("m_widthOverride", Value::Float(*largeur));
+                    m.set("m_minWidthOverride", Value::Float(*min));
+                    m.set("m_applicableBreakpoints", Value::Int(*tailles));
+                }
+                c
+            })
+            .collect();
+        let mut titre = Value::map();
+        titre.set("GameID", Value::Int(TITRE_VUE));
+        e.set("name", Value::from(REPERE));
+        e.set("DisplayValue", titre.clone());
+        if let Some(p) = e.get_mut("PropertyValue") {
+            p.set("m_PathID", Value::Int(pv));
+        }
+        vues.push(e);
+        let mut v = a.lire(pv)?;
+        if let Some(t) = v.get_mut("m_tableView") {
+            t.set("m_viewName", titre);
+            t.set("m_tableConfig", Value::List(colonnes));
+        }
+        Some(v)
+    };
+    tt.set("m_tableViewSettings", Value::List(vues));
+    let mut change = poser_si_change(a, pc, tt)?;
+    if let Some(v) = vue {
+        change |= poser_si_change(a, pv, v)?;
+    }
+    Ok(change)
 }
 
 /// Le menu porte-t-il notre groupe ? (tests)

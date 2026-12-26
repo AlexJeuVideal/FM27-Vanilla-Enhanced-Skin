@@ -14,7 +14,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-const VERSION_FD: i64 = 11;
+const VERSION_FD: i64 = 14;
 /// px, boutons des catégories ; FM calcule combien par ligne
 const LARGEUR_CATEGORIE: f64 = 170.0;
 const HAUTEUR_PUCE: f64 = 32.0;
@@ -25,6 +25,10 @@ const ECART_POLYGONES: f64 = 18.0;
 /// branches prévues (vu en jeu : 5 et 5)
 const MAX_CATEGORIES: usize = 8;
 const MAX_GRAPHIQUES: usize = 8;
+/// n° de bouton : 0 = vide (départ neutre), puis les nuages, puis le reste. Sans lui, une liste qui commence par un polygone
+/// gardait son cadre vide au premier affichage (joueurs prêtés, vu le 2026-12-25)
+const PREMIER_NUAGE: usize = 1;
+const PREMIER_AUTRE: usize = PREMIER_NUAGE + MAX_GRAPHIQUES;
 /// px, taille de FM des grands graphiques (nuage et polygone prennent toute la place)
 const GRAND: (f64, f64) = (968.0, 640.0);
 /// polygone : rayon en % du petit côté de sa place, px jusqu'aux noms (FM : 35, 15)
@@ -72,6 +76,9 @@ const PREFIXE_FD: &str = "uipicker-fiche-data";
 /// notre classe, et celle de l'essai Python (à reconnaître pour la refaire ou la défaire)
 const MARQUES_FD: [&str; 2] = ["uipicker-fiche-data-v", "uipicker-essai-fiche-data-v"];
 const LISTE: &str = "person.VisualisationDropDownData";
+/// secours (page Prestation de FM, sans catégories) : FM ne donne `LISTE` qu'aux joueurs présents au club, pas aux prêtés
+/// shortcut: les `MAX_GRAPHIQUES` premiers seulement, à agrandir si FM en donne plus en jeu
+const LISTE_SECOURS: &str = "AnalysisVisualisations.ObservationsList";
 /// (modèle libre réécrit, son GUID, paramètre, son type, texte affiché)
 struct Puce {
     modele: &'static str,
@@ -324,13 +331,14 @@ fn nom(quoi: impl std::fmt::Display) -> String {
     format!("{NOM_FD}{quoi}")
 }
 
-/// bouton de départ = 1er nuage, sinon 1er polygone ; en chaîne, sans jamais LIRE le n° choisi (sinon FM plante au clic)
+/// bouton de départ = 1er nuage, sinon 1er du reste ; en chaîne, sans jamais LIRE le n° choisi (sinon FM plante au clic)
 fn depart_nuage(a: &Atl, o: &mut Ouvert, parent: i64) -> Result<i64> {
     let n = MAX_GRAPHIQUES;
     let entier = |k: String, v: usize| var(&k, &format!("Int|{v}|"));
     let mut vars = vec![entier(nom("Graphique"), 0), entier(nom("Nuage"), 1)];
-    vars.extend((0..n).map(|i| entier(nom(format!("N{i}")), i)));
-    vars.extend((1..=n).map(|i| entier(nom(format!("D{i}")), n)));
+    vars.extend((0..n).map(|i| entier(nom(format!("N{i}")), PREMIER_NUAGE + i)));
+    vars.extend((1..=n).map(|i| entier(nom(format!("D{i}")), 0)));
+    vars.extend([entier(nom("Vide"), 0), entier(nom("Autre"), PREMIER_AUTRE)]);
     let s = &a.fm.regleur;
     let modele = s
         .t
@@ -340,30 +348,27 @@ fn depart_nuage(a: &Atl, o: &mut Ouvert, parent: i64) -> Result<i64> {
         .and_then(|l| l.iter().find(|f| f.get("m_target").and_then(|t| t.get("m_guid")).and_then(Value::as_str) == Some(FN_REGLER_SI)))
         .cloned()
         .ok_or_else(|| absent("régleur"))?;
-    let mut fns = Vec::new();
-    for i in (0..n).rev() {
+    // si G<g> est du genre voulu : `oui`, sinon `non` -> `dest`
+    let si = |oui: String, non: String, dest: String, g: usize, operateur: i32| -> Result<Value> {
         let mut f = modele.clone();
         let mut args = args_fn(&f)?;
-        let dest = if i > 0 { nom(format!("D{i}")) } else { nom("Graphique") };
-        let mut chemins = [
-            nom(format!("N{i}")),
-            nom(format!("D{}", i + 1)),
-            dest,
-            nom(format!("G{i}.VisualisationCategory")),
-            nom("Nuage"),
-        ]
-        .into_iter();
+        let mut chemins = [oui, non, dest, nom(format!("G{g}.VisualisationCategory")), nom("Nuage")].into_iter();
         for x in args.iter_mut() {
             if contient(&x.0, b"BindingPath") {
                 x.1 = chemin_arg(&chemins.next().ok_or_else(|| absent("régleur : chemin"))?);
             } else if x.0.ends_with(b"ComparisonOperator]") {
-                x.1 = OP_EGAL.to_le_bytes().to_vec();
+                x.1 = operateur.to_le_bytes().to_vec();
             } else if x.0 == T_BOOL {
                 x.1 = vec![0];
             }
         }
         poser_args_fn(&mut f, &args);
-        fns.push(f);
+        Ok(f)
+    };
+    let mut fns = vec![si(nom("Autre"), nom("Vide"), nom(format!("D{n}")), 0, OP_SUP)?];
+    for i in (0..n).rev() {
+        let dest = if i > 0 { nom(format!("D{i}")) } else { nom("Graphique") };
+        fns.push(si(nom(format!("N{i}")), nom(format!("D{}", i + 1)), dest, i, OP_EGAL)?);
     }
     regleur(a, o, parent, vars, vec![], fns)
 }
@@ -393,17 +398,20 @@ fn ligne_graphiques(a: &Atl, o: &mut Ouvert, parent: i64) -> Result<()> {
     })?;
     let s = a.source(TUILE)?;
     let rm_fm = exiger(premier(&s.t, None, |t, r| fin(t, r, "BindingRemapper")), "BindingRemapper")?;
-    for code in 0..2 * MAX_GRAPHIQUES {
-        let (nuages, g) = (code < MAX_GRAPHIQUES, code % MAX_GRAPHIQUES);
+    for code in 0..PREMIER_AUTRE + MAX_GRAPHIQUES {
         let b = copie(&mut o.t, &a.fm.bouton, grp, None, false, false)?;
         sd_set(&mut o.t, b, "Events", mapv(&[("m_bytes", Value::List(vec![]))]));
         sd_set(&mut o.t, b, "focusable", Value::Int(0));
         sd_set(&mut o.t, b, "focusable_UxmlAttributeFlags", Value::Int(0));
         let nu = css! {
             "height" => HAUTEUR_PUCE, "min-height" => 0, "background-color" => [0.0; 4], "margin-right" => 0,
-            "margin-left" => if code == MAX_GRAPHIQUES { ECART_POLYGONES } else { 0.0 },
+            "margin-left" => if code == PREMIER_AUTRE { ECART_POLYGONES } else { 0.0 },
         };
         st(o, b, fus(fus(fus(serre(), nu), cotes("padding", 0.0)), cotes("border", 0.0)))?;
+        if code < PREMIER_NUAGE {
+            continue; // sans contenu : sans largeur
+        }
+        let (nuages, g) = (code < PREMIER_AUTRE, (code - PREMIER_NUAGE) % MAX_GRAPHIQUES);
         let rm = a.coller(&mut o.t, &s.t, rm_fm, b, false)?;
         let mut m = o
             .t
@@ -500,6 +508,69 @@ fn composants(t: &Modele, r: i64) -> Vec<i64> {
     l.iter().filter_map(crate::modele::rid_de).collect()
 }
 
+/// une ligne de boutons et le graphique choisi, pour les graphiques de `liste`
+fn graphiques(a: &Atl, o: &mut Ouvert, ou: &Outils, parent: i64, liste: &str) -> Result<()> {
+    // chacun dans sa variable (G0, G1...)
+    let g: Vec<String> = (0..MAX_GRAPHIQUES).map(|i| nom(format!("G{i}"))).collect();
+    let refs = g.iter().map(|n| ou.variable(n, GRAPHIQUE.ty)).collect();
+    // G0 en dernier : dès qu'il est là, les autres aussi
+    let fns = g.iter().enumerate().rev().map(|(i, n)| ou.element_n(liste, n, i)).collect::<Result<Vec<_>>>()?;
+    let rc = regleur(a, o, parent, vec![], refs, fns)?;
+    // rien n'est construit avant les données (aiguillage de FM « objet présent ? ») : le départ se calcule en une fois
+    let pret = a.coller_de(&mut o.t, "DataHubAnalyticsPopupWidget", "IsPlayerValid", rc, |s, r| s.nom(r) == "BindableSwitchElement-IsPlayerValid")?;
+    lier(&mut o.t, pret, &g[0], false);
+    sd_set(&mut o.t, pret, "name", Value::from(nom("Pret")));
+    ajouter(&mut o.t, pret, &REMPLIR);
+    st(o, pret, remplir_css())?;
+    plain(&mut o.t, pret, None, &[], "")?; // 0 = pas encore
+    let rc = plain(&mut o.t, pret, None, &REMPLIR, "")?;
+    st(o, rc, remplir_css())?;
+    let rc = depart_nuage(a, o, rc)?;
+    ligne_graphiques(a, o, rc)?;
+    let par_graphique = aiguillage(a, o, rc, &nom("Graphique"))?;
+    plain(&mut o.t, par_graphique, None, &[], "")?; // bouton 0
+    // nuages, puis polygones et reste
+    for g in (0..MAX_GRAPHIQUES).chain(0..MAX_GRAPHIQUES) {
+        let refs = vec![ou.variable(GRAPHIQUE.param, GRAPHIQUE.ty)];
+        let rg = regleur(a, o, par_graphique, vec![], refs, vec![ou.element_n(liste, GRAPHIQUE.param, g)?])?;
+        inclure(a, o, rg, VISUEL.0, VISUEL.1, remplir_css(), &REMPLIR)?;
+    }
+    Ok(())
+}
+
+/// message à nous sous celui de FM (souvent vide) : jamais un écran blanc
+fn message_vide(a: &Atl, o: &mut Ouvert, parent: i64) -> Result<()> {
+    let modele = exiger(premier(&o.t, Some(parent), |t, r| fin(t, r, "SIText")), "texte sans donnée")?;
+    let texte = (a.c.tx)("Aucun graphique pour ce joueur", "No charts for this player");
+    crate::staff::text_static(&mut o.t, modele, parent, &texte, None)?;
+    Ok(())
+}
+
+/// `LISTE` vide : les graphiques de `LISTE_SECOURS`, sinon le message (`vide` = la branche « rien » de FM)
+fn secours(a: &Atl, o: &mut Ouvert, ou: &Outils, vide: i64) -> Result<()> {
+    let messages = o.t.enfants(vide);
+    let s = a.source(SOURCE)?;
+    let sw = a.coller(&mut o.t, &s.t, par_nom(&s.t, "HasDataSwitch", exiger(tete(&s.t), SOURCE)?)?, vide, false)?;
+    let mut args = args_de(&o.t, sw, "Binding")?;
+    args.iter_mut().find(|x| contient(&x.0, b"BindingPath")).ok_or_else(|| absent("liste de secours"))?.1 = chemin_arg(LISTE_SECOURS);
+    poser_args(&mut o.t, sw, "Binding", &args);
+    sd_set(&mut o.t, sw, "name", Value::from(nom("Secours")));
+    o.t.set_classes(vide, REMPLIR.map(String::from).to_vec());
+    ajouter(&mut o.t, sw, &REMPLIR);
+    st(o, vide, remplir_css())?;
+    st(o, sw, remplir_css())?;
+    let rien = plain(&mut o.t, sw, None, &REMPLIR, &nom("Rien"))?; // 0 = liste vide
+    let plein = plain(&mut o.t, sw, None, &REMPLIR, &nom("Prestation"))?; // 1
+    st(o, rien, fus(remplir_css(), css! { "align-items" => "center", "justify-content" => "center" }))?;
+    // la place de la barre des catégories, où est le bouton Data
+    st(o, plein, fus(remplir_css(), css! { "padding-top" => HAUTEUR_PUCE + 4.0 }))?;
+    for m in messages {
+        o.t.deplacer(m, rien, None)?;
+    }
+    message_vide(a, o, rien)?;
+    graphiques(a, o, ou, plein, LISTE_SECOURS)
+}
+
 /// copie du bloc de FM, qui lit `person` (celui de la fiche) au lieu de son paramètre `player`
 fn ecran_data(a: &Atl, o: &mut Ouvert, parent: i64) -> Result<()> {
     let s = a.source(SOURCE)?;
@@ -548,27 +619,22 @@ fn ecran_data(a: &Atl, o: &mut Ouvert, parent: i64) -> Result<()> {
     for c in 0..MAX_CATEGORIES {
         let refs = vec![ou.variable(CATEGORIE.param, CATEGORIE.ty)];
         let rc = regleur(a, o, par_categorie, vec![], refs, vec![ou.element_n(LISTE, CATEGORIE.param, c)?])?;
-        // les graphiques de la catégorie, chacun dans sa variable (G0, G1...)
-        let g: Vec<String> = (0..MAX_GRAPHIQUES).map(|i| nom(format!("G{i}"))).collect();
-        let refs = g.iter().map(|n| ou.variable(n, GRAPHIQUE.ty)).collect();
-        let fns = g.iter().enumerate().map(|(i, n)| ou.element_n(&graphes, n, i)).collect::<Result<Vec<_>>>()?;
-        let rc = regleur(a, o, rc, vec![], refs, fns)?;
-        let rc = depart_nuage(a, o, rc)?;
-        ligne_graphiques(a, o, rc)?;
-        let par_graphique = aiguillage(a, o, rc, &nom("Graphique"))?;
-        // nuages, puis polygones et reste
-        for g in (0..MAX_GRAPHIQUES).chain(0..MAX_GRAPHIQUES) {
-            let refs = vec![ou.variable(GRAPHIQUE.param, GRAPHIQUE.ty)];
-            let rg = regleur(a, o, par_graphique, vec![], refs, vec![ou.element_n(&graphes, GRAPHIQUE.param, g)?])?;
-            inclure(a, o, rg, VISUEL.0, VISUEL.1, remplir_css(), &REMPLIR)?;
-        }
+        graphiques(a, o, &ou, rc, &graphes)?;
     }
     for k in o.t.enfants(cadre) {
         if k != reg {
             o.t.retirer(k);
         }
     }
-    Ok(())
+    // branches « rien » de FM : joueur pas supervisé (message), liste vide (secours)
+    let donnees = exiger(o.t.parent_de(cadre), "HasDataSwitch")?;
+    let pas_supervise = par_nom(&o.t, "NoInfoText", bloc)?;
+    let vide = par_nom(&o.t, "NoInfoText", donnees)?;
+    if pas_supervise == vide {
+        return Err(absent("NoInfoText"));
+    }
+    message_vide(a, o, pas_supervise)?;
+    secours(a, o, &ou, vide)
 }
 
 // ---------------------------------------------------------------- modèles libres : graphique, boutons
@@ -767,7 +833,17 @@ fn visuel(a: &Atl) -> Result<Ouvert> {
         let cl = o.t.classes(b).into_iter().filter(|c| !MARQUES_HUB.iter().any(|m| c.starts_with(m))).collect();
         o.t.set_classes(b, cl);
         match genre.as_str() {
-            NUAGE => etirer_nuage(&mut o, b)?,
+            NUAGE => {
+                etirer_nuage(&mut o, b)?;
+                // tête du joueur posée par le centre des données (`dh_joueur_fiche`)
+                if let Some(l) = premier(&o.t, Some(b), |t, r| t.nom(r) == crate::ecrans::data_hub::NOM_LEGENDE) {
+                    let texte = (a.c.tx)(
+                        "Turquoise : ce joueur. Cerclé : ton club. En gris ou sans cercle : les autres.",
+                        "Turquoise: this player. Circled: your club. Grey or without a circle: the others.",
+                    );
+                    crate::ecrans::fixer_texte(o.t.sd_mut(l).ok_or_else(|| absent("légende"))?, &texte);
+                }
+            }
             POLYGONE => etirer_polygone(&mut o, b)?,
             _ => (),
         }

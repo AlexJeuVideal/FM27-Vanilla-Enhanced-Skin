@@ -1,13 +1,12 @@
 //! Compétition > Vue d'ensemble refaite (`competition/competition_vue.py`, v31, skin v2.11) :
-//! `CompetitionSiteBlock` (championnat), `CompetitionSiteBlock_Cup` (coupe),
+//! `CompetitionSiteBlock` (championnat) et `CompetitionSiteBlock_Cup` (coupe) : morceaux pour `ecrans::competition`, qui pose,
 //! `_data_display-totw-overview-pitch-indicator-large-awardwinner` (11 de la semaine : « i » à gauche du nom),
 //! `CompPlayerStatRow` / `CompTeamStatRow` (nombre sans retour à la ligne), et nettoyage de `MatchScorelineKickoffCell`.
 
-use crate::cellule::{remettre, typ};
+use crate::cellule::typ;
 use crate::club_page_bas::{copier_usings_parcours, pct, premier};
 use crate::etat_esprit::nouveau_visible;
 use crate::modele::{rid_de, Modele};
-use crate::notes::Atelier;
 use crate::pastilles;
 use crate::staff::{Lecture, Ouvert};
 use crate::typetree::Result;
@@ -16,7 +15,6 @@ use crate::value::Value;
 
 pub type Ecrit = (usize, i64, Value);
 
-pub const MARQUEUR: &str = "competition_vue";
 const PART_TABLE: f64 = 26.0;
 const PART_CENTRE: f64 = 50.0;
 const PART_DROITE: f64 = 24.0;
@@ -42,10 +40,13 @@ const TUILES_NAT_DROITE: [(&str, &str); 2] = [TUILE_CLASSEMENTS, TUILE_RECORDS_8
 const TUILES_INTER: [(&str, &str); 2] = [TUILE_VAINQUEURS_4X8, TUILE_RECORDS_8X4];
 
 const MODE_AFFICHAGE: &str = "settings.AdaptiveScalingLevelIndex";
-const PREFIXE: &str = "UIPickerEssaiComp";
+pub(crate) const PREFIXE: &str = "UIPickerEssaiComp";
 const NOM: &str = "UIPickerEssaiComp-v31";
-const LIGUE: &str = "CompetitionSiteBlock";
-const COUPE: &str = "CompetitionSiteBlock_Cup";
+/// repris par `ecrans::competition`
+pub(crate) const ONZE: &str = "UIPickerEssaiCompOnze";
+pub(crate) const RECORDS: &str = "UIPickerEssaiCompRecords";
+pub(crate) const LIGUE: &str = "CompetitionSiteBlock";
+pub(crate) const COUPE: &str = "CompetitionSiteBlock_Cup";
 const MODELE_ONZE: &str = "CompLeagueStatsBlock";
 const MODELE_DETAIL: &str = "CompLeagueStatsDetailBlock";
 const MODELE_LIGNE: &str = "MatchScorelineKickoffCell";
@@ -54,8 +55,8 @@ const LIGNES_STATS: [&str; 2] = ["CompPlayerStatRow", "CompTeamStatRow"];
 const INFO_JOUEUR: (&str, &str) = ("PlayerReportPreviewTooltip", "227dd12a280d2244c9ec015a4064c3a1");
 const TYPE_PERSONNE: i64 = 1145176065;
 
-const MODELES: [&str; 5] = [LIGUE, COUPE, JOUEUR_TERRAIN, LIGNES_STATS[0], LIGNES_STATS[1]];
-const A_RETIRER: [&str; 6] = [LIGUE, COUPE, JOUEUR_TERRAIN, LIGNES_STATS[0], LIGNES_STATS[1], MODELE_LIGNE];
+const MODELES: [&str; 3] = [JOUEUR_TERRAIN, LIGNES_STATS[0], LIGNES_STATS[1]];
+const A_RETIRER: [&str; 4] = [JOUEUR_TERRAIN, LIGNES_STATS[0], LIGNES_STATS[1], MODELE_LIGNE];
 
 fn sd_set(t: &mut Modele, r: i64, k: &str, v: Value) {
     if let Some(sd) = t.sd_mut(r) {
@@ -366,7 +367,7 @@ fn tuile_records(o: &mut Outils, parent: i64) -> Result<Option<String>> {
     let tu = o.o.t.cloner_externe(&s_o.t, racine, parent, None)?;
     o.o.f.copier_de(&s_o.f, &mut o.o.t, tu)?;
     copier_usings_parcours(&mut o.o.t, &s_o.t, racine);
-    sd_set(&mut o.o.t, tu, "name", Value::from(format!("{PREFIXE}Records")));
+    sd_set(&mut o.o.t, tu, "name", Value::from(RECORDS));
     sd_set(&mut o.o.t, tu, "name_UxmlAttributeFlags", Value::Int(1));
     o.o.f.styler(
         &mut o.o.t,
@@ -503,7 +504,7 @@ fn onze_small(o: &mut Outils, small: i64, onze: i64) -> Result<Option<String>> {
     for k in o.o.t.enfants(env) {
         o.o.t.retirer(k);
     }
-    sd_set(&mut o.o.t, env, "name", Value::from(format!("{PREFIXE}Onze")));
+    sd_set(&mut o.o.t, env, "name", Value::from(ONZE));
     sd_set(&mut o.o.t, env, "name_UxmlAttributeFlags", Value::Int(1));
     o.o.t.set_classes(env, vec![]);
     regle_vide(&mut o.o.t, env);
@@ -604,7 +605,7 @@ fn onze_small(o: &mut Outils, small: i64, onze: i64) -> Result<Option<String>> {
     Ok(None)
 }
 
-fn ligue(l: &Lecture, ov: &mut Ouvert) -> Result<(Option<String>, Option<String>)> {
+pub(crate) fn ligue(l: &Lecture, ov: &mut Ouvert) -> Result<(Option<String>, Option<String>)> {
     let mut o = Outils::nouveau(l, ov);
     let rang = premier(&o.o.t, None, |t, r| t.nom(r) == "ActiveNoParent");
     let table = premier(&o.o.t, None, |t, r| t.nom(r) == "LeagueTable");
@@ -714,7 +715,7 @@ fn ligue(l: &Lecture, ov: &mut Ouvert) -> Result<(Option<String>, Option<String>
     ))
 }
 
-fn coupe(l: &Lecture, ov: &mut Ouvert) -> Result<(Option<String>, Option<String>)> {
+pub(crate) fn coupe(l: &Lecture, ov: &mut Ouvert) -> Result<(Option<String>, Option<String>)> {
     let mut o = Outils::nouveau(l, ov);
     let Some(started) = premier(&o.o.t, None, |t, r| t.nom(r) == "CompHasStarted") else {
         return Ok((None, Some("coupe : #CompHasStarted introuvable".into())));
@@ -908,8 +909,6 @@ pub fn appliquer(l: &Lecture) -> Result<(bool, Vec<String>, Vec<Ecrit>)> {
             continue;
         }
         let (msg, err) = match modele {
-            LIGUE => ligue(l, &mut o)?,
-            COUPE => coupe(l, &mut o)?,
             JOUEUR_TERRAIN => joueur_terrain(&mut o)?,
             _ => ligne_stat(&mut o)?,
         };
@@ -929,16 +928,7 @@ pub fn appliquer(l: &Lecture) -> Result<(bool, Vec<String>, Vec<Ecrit>)> {
     Ok((true, msgs, ecrits))
 }
 
-pub fn retirer(ateliers: &mut [Atelier], originaux: &[Option<Atelier>]) -> Result<Vec<String>> {
-    let sale = |noms: &[String]| noms.iter().any(|n| n.starts_with(PREFIXE));
-    let mut msgs = Vec::new();
-    for modele in A_RETIRER {
-        if let Some(m) = remettre(ateliers, originaux, modele, &sale)? {
-            msgs.push(m);
-        }
-    }
-    if msgs.is_empty() {
-        msgs.push("vue d'ensemble compétition : rien à retirer".into());
-    }
-    Ok(msgs)
+pub(crate) fn retirer(c: &crate::ecrans::Contexte) -> Result<(Vec<String>, Vec<Ecrit>)> {
+    let (_, msgs, ecrits) = c.remettre(&A_RETIRER, &|t| !marque(t).is_empty())?;
+    Ok((msgs, ecrits))
 }

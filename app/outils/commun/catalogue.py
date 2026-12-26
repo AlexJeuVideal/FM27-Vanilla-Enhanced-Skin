@@ -160,10 +160,12 @@ FONCTIONS = {
                         en="Staff profile and tooltip: media, reputation and coaching stars"),
     # 2026-11-26 : en Rust seulement (pas de script Python : app seule) ; textes : nom du groupe du menu
     "etoiles_staff": dict(cat="staff", textes=True,
-                          fr="Recherche de staff : groupe « Étoiles staff » dans Insérer colonne. Étoiles "
+                          fr="Recherche de staff : vue « Affectations des entraîneurs » toute prête, et groupe « Étoiles staff » "
+                             "dans Insérer colonne. Étoiles "
                              "d'entraînement par atelier, comme l'écran Affectations des entraîneurs, pour TOUT le staff "
                              "(même hors du club). Clic sur le titre : tri du plus haut au plus bas, puis l'inverse",
-                          en="Staff search: « Staff stars » group in Insert column. Training stars per category, like "
+                          en="Staff search: ready-made « Coach Assignments » view, and « Staff stars » group in Insert "
+                             "column. Training stars per category, like "
                              "the Coach Assignments screen, for ALL staff (even outside your club). Click the header: "
                              "sorted highest to lowest, then the reverse",
                           aide=("Pourquoi un membre du staff avec plus d'étoiles peut être rangé en dessous : FM ne "
@@ -252,11 +254,11 @@ FONCTIONS = {
                            "small ones), some clubs may come out wrong (seen with American clubs); in Europe it "
                            "generally works fine"),
     # --- Compétitions (2026-11-20 : essai_competition_vue v31 validé, devenu fonction) ---
-    "competition_vue": dict(cat="competition",
-                            fr="Vue d'ensemble d'une compétition sur un écran : classement, stats en grille, anciens "
-                               "vainqueurs, classements, records, onze de la semaine",
-                            en="A competition's overview on one screen: table, stats in a grid, past winners, "
-                               "rankings, records, team of the week"),
+    "competition_vue": dict(cat="competition", textes=True,   # v2.49 : nouvelle page (essai_competition v10 validé), Rust
+                            fr="Page d'une compétition : en-tête avec le trophée et le tenant, classement, matchs, stars, "
+                               "équipe de la semaine, récompenses, transferts ; coupes : tableau final et phases",
+                            en="A competition's page: header with the trophy and the holder, table, matches, stars, team of "
+                               "the week, awards, transfers; cups: final bracket and stages"),
     # --- Finances ---
     "graphes_finances": dict(cat="finances",
                              fr="Graphiques : un point par mois + valeur au survol",
@@ -365,6 +367,17 @@ FONCTIONS = {
                            en="Data Hub: your players' faces and your club's badge on the scatter charts, named axes, "
                               "bigger tiles. Unticked: FM's own screen",
                            aide=RESET_DISPOSITIONS),
+    # v2.49 (2026-12-26, essais validés en jeu)
+    "ecran_data_equipe": dict(cat="effectif", textes=True,
+                              fr="Data équipe : page « Data » dans le menu de ton équipe et de tous les clubs (classements, "
+                                 "nuages de points, 38 stats au choix)",
+                              en="Team data: a \"Data\" page in the menu of your team and of every club (rankings, scatter "
+                                 "plots, 38 stats to choose from)"),
+    "ecran_data_competition": dict(cat="calendrier", textes=True,
+                                   fr="Data du championnat : page « Data » dans le menu Stats d'une compétition (meilleurs "
+                                      "joueurs, nuages de points, tous les joueurs triables)",
+                                   en="League data: a \"Data\" page in a competition's Stats menu (best players, scatter "
+                                      "plots, every player sortable)"),
     # v2.43 (2026-12-23, essais validés en jeu)
     "ecran_histoire": dict(cat="club", textes=True, fr="Histoire du club : écran moderne", en="Club History: modern screen"),
     "ecran_honneurs": dict(cat="club", textes=True,
@@ -727,8 +740,8 @@ OU = {
     "infobulle_pour_contre": _SURVOL, "infobulle_pieds": _SURVOL,
     "staff_fm24": ("Club > Staff", "Club > Staff"),
     "staff_fiche": ("Fiche staff, survol d'un membre du staff", "Staff profile, hovering a staff member"),
-    "etoiles_staff": ("Recrutement > Recrutement du staff (clic droit > Insérer colonne)",
-                      "Scouting > Staff Recruitment (right click > Insert column)"),
+    "etoiles_staff": ("Recrutement > Recrutement du staff (menu des vues, ou clic droit > Insérer colonne)",
+                      "Scouting > Staff Recruitment (views menu, or right click > Insert column)"),
     "club_bandeau_installations": ("Club > Vue d'ensemble", "Club > Overview"),
     "club_page_bas": ("Club > Vue d'ensemble", "Club > Overview"),
     "salle_trophees": ("Club > Vue d'ensemble", "Club > Overview"),
@@ -762,6 +775,8 @@ OU = {
     "ecran_portail": ("Portail > Vue d'ensemble", "Portal > Overview"),
     "ecran_medical": ("Effectif > Centre médical", "Squad > Medical Centre"),
     "ecran_data_hub": ("Centre des données", "Data Hub"),
+    "ecran_data_equipe": ("Effectif > Data ; page d'un club > équipe > Data", "Squad > Data; a club's page > team > Data"),
+    "ecran_data_competition": ("Page d'une compétition > Stats > Data", "A competition's page > Stats > Data"),
     "ecran_histoire": ("Club > Histoire du club", "Club > Club History"),
     "ecran_honneurs": ("Club > Histoire du club > Honneurs", "Club > Club History > Honours"),
     "ecran_club_ensemble": ("Club > Vue d'ensemble", "Club > Overview"),
@@ -899,6 +914,7 @@ ORDRE_SKIN = [
     "ecran_etat_esprit", "ecran_finances", "ecran_portail", "ecran_medical", "ecran_profil_entraineur",
     "ecran_data_hub", "ecran_histoire", "ecran_honneurs", "ecran_club_ensemble", "ecran_vision", "ecran_avant_match",
     "ecran_rapport_match",
+    "ecran_data_equipe", "ecran_data_competition",   # après moral_icone_seule, club_amical, rapport_profondeur (SUIVANTS)
     "popup_maj",   # Rust seulement, 2026-12-24 : seul à écrire le bundle du menu principal : n'importe où
     "graphes_finances",   # après les écrans des Finances (FinanceOverviewGraphsBlock) et ecran_club_ensemble (sa courbe)
     # 2026-12-12 : choix Attributs / Polygone / Stats /90 de la fiche, après tout ce qui écrit PlayerAttributesLargeBlock
@@ -921,7 +937,8 @@ SUIVANTS = {
     # (club_histoire recopie la carte de la salle des trophées ; ecran_club_ensemble refait la courbe des Finances)
     "salle_trophees": ["club_histoire", "ecran_club", "ecran_histoire"], "club_histoire": ["ecran_histoire"],
     "club_vue_ensemble": ["ecran_club_ensemble", "graphes_finances"], "ecran_club_ensemble": ["graphes_finances"],
-    "club_amical": ["rapport_profondeur"],
+    # Data équipe : son entrée est dans les mêmes menus (ClubEntitySubtabs)
+    "club_amical": ["rapport_profondeur", "ecran_data_equipe"], "rapport_profondeur": ["ecran_data_equipe"],
     "ecran_avant_match": ["theme_fond"],   # retiré : la page de FM reprend le fond du thème
     "club_bandeau_installations": ["ecran_club"],
     "theme_fond": ["ecran_club"],   # lueur du club : avec un thème seulement
@@ -962,7 +979,7 @@ SUIVANTS = {
     # dans ui-tablefactories (sans elle : plantage du tableau)
     # + recruteurs_colonnes v3 (2026-11-26) : sa fabrique RecruitmentFocusStaffTableFactory (173 colonnes du staff)
     "moral_icone_seule": ["entrainement_individuel_equipes", "kinito_enregistrement", "rencontres_stade_spectateurs",
-                          "recruteurs_colonnes"],
+                          "recruteurs_colonnes", "ecran_data_equipe", "ecran_data_competition"],
     # vue FM Guru (option fiche_fmguru) : refaite par-dessus ce que ces fonctions remettent dans la fiche joueur
     # (attributs_tout_cocher : le tableau d'attributs qu'elle recopie)
     # (fiche_joueur_plus : sa copie du tableau d'attributs pour le mode Large, refaite quand le modèle change)
@@ -992,8 +1009,8 @@ SUIVANTS = {
     # + selections_retirer (2026-12-15) : sa colonne dans la vue des sélections (ui-tableviews)
     "colonne_personnalite": ["colonne_temperament", "recruteurs_colonnes",
                              "entrainement_individuel_equipes", "etoiles_staff", "selections_retirer",
-                             "ecran_staff"],
-    "recherches_ciblees": ["colonne_temperament", "etoiles_staff", "selections_retirer", "ecran_staff"],
+                             "ecran_staff", "ecran_data_equipe"],
+    "recherches_ciblees": ["colonne_temperament", "etoiles_staff", "selections_retirer", "ecran_staff", "ecran_data_equipe"],
     # la tuile unique réécrit FinanceOverviewGraphsBlock depuis l'original : les points des courbes sont refaits dessus
     "finances_tuile_unique": ["ecran_finances", "graphes_finances"],
     # infobulle du joueur remise d'origine par infobulle_pieds : logos de Taille (tuile_forme) refaits dessus
@@ -1054,6 +1071,8 @@ BLOQUES_MONEYBALL = {"temperament_infos": _RAISON_MB, "colonne_temperament": _RA
 ESSAIS = ["essai_noms_installations", "essai_retour_entrainement", "essai_ids_attributs",
           # 2026-12-22 : écrans modernes, pizza et Portail devenus ecran_* / pizza_style (Rust, v2.39) ; scripts dans
           # archives\essais (essai_portail_messages : refusé)
+          # 2026-12-26 : essai_data_equipe, essai_data_competition, essai_competition, essai_maillot_flocage, essai_popup_maj :
+          # pareil (v2.49)
           # 2026-12-25 : essai_stats_plus, essai_comparaison_complete, essai_couleurs_clubs : pareil (v2.48)
           # 2026-12-23 : rapport et avant-match, comparaison, histoire, honneurs, vue d'ensemble, vision, profondeur : pareil (v2.43)
           "essai_raccourcis_selections",   # 2026-11-13 : sonde des sous-entrées de Sélect. rapide ; 2026-11-14 :
@@ -1076,7 +1095,6 @@ ESSAIS = ["essai_noms_installations", "essai_retour_entrainement", "essai_ids_at
           "essai_lueur_club",     # 2026-12-10 : lueur du club sous la 2e barre (SecondaryNavigationBar)
           "essai_ecrans_console",     # 2026-12-17 : écrans FM Console dans les menus PC
           "essai_tuiles_cachees",   # 2026-12-17 : tuiles de FM jamais proposées, ajoutées aux choix ⌄ (4 listes)
-          "essai_popup_maj",   # 2026-12-24 : devenu la fonction popup_maj (Rust, v2.47) ; gardé pour retirer l'essai
           ]
 # (essai_tactiques_jeunes v1 : devenu la fonction tactiques_jeunes le 2026-12-18, en Rust seulement ; script rangé
 #  dans archives\essais ; la fonction reprend et retire les entrées de l'essai)

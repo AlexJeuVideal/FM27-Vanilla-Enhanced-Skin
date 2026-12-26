@@ -26,7 +26,7 @@ use crate::hierarchie::{pct, plein, regle_vide, sans_clic, vider, MODE_AFFICHAGE
 use crate::uiargs::make_comparison_binding;
 
 /// au-dessus de la v13 des essais Python, même préfixe
-const VERSION_C: i64 = 14;
+const VERSION_C: i64 = 16;
 const ECART: f64 = 12.0;
 const MARGE: f64 = 14.0;
 /// % de la largeur
@@ -276,6 +276,8 @@ const LIGNE_SAISON: [(Genre, &str); 5] = [
 const PAGE: &str = "OnThePitchComparisonMainBlock";
 const ENTETE_FM: &str = "OnThePitchPlayerComparisonHeader";
 const RAPPORT_FM: &str = "OnThePitchComparisonReportTab";
+/// rapport que FM montre dans son onglet Rapport (`ClubCoachReport` = préparateur seul, vide pour un joueur d'un autre club)
+const RAPPORT_JOUEUR: &str = "ComparisonPlayerReport";
 /// maximum d'une part (variable du poste + rang de la part), pour le comparer à la donnée de FM
 const VAR_MAX: &str = "uipickercomparaisonmax";
 const VAR_THEME: &str = "uipickercomparaisontheme";
@@ -1096,7 +1098,7 @@ impl P<'_> {
             regle_vide(&mut self.o.t, x);
             self.style(x, pleine())?;
             if let Some(sd) = self.o.t.sd_mut(x) {
-                let chemin = format!("{}.ClubCoachReport.ScoutedProConsList.{donnee}", COTES[j].nom);
+                let chemin = format!("{}.{RAPPORT_JOUEUR}.ScoutedProConsList.{donnee}", COTES[j].nom);
                 poser(sd, &["Binding", "m_direct", "Path", "m_path"], Value::from(chemin.as_str()));
             }
         }
@@ -1115,7 +1117,7 @@ impl P<'_> {
                 let css = css! { "flex-direction" => "row", "justify-content" => ["flex-end", "flex-start"][j] };
                 let c = self.boite(lg, fus(souple(), css), &[])?;
                 let rm = self.nomme(RAPPORT_FM, "RightPlayerStarRangeRemapper", c, vec![])?;
-                let chemin = format!("{}.ClubCoachReport.{donnee}.StarRange", x.nom);
+                let chemin = format!("{}.{RAPPORT_JOUEUR}.{donnee}.StarRange", x.nom);
                 sd_set(&mut self.o.t, rm, "Mappings", Value::List(vec![mapping("starrating", &chemin, ETOILES)]));
                 if j == 0 {
                     self.texte_fixe(&libelle, lg, &BLANC, css! { "width" => 150, "text-align" => "middle-center", "flex-shrink" => 0 })?;

@@ -8,18 +8,25 @@ use super::*;
 /// du 1er au 5e
 const RANGS: i32 = 5;
 #[derive(Clone, Copy)]
-struct Taille {
-    op: i32,
-    mode: i32,
-    haut: f64,
-    portrait: f64,
-    chiffre: f64,
-    nom: f64,
-    ligne: f64,
-    photo: f64,
-    nom_ligne: f64,
+pub(crate) struct Taille {
+    pub op: i32,
+    pub mode: i32,
+    pub haut: f64,
+    pub portrait: f64,
+    pub chiffre: f64,
+    pub nom: f64,
+    pub ligne: f64,
+    pub photo: f64,
+    pub nom_ligne: f64,
     /// nom complet, ou initiale + nom
-    chemin: &'static str,
+    pub chemin: &'static str,
+}
+
+/// le panneau : tailles, nombre de joueurs, modèle d'une ligne
+pub(crate) struct Top {
+    pub tailles: Vec<Taille>,
+    pub rangs: i32,
+    pub ligne: &'static str,
 }
 /// hauteur en tout : 650 px (Petit), 438 (Moyen et Grand)
 const TAILLES: [Taille; 2] = [
@@ -31,9 +38,10 @@ const LISIBLE_LARGE: Taille = Taille {
     op: OP_EGAL, mode: 0, haut: 140.0, portrait: 86.0, chiffre: 30.0, nom: 14.0, ligne: 50.0, photo: 36.0, nom_ligne: 13.0, chemin: "binding.InitialSurname",
 };
 
-fn tailles(c: &Contexte) -> Vec<Taille> {
+pub(super) fn top(c: &Contexte) -> Top {
     let [petit, autres] = TAILLES;
-    if lisible(c) { vec![petit, Taille { op: OP_EGAL, ..autres }, LISIBLE_LARGE] } else { vec![petit, autres] }
+    let tailles = if lisible(c) { vec![petit, Taille { op: OP_EGAL, ..autres }, LISIBLE_LARGE] } else { vec![petit, autres] };
+    Top { tailles, rangs: RANGS, ligne: LIGNE.1 }
 }
 
 /// px, couleur du club du joueur
@@ -47,7 +55,7 @@ pub(super) const HAUT: (&str, &str) = ("TeamReportPlayersCard", "f05daba7ac287cb
 pub(super) const LIGNE: (&str, &str) = ("NationalTeamSitePlayersCard", "53c2517a271bdf04abde13c31773add3");
 const LISTE: &str = "CompLeaguePlayerStatsList";
 const LIGNE_FM: &str = "CompPlayerStatRow";
-const CLUB_CELLULE: (&str, &str) = ("club-cell-medium", "184f03dc220b4e04db4c104c471e0489");
+pub(crate) const CLUB_CELLULE: (&str, &str) = ("club-cell-medium", "184f03dc220b4e04db4c104c471e0489");
 
 impl P<'_> {
     /// la liste de types de stats du bloc, réduite à `stat` : c'est elle qui donne `type` au modèle HAUT
@@ -81,21 +89,21 @@ impl P<'_> {
         Ok(())
     }
 
-    pub(super) fn q_panneau_modele(&mut self) -> Result<()> {
+    pub(crate) fn q_panneau_modele(&mut self, top: &Top) -> Result<()> {
         let nom = format!("{PREFIXE}Top-Top");
         let (case, joueur) = self.q_base_stat(&nom, vec![], css! { "flex-direction" => "column" })?;
         poser_classes(&mut self.o.t, case, &[]); // le survol n'éclaire que le 1er, pas tout le panneau
-        for x in &tailles(self.c) {
+        for x in &top.tailles {
             let v = self.si_entier(joueur, MODE_AFFICHAGE, x.op, x.mode)?;
             let c = self.colonne(v, css! { "align-self" => "stretch" })?;
             self.q_premier(c, x)?;
             // les 5 premiers, remontés d'une ligne : le 1er est déjà au-dessus
             let css = css! {
-                "height" => x.ligne * f64::from(RANGS - 1), "align-self" => "stretch", "flex-shrink" => 0, "overflow" => "hidden",
+                "height" => x.ligne * f64::from(top.rangs - 1), "align-self" => "stretch", "flex-shrink" => 0, "overflow" => "hidden",
                 "flex-direction" => "column",
             };
             let cadre = self.boite(c, css, &[])?;
-            self.q_suite(cadre, x.ligne)?;
+            self.q_suite(cadre, x.ligne, top)?;
         }
         Ok(())
     }
@@ -132,11 +140,11 @@ impl P<'_> {
         Ok(())
     }
 
-    fn q_suite(&mut self, parent: i64, hauteur: f64) -> Result<()> {
+    fn q_suite(&mut self, parent: i64, hauteur: f64, top: &Top) -> Result<()> {
         let sl = self.copier(LISTE, "classement", parent, vec![], |t, r| typ(t, r) == "StreamedObjectList")?;
         poser_classes(&mut self.o.t, sl, &[]);
         let css = css! {
-            "height" => hauteur * f64::from(RANGS), "margin-top" => -hauteur, "align-self" => "stretch", "flex-shrink" => 0,
+            "height" => hauteur * f64::from(top.rangs), "margin-top" => -hauteur, "align-self" => "stretch", "flex-shrink" => 0,
         };
         self.style(sl, css)?;
         let nombre = || absent(format!("{LISTE} : nombre de joueurs"));
@@ -145,7 +153,7 @@ impl P<'_> {
         let mut n = 0;
         for a in args.iter_mut() {
             if arg_type(a)?.0.ends_with("Int32VisualArg") {
-                *a = valeur(a, &RANGS.to_le_bytes())?;
+                *a = valeur(a, &top.rangs.to_le_bytes())?;
                 n += 1;
             }
         }
@@ -154,7 +162,7 @@ impl P<'_> {
         }
         poser_arguments(f, &args);
         let t = &mut self.o.t;
-        sans_defiler(t, sl, LIGNE.1, RANGS as usize, false);
+        sans_defiler(t, sl, top.ligne, top.rangs as usize, false);
         mettre(t, sl, "FixedElementSize", Value::Float(hauteur));
         mettre(t, sl, "AlternateRows", Value::Int(1));
         mettre(t, sl, "UseRowIndex", Value::Int(1));
@@ -162,7 +170,7 @@ impl P<'_> {
     }
 
     /// une ligne (2e à 5e)
-    pub(super) fn q_rang_joueur_modele(&mut self) -> Result<()> {
+    pub(crate) fn q_rang_joueur_modele(&mut self, top: &Top) -> Result<()> {
         let racine = self.o.t.racine().ok_or_else(|| absent(LIGNE.0))?;
         vider(&mut self.o.t, racine);
         let e = self.copier(LIGNE_FM, "paramètres", racine, vec![], |t, r| typ(t, r) == "BindingExpect")?; // stats, type
@@ -173,7 +181,7 @@ impl P<'_> {
         regles_effets(&mut self.o, e, "")?;
         let maps = [("binding", "stats.Player", TYPE_PERSONNE), ("person", "stats.Player", TYPE_PERSONNE)];
         let joueur = self.remap(e, &maps, css! { "align-self" => "stretch", "flex-shrink" => 0 })?;
-        for x in &tailles(self.c) {
+        for x in &top.tailles {
             let v = self.si_entier(joueur, MODE_AFFICHAGE, x.op, x.mode)?;
             self.style(v, css! { "align-self" => "stretch" })?;
             let css = css! {
@@ -182,7 +190,7 @@ impl P<'_> {
             };
             let zone = self.boite(v, css, &[&classe("carte")])?;
             let rang = self.boite(zone, css! { "width" => RANG, "flex-shrink" => 0, "margin-right" => PLACE_I }, &[])?;
-            for k in 1..RANGS {
+            for k in 1..top.rangs {
                 // rowindex part de 0
                 let v = self.si_entier(rang, "rowindex", OP_EGAL, k)?;
                 let classes = ["heading-xl", "global-text-secondary"];

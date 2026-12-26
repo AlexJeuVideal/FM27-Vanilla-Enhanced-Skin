@@ -39,6 +39,9 @@ pub mod avant_match;
 pub mod cercles;
 pub mod club;
 pub mod club_ensemble;
+pub mod competition;
+pub mod data_competition;
+pub mod data_equipe;
 pub mod data_hub;
 pub mod dynamique;
 pub mod etat_esprit;
@@ -95,6 +98,9 @@ pub const ECRANS: &[Ecran] = &[
     Ecran { nom: "ecran_honneurs", parent: None, appliquer: honneurs::appliquer, retirer: honneurs::retirer, bundles: &[], autres: None },
     Ecran { nom: "ecran_rapport_match", parent: None, appliquer: rapport_match::appliquer, retirer: rapport_match::retirer, bundles: rapport_grille::BUNDLES, autres: Some(rapport_grille::autres) },
     Ecran { nom: "rapport_profondeur", parent: None, appliquer: profondeur::modeles, retirer: profondeur::retirer, bundles: profondeur::BUNDLES, autres: Some(profondeur::autres) },
+    Ecran { nom: "competition_vue", parent: None, appliquer: competition::appliquer, retirer: competition::retirer, bundles: competition::BUNDLES, autres: Some(competition::grilles) },
+    Ecran { nom: "ecran_data_equipe", parent: None, appliquer: data_equipe::appliquer, retirer: data_equipe::retirer, bundles: data_equipe::BUNDLES, autres: Some(data_equipe::autres) },
+    Ecran { nom: "ecran_data_competition", parent: None, appliquer: data_competition::appliquer, retirer: data_competition::retirer, bundles: data_competition::BUNDLES, autres: Some(data_competition::autres) },
     crate::moneyball::comparaison::ECRAN,
     crate::moneyball::fiche_data::ECRAN,
 ];

@@ -149,6 +149,8 @@
   background: rgba(242, 181, 28, .10); margin-top: 6px; }
 .nav-el.nav-mb:hover { background: rgba(242, 181, 28, .20); color: #f2b51c; }
 .mb-avert { border-color: rgba(242, 181, 28, .6); }
+  .carte.data-avert { border-color: rgba(240, 165, 58, .6); background: var(--ambre-fond); margin-bottom: 14px; }
+  .data-avert p { margin: 0; }
 /* Kinito : mis en avant en rouge, comme Moneyball (2026-12-15, le joueur) */
 .nav-el.nav-kin { color: #e5564e; font-weight: 700; letter-spacing: .06em; border: 1px solid rgba(229, 86, 78, .55);
   background: rgba(229, 86, 78, .10); margin-top: 6px; }
@@ -1044,6 +1046,10 @@ const TXT = {
   // 2026-11-14 : essai pas validé = FR seul (EN + 10 langues à la validation)
   catJeuAvert: ["Ces fonctions modifient les fichiers du jeu lui-même (code de FM, données du moteur de match), pas seulement l'interface. Elles sont désactivées de base : à activer à tes risques. Après une mise à jour de FM, ou si le skin ne se réinstalle plus : ferme l'app, lance « Vérifier l'intégrité des fichiers du jeu » dans Steam, puis rouvre l'app et réinstalle le skin.",
     "These features change the game's own files (FM's code, match engine data), not just the interface. They are off by default: turn them on at your own risk. After an FM update, or if the skin no longer reinstalls: close the app, run « Verify integrity of game files » in Steam, then reopen the app and reinstall the skin."],
+  dataAvert: ["⚠️ Ces options affichent beaucoup de données et de photos : elles peuvent rallonger les chargements et ralentir le jeu.",
+    "⚠️ These options show a lot of data and photos: they can make loading longer and slow the game down."],
+  dataConseil: ["Si FM rame, surtout sur un PC modeste, coupe d'abord celles-ci. Le mode Moneyball a sa propre page, en bas du menu.",
+    "If FM is slow, especially on a modest PC, turn these off first. Moneyball mode has its own page, at the bottom of the menu."],
   catSous: ["Chaque interrupteur pose ou retire une fonction dans les fichiers du jeu (FM fermé). Le choix 1 remet toutes celles qui sont activées.",
             "Each switch installs or removes one feature in the game files (FM closed). Choice 1 reinstalls all the enabled ones."],
   optionsSous: ["En plus du skin de base. Les options du skin, elles, sont sous chaque fonction, dans sa catégorie (le fond des pages : dans Couleurs).",
@@ -2012,14 +2018,17 @@ async function charger(forcer) {
 // ordre d'affichage de l'app = menus de FM (Portail, Effectif, Tactiques, Recrutement, Entraînement, Club ; le joueur,
 // 2026-11-09) ; catalogue.py garde son ordre et ses catégories (dossiers des scripts, n° du .bat)
 const ORDRE_CATS = ["haut_du_jeu", "calendrier", "effectif", "joueur_entete", "joueur_fiche", "joueur_infobulle",
-  "joueur_progression", "tactiques", "match", "recrutement", "entrainement", "club", "staff", "finances",
+  "joueur_progression", "data", "tactiques", "match", "recrutement", "entrainement", "club", "staff", "finances",
   "competition", "tableaux"];
 // rangées ailleurs dans l'app seulement : tout ce qui touche aux vues / colonnes des tableaux dans « tableaux »
 // (vues d'AlexJeuVideal comprises, avant sur la page Features additionnelles), offres / transferts dans Recrutement
 const CAT_APP = { tactiques_forme_valeur: "tableaux", vues_alexjeuvideal: "tableaux",
   club_infobulle_offres: "recrutement",
   // 2026-11-14 (le joueur) : tout ce qui modifie le jeu lui-même (DLL, données du moteur de match) réuni, facultatif
-  match_camera_limites: "affichage", match_vitesses: "affichage" };
+  match_camera_limites: "affichage", match_vitesses: "affichage",
+  // 2026-12-26 (le joueur) : tout ce qui touche à la data au même endroit (Moneyball garde sa page)
+  ecran_data_equipe: "data", ecran_data_competition: "data", fiche_data: "data", fiche_stats90: "data", ecran_data_hub: "data",
+  ecran_comparaison: "data" };
 const TITRES_CAT = {
   tableaux: ["Vues et colonnes des tableaux", "Table views and columns"],
   calendrier: ["Portail : calendrier", "Portal: calendar"],
@@ -2027,14 +2036,16 @@ const TITRES_CAT = {
   finances: ["Club : finances", "Club: finances"],
 };
 function rangerPourApp(e) {
+  if (e.categories && !e.categories.some(c => c.id === "data")) e.categories.push({ id: "data", fr: "Data", en: "Data" });
   for (const f of e.fonctions || []) if (CAT_APP[f.nom]) f.cat = CAT_APP[f.nom];
   for (const c of e.categories || []) if (TITRES_CAT[c.id]) [c.fr, c.en] = TITRES_CAT[c.id];
 }
 const ORDRE_FONCTIONS = [
+  "ecran_data_equipe", "ecran_data_competition", "fiche_data", "fiche_stats90", "ecran_data_hub", "ecran_comparaison",
   "vues_alexjeuvideal", "colonne_personnalite", "colonne_temperament", "tactiques_forme_valeur",
   "rapport_recrutement_fm24", "recherches_ciblees", "recruteurs_colonnes", "club_infobulle_offres",
   "effectif_equipes", "effectif_boutons_entrainement", "effectif_repos_equipe", "dynamique_vue_ensemble",
-  "hierarchie_pyramide", "cercles_amis_cartes", "etat_esprit_fm24", "ecran_etat_esprit", "ecran_medical", "ecran_data_hub", "ecran_comparaison", "jeunes_candidats_fm24",
+  "hierarchie_pyramide", "cercles_amis_cartes", "etat_esprit_fm24", "ecran_etat_esprit", "ecran_medical", "jeunes_candidats_fm24",
   "fiche_joueur_plus", "fiche_contexte_equipe", "tuile_forme", "fiche_ordre_tuiles", "tuile_carriere", "tuile_blessures", "style_mediatique", "temperament_infos",
   "listes_pour_contre", "couleurs_polygone", "hors_defaut", "suspensions_noms_courts",
   "ecran_avant_match", "ecran_rapport_match", "match_haut", "photos_match",
@@ -2445,6 +2456,7 @@ function pageCategorie(c) {
     el("h1", {}, titreCat(c)),
     el("p", { class: "sous-titre" }, t("catSous")),
     c === "affichage" ? el("section", { class: "carte verif" }, el("p", {}, t("catJeuAvert"))) : null,
+    c === "data" ? el("section", { class: "carte verif data-avert" }, el("p", {}, el("strong", {}, t("dataAvert"))), el("p", {}, t("dataConseil"))) : null,
     el("div", { class: "liste" }, fs.map(carteFonction)),
   ].filter(Boolean);
 }
@@ -2565,9 +2577,6 @@ const REGLAGES_J = [
     ["temperament_infos", "fiche", "infos", ["Logo du tempérament", "Mindset icon"], ["À droite de la personnalité, nom au survol. Aussi dans l'infobulle du joueur.", "Right of the personality, name on hover. Also in the player tooltip."]],
     ["suspensions_noms_courts", "fiche", "susp", ["Suspensions : noms courts", "Bans: short names"], null],
     ["hors_defaut", "fiche", "attributs", ["Options d'entraînement sous les attributs", "Training options under the attributes"], ["Pas en Large (Medium / Small, s'il y a la place).", "Not in Large (Medium / Small, when there is room)."]],
-    ["fiche_stats90", "fiche", "attributs", ["Choix Attributs / Pizza / Stats /90", "Attributes / Pizza / Stats /90 choice"], ["Trois boutons à droite d'Infos : les attributs, la pizza par poste ou les stats de la saison par 90 minutes. Pas avec le mode Moneyball.", "Three buttons right of Info: attributes, pizza per position or season per-90 stats. Not with Moneyball mode."]],
-    ["o:pizza_style", "fiche", "attributs", ["Style de la pizza", "Pizza style"], null],
-    ["fiche_data", "fiche", "attributs", ["Bouton Data", "Data button"], ["En haut à droite du bloc : un clic affiche tous les graphiques du joueur en grand, un autre clic revient à la fiche. Aussi en mode Moneyball.", "Top right of the block: one click shows all the player's charts in large, another click goes back to the profile. Also in Moneyball mode."]],
   ]],
   [["Tuiles du bas", "Bottom tiles"], [
     ["fiche_ordre_tuiles", "fiche", "tuiles", ["Ordre des tuiles", "Tile order"], ["Du skin : État d'esprit, Condition, Stats saison, Carrière, Forme, Blessures (Entraînement au menu de la tuile). Ou le tien : glisse les tuiles dans l'aperçu.", "Skin's: Happiness, Condition, Season stats, Career, Form, Injuries (Training in the tile's menu). Or yours: drag the tiles in the preview."]],
@@ -2632,14 +2641,17 @@ const jVerrou = nom => (jGuru() && (nom.startsWith("o:") || !E.joueur.avec_guru.
 const jVerrouBase = nom => nom !== "o:fiche_skin_base" && nom !== "o:pizza_style" && jOChoix("fiche_skin_base") === "oui" && !jGuru() && !E.joueur.kinito_fiche;
 const jV = nom => (jGuru() ? E.joueur.avec_guru.includes(nom) && jF(nom) : jF(nom));   // valeur vue (maquette)
 
+// réglées sur la page Data depuis le 2026-12-26 : pas dans les fiches préfaites
+const jFonctions = () => E.joueur.fonctions.filter(n => fonction(n)?.cat !== "data");
+const jOptions = () => E.joueur.options.filter(n => fonction(option(n)?.script)?.cat !== "data");
 // fiches préfaites (une pour l'instant)
 const PRESETS_J = [
   { id: "base", titre: ["Fiche de base du skin", "Skin's default profile"], txt: ["Comme à l'installation du skin.", "As when the skin is installed."] },
 ];
 function etatPreset() {
   const f = {}, o = {};
-  for (const n of E.joueur.fonctions) { const x = fonction(n); f[n] = !!x && !x.facultatif; }
-  for (const n of E.joueur.options) o[n] = option(n)?.defaut;
+  for (const n of jFonctions()) { const x = fonction(n); f[n] = !!x && !x.facultatif; }
+  for (const n of jOptions()) o[n] = option(n)?.defaut;
   return { f, o };
 }
 function presetActuel() {
@@ -2708,20 +2720,8 @@ function jViser(zones, oui) {
     for (const x of document.querySelectorAll(`.mq [data-z~="${z}"]`)) x.classList.toggle("vise", oui);
 }
 
-// 2026-12-13 (le joueur : « ça DOIT être dans la fiche de base ») : fonctions devenues de base après coup (la MAJ auto
-// ne coche que les fonctions inconnues de l'ancienne app) : proposées d'office sous la fiche de base (pas si coupées)
-const DEVENUES_BASE_J = ["fiche_stats90", "fiche_data"];
-function jProposerBase() {
-  if (!jBase()) return;
-  for (const n of DEVENUES_BASE_J) {
-    const f = fonction(n);
-    if (f && !f.facultatif && !f.actif && !f.bloqueGuru && !(n in brJ.f)) brJ.f[n] = true;
-  }
-}
-
 function pageJoueur() {
   jNettoyer();
-  jProposerBase();
   const nb = Object.keys(brJ.f).length + Object.keys(brJ.o).length + (brJ.ordre ? 1 : 0);
   const pa = presetActuel();
   // Guru / Kinito : réglés ailleurs, juste dits ici (bouton vers leur page : Features additionnelles / Kinito)
@@ -2771,7 +2771,7 @@ function pageJoueur() {
       el("div", { class: "liste-jr" }, regs.map(carteJ).filter(Boolean))));
   const g2 = blocJ(true);
   // fonctions de la fiche pas encore rangées ici (nouvelles) : bloc 2, avec leur texte du catalogue
-  const autres = E.joueur.fonctions.filter(n => !jRegl(n) && fonction(n));
+  const autres = jFonctions().filter(n => !jRegl(n) && fonction(n));
   if (autres.length) g2.push(el("div", { class: "jr-groupe" }, el("h3", {}, tr(["Autres", "Others"])),
     el("div", { class: "liste-jr" }, autres.map(n => carteJ([n, null, "", [fonction(n).fr, fonction(n).en], null])))));
   const groupes = [
@@ -2975,7 +2975,7 @@ function mqFiche() {
   const btnPoly = `<span class="btn" style="margin-top:6px">◇ ${mqT("Polygone", "Polygon")}</span>`;
   let droite;
   if (guru) droite = mqCarte("", mqPolygone(jV("couleurs_polygone")), "colonne", "flex:1.3");
-  else if (plusF && S) droite = mqCarte("", `${mqPolygone(jV("couleurs_polygone"))}<div class="titre" style="margin-top:4px">${mqT("Projets", "Plans")}</div><div class="doux">${mqT("Court terme", "Short term")}</div>${mqT("Titulaire", "Starter")}<div class="doux" style="margin-top:3px">${mqT("Long terme", "Long term")}</div>${mqT("Aucun projet", "No plans")}`, "colonne", "flex:1.2");
+  else if (plusF && S) droite = mqCarte("", `${mqPolygone(jV("couleurs_polygone"))}${jV("fiche_stats90") ? `<div class="titre" style="margin-top:4px">Stats /90</div><div class="doux">Pizza</div>` : `<div class="titre" style="margin-top:4px">${mqT("Projets", "Plans")}</div><div class="doux">${mqT("Court terme", "Short term")}</div>${mqT("Titulaire", "Starter")}<div class="doux" style="margin-top:3px">${mqT("Long terme", "Long term")}</div>${mqT("Aucun projet", "No plans")}`}`, "colonne", "flex:1.2");
   else if (plusF && tuile && M && jO("fiche_medium_colonne") === "polygone") droite = mqCarte("", mqPolygone(jV("couleurs_polygone")), "colonne", "flex:1.4");
   else if (plusF && tuile && L && jO("fiche_large_tuile") === "pastilles") droite = mqCarte("", mqPolygone(jV("couleurs_polygone")) + (jO("fiche_large_bas") === "projets"
       ? `<div class="titre" style="margin-top:4px">${mqT("Projets", "Plans")}</div><div class="doux">${mqT("Court terme", "Short term")}</div>${mqT("Aucun projet", "No plans")}`

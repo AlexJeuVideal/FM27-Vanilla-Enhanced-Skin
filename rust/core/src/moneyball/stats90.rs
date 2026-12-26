@@ -7,16 +7,18 @@
 //! est à droite du titre « Infos ». Pizza et Stats prennent la taille d'une copie invisible des attributs (gabarit).
 //! Même « déjà appliqué », la pose revérifie ce que fiche_joueur_plus peut défaire en étant refaite après nous :
 //! Infos devant le polygone de droite (Large) et gabarits à la forme des attributs actuels.
+//! En Petit, pizza du meilleur poste du joueur à la place de Projets ([`poste`]).
 
 use super::*;
 
 pub(super) mod pizza;
+pub(super) mod poste;
 
 pub const NOM_FONCTION: &str = "fiche_stats90";
 pub const MARQUEUR: &str = "fiche_stats90";
 
-const VERSION_S90: f64 = 9.0; // 9 (2026-12-25) : 57 stats
-const CLASSE_S90: &str = "uipicker-fiche-stats90-v9";
+const VERSION_S90: f64 = 10.0; // 10 (2026-12-26) : couleurs des pages Data ; 9 (2026-12-25) : 57 stats
+const CLASSE_S90: &str = "uipicker-fiche-stats90-v10";
 pub(super) const NOM_S90: &str = "UIPickerStats90";
 const NOM_VUE_S90: &str = "UIPickerStats90Vue";
 const NOM_PIZZA_S90: &str = "UIPickerStats90Pizza";
@@ -564,13 +566,13 @@ fn retirer_ecran_s90(t: &mut Modele) -> Result<bool> {
         fait = true;
     }
     for r in t.parcours(None) {
-        if existe(t, r) && [NOM_VUE_S90, NOM_PIZZA_S90, NOM_CHOIX].contains(&t.nom(r).as_str()) {
+        if existe(t, r) && [NOM_VUE_S90, NOM_PIZZA_S90, NOM_CHOIX, poste::NOM].contains(&t.nom(r).as_str()) {
             retirer(t, r);
             fait = true;
         }
     }
     for r in t.parcours(None) {
-        if existe(t, r) && [NOM_CACHE_FM, NOM_S90].contains(&t.nom(r).as_str()) {
+        if existe(t, r) && [NOM_CACHE_FM, NOM_S90, poste::NOM_CACHE].contains(&t.nom(r).as_str()) {
             deballer(t, r)?;
             fait = true;
         }
@@ -624,6 +626,8 @@ fn construire(l: &Lecture, t: &mut Modele, f: &mut Feuille, moderne: bool) -> Re
     if moderne {
         erreurs += pizza::moderniser(&c, t, f)?;
     }
+    let petit = poste::poser(&c, t, f)?;
+    erreurs += petit.unwrap_or(0);
     let cache = cacher_bouton_fm(f, t, entete)?;
     selecteur(&c, t, f, entete, VAR_VUE_S90, &CHOIX)?;
     let devant = infos_devant(f, t)?;
@@ -642,6 +646,7 @@ fn construire(l: &Lecture, t: &mut Modele, f: &mut Feuille, moderne: bool) -> Re
             "Large : rangée Infos | polygone absente (fiche_joueur_plus sans polygone en Large ?)".into()
         },
     ];
+    msg.push(if petit.is_some() { "Petit : pizza du poste du joueur à la place de Projets" } else { "Petit : bloc Projets absent, pas de pizza du poste" }.into());
     if erreurs > 0 {
         msg.push(format!("{erreurs} valeur(s) sans chemin remplacé (texte du modèle de FM changé ?)"));
     }
@@ -651,7 +656,7 @@ fn construire(l: &Lecture, t: &mut Modele, f: &mut Feuille, moderne: bool) -> Re
 fn s90_appliquer(l: &Lecture, moderne: bool) -> Result<Etape> {
     let Some(mut o) = l.ouvrir(MODELE, false)? else { return Ok((vec![format!("{MODELE} introuvable")], vec![])) };
     let mut ecrits = Vec::new();
-    if a_nom_classe(&o.t, NOM_S90, &sx(CLASSE_S90)) && pizza::est_moderne(&o.t) == moderne && choix_en_place(&o.t) {
+    if a_nom_classe(&o.t, NOM_S90, &sx(CLASSE_S90)) && pizza::est_moderne(&o.t) == moderne && choix_en_place(&o.t) && poste::en_place(&o.t) {
         // fiche_joueur_plus refaite après nous : Infos de nouveau sous le polygone, gabarits d'une vue d'avant
         let mut msgs = Vec::new();
         if infos_devant(&mut o.f, &mut o.t)? {

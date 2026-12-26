@@ -140,8 +140,8 @@ DISPLAY = 131081
 
 # v18 (le joueur : « mieux afficher les mots, plus arrondi, lisible, qu'on voie quelle stat va avec quel genre ») :
 # genre de chaque stat -> couleur de sa pastille (hors des teintes rouge-vert des paliers) + légende sous la pizza
-GENRES = [("Attaque", (0.95, 0.42, 0.62)), ("Création", (0.33, 0.62, 0.98)), ("Défense", (0.68, 0.50, 0.98)),
-          ("Physique", (0.30, 0.80, 0.82)), ("Gardien", (0.85, 0.85, 0.85))]
+GENRES = [("Attaque", (0.88, 0.40, 0.66)), ("Création", (0.69, 0.50, 0.93)), ("Défense", (0.15, 0.68, 0.60)),
+          ("Physique", (0.36, 0.62, 0.90)), ("Gardien", (0.62, 0.62, 0.78))]
 GENRE = {"xg": 0, "tc": 0, "tcp": 0, "xa": 1, "prog": 1, "pas": 1, "pasp": 1, "cenp": 1, "dri": 1,
          "rec": 2, "tac": 2, "tacp": 2, "int": 2, "tet": 2, "spr": 3, "xgev": 4, "arr": 4, "arrp": 4,
          "xgt": 0, "perte": 1, "dist": 3, "tetp": 2, "enc": 4, "buts": 0, "tirs": 0, "pd": 1, "pcl": 1,
