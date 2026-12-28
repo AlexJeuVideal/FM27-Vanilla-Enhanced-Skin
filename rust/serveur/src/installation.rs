@@ -358,7 +358,7 @@ impl Serveur {
         if code == 200 { 0 } else { 1 }
     }
 
-    fn sans_jeu(&self, s: &Sortie) -> i32 {
+    pub(crate) fn sans_jeu(&self, s: &Sortie) -> i32 {
         s.ligne(self.tr("dossier du jeu inconnu", "game folder unknown"));
         1
     }
@@ -432,10 +432,11 @@ impl Serveur {
     fn devenues_de_base(&self, s: &Sortie) {
         // ecran_prets (v2.36) : écran tout neuf, le Setup passé sur une ancienne version garde les marqueurs du joueur
         // ecran_portail, ecran_medical, ecran_profil_entraineur : pareil (v2.39) ; ecran_data_hub, fiche_data (v2.41) ; les 6 derniers (v2.43)
-        const DEVENUES: [&str; 16] = [
+        const DEVENUES: [&str; 19] = [
             "fiche_stats90", "ecran_prets", "ecran_portail", "ecran_medical", "ecran_profil_entraineur", "ecran_data_hub", "fiche_data",
             "ecran_honneurs", "ecran_vision", "ecran_avant_match", "ecran_rapport_match", "ecran_comparaison", "rapport_profondeur",
             "popup_maj", "ecran_data_equipe", "ecran_data_competition", // v2.49
+            "rang_stats", "fiche_alignee", "carriere_data", // v2.53
         ];
         if self.guru() {
             return;
@@ -767,6 +768,7 @@ impl Serveur {
             return code;
         }
         s.ligne("");
+        self.mod_a_jour(s);
         self.appliquer_forces(Some(s));
         self.marqueurs_de_base(s);
         self.devenues_de_base(s);
@@ -890,7 +892,7 @@ impl Serveur {
         self.tout_d_origine(s);
         self.oublier_pose();
         self.oublier_jeu_mis_a_jour();
-        0
+        self.mod_enlever(s)
     }
 
     /// `lancer.cmd_langue` : fonctions à textes fixes refaites, puis fin d'écriture vérifiée.

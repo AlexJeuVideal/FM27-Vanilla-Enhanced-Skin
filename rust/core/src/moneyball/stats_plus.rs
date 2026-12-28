@@ -14,7 +14,7 @@ pub(super) const PLUS: [(&str, &str, &str, &str, f64); 34] = [
     ("pclj", "OpenPlayKeyPassesPer90", "Passes clés (jeu)", "Key passes (open play)", 2.5),
     ("cent", "CrossAttemptsPer90", "Centres tentés", "Crosses attempted", 6.0),
     ("cenr", "CrossesCompletedPer90", "Centres réussis", "Crosses completed", 1.5),
-    ("cenj", "OpenPlayCrossesCompletedPer90", "Centres réussis (jeu)", "Crosses (open play)", 1.2),
+    ("cenj", "OpenPlayCrossesCompletedPer90", "Centres (jeu)", "Crosses (open play)", 1.2),
     ("cenjp", "OpenPlayCrossCompletionPercentage", "% centres (jeu)", "% crosses (open play)", 40.0),
     ("past", "PassAttemptsPer90", "Passes tentées", "Passes attempted", 85.0),
     ("teta", "HeaderAttemptsPer90", "Duels aériens", "Aerial duels", 7.0),
@@ -45,7 +45,7 @@ pub(super) const PLUS: [(&str, &str, &str, &str, f64); 34] = [
 ];
 
 /// titres et libellés raccourcis : (sorte, fr, en)
-pub(super) const TITRES: [(&str, &str, &str); 13] = [
+pub(super) const TITRES: [(&str, &str, &str); 14] = [
     ("titre", "Jeu aérien", "Aerial play"),
     ("titre", "Équipe avec ce joueur", "Team with this player"),
     ("titre", "Saison", "Season"),
@@ -58,6 +58,7 @@ pub(super) const TITRES: [(&str, &str, &str); 13] = [
     ("court", "Passes prog.", "Prog. passes"),
     ("court", "Ballons perdus", "Possession lost"),
     ("court", "Ballons bloqués", "Blocks"),
+    ("court", "Sans encaisser", "Clean sheets"),
     ("court", "Minutes", "Minutes"),
 ];
 
@@ -99,7 +100,14 @@ pub(super) fn trouver(cle: &str) -> Option<&'static (&'static str, &'static str,
 
 /// libellé français sans « /90 » ; « Contres » se confondait avec « Tirs contrés »
 pub(super) fn libelle(cle: &str) -> String {
-    if cle == "blocs" { "Ballons bloqués".into() } else { stat(cle).1.replace("/90", "") }
+    match cle {
+        "blocs" => "Ballons bloqués".into(),
+        // en entier, plus de place pour le percentile
+        "prog" => "Passes prog.".into(),
+        "perte" => "Ballons perdus".into(),
+        "csn" => "Sans encaisser".into(),
+        _ => stat(cle).1.replace("/90", ""),
+    }
 }
 
 fn lignes(blocs: &[Bloc]) -> usize {
@@ -127,7 +135,7 @@ fn ligne(t: &mut Modele, f: &mut Feuille, colonne: i64, trait_: bool) -> Result<
 }
 
 /// titres et stats, complétés par des lignes vides (mêmes hauteurs dans les colonnes) ; rend les valeurs sans chemin
-fn remplir(c: &Ctx, t: &mut Modele, f: &mut Feuille, col: i64, blocs: &[Bloc], total: usize, par_poste: bool) -> Result<usize> {
+fn remplir(c: &Ctx, t: &mut Modele, f: &mut Feuille, col: i64, blocs: &[Bloc], total: usize, par_poste: bool, pieds: Option<i64>) -> Result<usize> {
     let mut rates = 0;
     for (titre, genre, cles) in blocs {
         let couleur = GENRES[*genre].1;
@@ -169,14 +177,31 @@ fn remplir(c: &Ctx, t: &mut Modele, f: &mut Feuille, col: i64, blocs: &[Bloc], t
             rates += usize::from(!ok);
         }
     }
-    for _ in lignes(blocs)..total {
+    let mut vides = total - lignes(blocs);
+    if let (Some(pd), true) = (pieds, vides >= 2) {
+        // la place de deux lignes vides
+        vides -= 2;
+        let b = plain(t, col, None, &[], "")?;
+        let css = [
+            ("flex-grow", fl(2.0)),
+            ("flex-shrink", fl(1.0)),
+            ("flex-basis", fl(0.0)),
+            ("min-height", fl(2.0 * LIGNE.0)),
+            ("max-height", fl(2.0 * LIGNE.1)),
+        ];
+        regle(f, t, b, &css)?;
+        let pp = copie_ici(t, pd, b, None, true)?;
+        regle(f, t, pp, &[("position", mot("absolute")), ("left", fl(0.0)), ("right", fl(0.0)), ("bottom", fl(0.0))])?;
+    }
+    for _ in 0..vides {
         ligne(t, f, col, false)?;
     }
     Ok(rates)
 }
 
+/// `pieds` : bloc de FM recopié sous la colonne du milieu ;
 /// la vue, sur toute la surface de `parent` ; `par_poste` : pastilles à l'échelle du poste de base
-pub(super) fn vue(c: &Ctx, t: &mut Modele, f: &mut Feuille, parent: i64, par_poste: bool) -> Result<usize> {
+pub(super) fn vue(c: &Ctx, t: &mut Modele, f: &mut Feuille, parent: i64, par_poste: bool, pieds: Option<i64>) -> Result<usize> {
     let panneau = plain(t, parent, None, &[], CLASSE_PLUS)?;
     let css = [
         ("position", mot("absolute")),
@@ -216,7 +241,7 @@ pub(super) fn vue(c: &Ctx, t: &mut Modele, f: &mut Feuille, parent: i64, par_pos
             ("margin-right", fl(10.0)),
         ];
         regle(f, t, col, &css)?;
-        rates += remplir(c, t, f, col, blocs, total, par_poste)?;
+        rates += remplir(c, t, f, col, blocs, total, par_poste, pieds.filter(|_| std::ptr::eq(blocs, &MILIEU[..])))?;
     }
     sans_souris(t, panneau); // les libellés coupés gardent leur survol
     Ok(rates)

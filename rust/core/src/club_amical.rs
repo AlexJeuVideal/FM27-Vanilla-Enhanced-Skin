@@ -860,7 +860,7 @@ pub fn modele_retirer(ateliers: &mut [Atelier], originaux: &[Option<Atelier>]) -
 
 // ---------- AssetBundle container helper ----------
 
-fn guid_pid(a: &Atelier, guid: &str) -> Option<i64> {
+pub(crate) fn guid_pid(a: &Atelier, guid: &str) -> Option<i64> {
     let want = guid.to_lowercase();
     for p in a.paths() {
         if a.classe_de(p) == Some(142) {
@@ -974,7 +974,7 @@ pub fn retirer_table(a: &mut Atelier, orig: Option<&Atelier>) -> Result<(bool, V
 
 // ---------- Fonction visuelle « a - b » ----------
 
-fn id_neuf(seed: &mut u64) -> Value {
+pub(crate) fn id_neuf(seed: &mut u64) -> Value {
     let mut bytes = Vec::with_capacity(16);
     for _ in 0..16 {
         *seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);

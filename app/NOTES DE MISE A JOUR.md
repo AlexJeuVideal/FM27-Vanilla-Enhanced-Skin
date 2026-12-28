@@ -6,6 +6,49 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 
 ## Français
 
+### v2.53 (29 décembre 2026)
+
+**Nouvelle fiche joueur**
+- **En-tête** calé sur les blocs du dessous, dans les trois affichages (Grand, Moyen, Petit).
+- **Couleur du club** : elle se fond dans le fond de la page. Plus de gros bloc de couleur coupé net derrière les tuiles du bas.
+- **Colonne Infos en Petit** : les caractéristiques gardent une place fixe et défilent, l'entraînement reste en bas. La légende « Clé / Préférables » est sous les attributs, gardiens compris.
+- **Tuile Forme** : en Moyen et en Petit, le graphique remplit la tuile et les stats sont alignées.
+- **Deux réglages, page Couleurs > tuiles** : la couleur du club (fondue, en bloc comme avant, ou sans) et l'opacité des tuiles de la fiche joueur. Au départ, l'opacité est celle du thème.
+
+**Stats carrière**
+- Dans Carrière > Stats carrière, chaque saison montre plus de stats : tirs cadrés, dribbles, tacles, cartons, passes, fautes. Pour un gardien : buts encaissés à la place des tirs, dribbles et tacles. Championnat seulement.
+
+**Rang à côté des stats**
+- **Fiche joueur** : dans la vue Stats et sur la pizza, le rang du joueur dans son championnat est écrit à côté de chaque stat, par exemple « 3/62 » : 3e sur les 62 joueurs qui ont cette stat. La couleur va du vert (les meilleurs) au rouge.
+- **Data équipe** : le rang dans l'effectif à côté des stats des joueurs, et le rang du club dans son championnat.
+- **Data de la compétition** : le rang de chaque joueur et de chaque club.
+- **À savoir** : FM ne donne que les 100 premiers joueurs d'un classement. Au-delà, la fiche affiche « 100+ ». L'app explique d'où vient ce rang et ses limites (Fiche joueur et Data).
+- **Data de la compétition** : un tiret à la place d'un vide quand un joueur n'a pas de stats, ou pour « % cadrés » à 0 %.
+
+**Nouveau : le percentile et les anciennes saisons avec un mod (BepInEx)**
+Facultatif, mais très recommandé avec le mode Moneyball. L'app te le propose quand tu actives ce mode.
+- **« P87 » à la place du rang** : meilleur que 87 % des joueurs comparés. Sur la fiche joueur et les pizzas : ceux du même poste, dans son championnat. Dans la page Data de la compétition : tous ses joueurs classés. Dans l'effectif et pour les clubs, le rang reste.
+- **Pizzas au percentile** : chaque part montre la place du joueur parmi ceux du poste choisi, dans son championnat. Les 11 choix de poste marchent pour tous les joueurs. En mode normal et en mode Moneyball (fiche, survol, rapports, recrutement, entraînement individuel, Comparaison).
+- **Comparaison** : les deux joueurs sont toujours comparés au même groupe de joueurs et sur la même saison. En mode normal, tu choisis le poste. En mode Moneyball, c'est tout le championnat.
+- **Anciennes saisons** : une liste pour choisir la saison, sur la pizza de la fiche, dans la Comparaison et dans la page Data de la compétition. Le mod garde les saisons à partir du jour où tu l'installes, celles d'avant ne sont pas enregistrées. La liste propose jusqu'à 10 saisons.
+- **Joueur sans classement** (équipe réserve, championnat non jouable, moins de 46 minutes jouées) : l'ancienne pizza s'affiche avec « Pas un percentile ».
+- **Classements complets** : le mod lève la limite de 100 joueurs des listes de stats de FM.
+- **Installation depuis l'app** : page « BepInEx + mod ». Tu télécharges BepInEx avec le bouton, l'app vérifie le fichier et installe tout. Le mod est livré avec l'app et se met à jour quand tu réinstalles le skin. Un BepInEx déjà présent et tes autres mods sont gardés.
+- **Plus lent à charger** : avec le mod et les percentiles, les écrans de FM mettent plus de temps à charger. Si les stats de base te suffisent, n'installe pas le mod : le jeu reste plus fluide.
+- **Sans le mod** : le skin marche pareil, avec le rang, les pizzas d'avant et la saison en cours.
+- **À savoir** : le premier lancement de FM prend plusieurs minutes. La copie des saisons est dans le dossier du jeu (plusieurs dizaines de Mo par saison). Windows seulement ; Linux pas essayé, pas de version Mac. Après une mise à jour de FM, le mod se coupe tout seul s'il ne la connaît pas.
+
+**Fiche joueur**
+- **Bouton Data** : un clic sur la droite de « Stats » n'ouvre plus la page Data.
+- **Vue Stats du mode Moneyball, affichage Moyen** : les pieds ne sont plus écrits sous la liste des stats.
+- **Pizza** : plus de cercle blanc en pointillés au centre quand des stats sont à zéro.
+- **Pizza, gardiens** : quand les « xG évités » sont négatifs, un arc blanc ne s'affiche plus à côté du disque. La part montre maintenant une petite tranche rouge.
+- **Polygone** : plus de points aux sommets, et des bords plus lisses.
+- **Polygone à la couleur du club** : une seule couleur, celle du club où le joueur joue. Une deuxième couleur pouvait apparaître dessous, par exemple pour un joueur en prêt.
+- **Polygone à la couleur du club, gardiens** : Jeu aérien et Distribution ne sont plus inversés.
+
+Après la mise à jour, réinstalle le skin depuis l'app, FM fermé.
+
 ### v2.52 (26 décembre 2026)
 
 **Corrections**
@@ -1743,6 +1786,49 @@ Six écrans du jeu refaits à neuf, dans un même style : des cartes aux couleur
 ---
 
 ## English
+
+### v2.53 (29 December 2026)
+
+**New player profile**
+- **Header** lined up with the blocks below it, in all three displays (Large, Medium, Small).
+- **Club colour**: it now blends into the page background. No more big block of colour cut off behind the bottom tiles.
+- **Info column in Small**: player traits keep a fixed space and scroll, training stays at the bottom. The "Key / Preferable" legend sits under the attributes, goalkeepers included.
+- **Form tile**: in Medium and Small, the chart fills the tile and the stats line up.
+- **Two settings, Colours page > tiles**: the club colour (blended, as a block like before, or none) and the opacity of the player profile tiles. By default, the opacity is the theme's.
+
+**Career Stats**
+- In Career > Career Stats, each season shows more stats: shots on target, dribbles, tackles, cards, passes, fouls. For a goalkeeper: goals conceded instead of shots, dribbles and tackles. League only.
+
+**Rank next to the stats**
+- **Player profile**: in the Stats view and on the pizza, the player's rank in their league is shown next to each stat, for example "3/62": 3rd of the 62 players who have that stat. The colour goes from green (the best) to red.
+- **Team data**: the rank within the squad next to the players' stats, and the club's rank in its league.
+- **Competition data**: the rank of every player and every club.
+- **Good to know**: FM only provides the top 100 players of a ranking. Beyond that, the profile shows "100+". The app explains where this rank comes from and its limits (Player profile and Data).
+- **Competition data**: a dash instead of a blank when a player has no stats, or for "% on target" at 0%.
+
+**New: percentiles and past seasons with a mod (BepInEx)**
+Optional, but highly recommended with Moneyball mode. The app offers it when you turn that mode on.
+- **"P87" instead of the rank**: better than 87% of the players compared. On the player profile and the pizzas: those in the same position, in their league. On the competition Data page: all its ranked players. Within the squad and for clubs, the rank stays.
+- **Percentile pizzas**: each slice shows the player's place among those in the chosen position, in their league. All 11 position choices work for every player. In normal mode and in Moneyball mode (profile, hover, reports, recruitment, individual training, Comparison).
+- **Comparison**: both players are always compared with the same group of players and over the same season. In normal mode, you pick the position. In Moneyball mode, it is the whole league.
+- **Past seasons**: a list to pick the season, on the profile pizza, in the Comparison and on the competition Data page. The mod keeps seasons from the day you install it, earlier ones are not recorded. The list offers up to 10 seasons.
+- **Player not ranked** (reserve team, non-playable league, less than 46 minutes played): the old pizza is shown with "Not a percentile".
+- **Full rankings**: the mod lifts the 100-player limit of FM's stat lists.
+- **Installed from the app**: "BepInEx + mod" page. You download BepInEx with the button, the app checks the file and installs everything. The mod comes with the app and is updated when you reinstall the skin. A BepInEx that is already there and your other mods are kept.
+- **Slower to load**: with the mod and percentiles, FM's screens take longer to load. If the basic stats are enough for you, do not install the mod: the game stays smoother.
+- **Without the mod**: the skin works the same, with the rank, the former pizzas and the current season.
+- **Good to know**: the first start of FM takes several minutes. The copy of the seasons is in the game folder (tens of MB per season). Windows only; Linux not tested, no Mac version. After an FM update, the mod turns itself off if it does not know it.
+
+**Player profile**
+- **Data button**: clicking the right side of "Stats" no longer opens the Data page.
+- **Stats view in Moneyball mode, Medium display**: the feet are no longer written under the stats list.
+- **Pizza**: no more dotted white circle in the middle when some stats are at zero.
+- **Pizza, goalkeepers**: when "xG prevented" is negative, a white arc no longer appears next to the chart. The slice now shows a small red part.
+- **Polygon**: no more dots on the corners, and smoother edges.
+- **Polygon in the club colour**: one colour only, that of the club the player plays for. A second colour could show underneath, for example for a player on loan.
+- **Polygon in the club colour, goalkeepers**: Aerial Reach and Distribution are no longer swapped.
+
+After updating, reinstall the skin from the app, with FM closed.
 
 ### v2.52 (26 December 2026)
 

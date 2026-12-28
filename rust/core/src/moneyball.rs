@@ -39,12 +39,12 @@ pub const REFAITES: [&str; 2] = ["entete_fiche", "fiche_joueur_plus"];
 
 // ---------------------------------------------------------------- mb_fiche
 pub const MODELE: &str = "PlayerAttributesLargeBlock";
-const VERSION: f64 = 46.0; // 46 (2026-12-26) : couleurs des pages Data ; 45 (2026-12-25) : 57 stats dans la vue Stats ; 44 (2026-12-24) : pizza lissée ; 43 (2026-12-23) : Pizza / Stats toujours sur une ligne ; 42 (2026-12-22) : pizza moderne, bouton Pizza / Stats dans l'en-tête d'Infos ; 37 (2026-12-13) : vue liste forcée (polygonselected) ; 36 : jauge de la tactique alignée
+const VERSION: f64 = 47.0; // 46 (2026-12-26) : couleurs des pages Data ; 45 (2026-12-25) : 57 stats dans la vue Stats ; 44 (2026-12-24) : pizza lissée ; 43 (2026-12-23) : Pizza / Stats toujours sur une ligne ; 42 (2026-12-22) : pizza moderne, bouton Pizza / Stats dans l'en-tête d'Infos ; 37 (2026-12-13) : vue liste forcée (polygonselected) ; 36 : jauge de la tactique alignée
 const ALIGN_CONTENT: i64 = 131072;
 const FLEX_WRAP: i64 = 131086;
 const VISIBILITE: i64 = 65551;
-const NOM: &str = "UIPickerMoneyball";
-const CLASSE: &str = "uipicker-essai-moneyball-fiche-v46";
+pub(crate) const NOM: &str = "UIPickerMoneyball";
+const CLASSE: &str = "uipicker-essai-moneyball-fiche-v52";
 /// enveloppe de la variable « Pizza / Stats » autour du panneau et d'Infos
 /// déclare le choix Pizza / Stats autour du panneau ET d'Infos (fiche, infobulle)
 const NOM_VUE_INFOS: &str = "UIPickerMbVueInfos";
@@ -52,7 +52,7 @@ const REPERE: &str = "--uipicker-moneyball";
 /// repère des règles de l'essai Python (essai_pizza_moneyball)
 const REPERE_ESSAI: &str = "--uipicker-pizza-moderne";
 const VAR_POSTE: &str = "uipickermbposte";
-const VAR_ARC: &str = "uipickermbarc";
+pub(crate) const VAR_ARC: &str = "uipickermbarc";
 const CLASSE_CACHE: &str = "uipicker-mb-cache";
 const FIN: &str = ".PropertyValue";
 const STATS_ENTIERES: [&str; 13] =
@@ -63,7 +63,7 @@ const ROTATE: i64 = 327680;
 const MODES_FICHE: [(f64, bool); 3] = [(0.68, true), (0.8, true), (1.0, false)];
 const ECHELLE_ARC: i64 = 10000;
 const PIEDS: &str = "UIPickerPiedsEcartes";
-const DEPARTS: [(i64, i64); 15] = [
+pub(crate) const DEPARTS: [(i64, i64); 15] = [
     (1, 1), (2, 2), (4, 3), (8, 3), (16, 2), (32, 4), (64, 4), (128, 5), (256, 7), (512, 7), (1024, 6),
     (2048, 9), (4096, 9), (8192, 8), (16384, 10),
 ];
@@ -84,8 +84,8 @@ pub(crate) const FN_ECHELLE: &str = "94056b2f118d57847ae873765a561038";
 const FN_JAUGE: &str = "0a1b3b6864475614e929acbce62c0c53";
 
 const ECART_DEG: f64 = 1.2;
-const BORNES: [f64; 5] = [0.25, 0.50, 0.75, 0.95, 1.0];
-const COULEURS: [[f64; 3]; 5] =
+pub(crate) const BORNES: [f64; 5] = [0.25, 0.50, 0.75, 0.95, 1.0];
+pub(crate) const COULEURS: [[f64; 3]; 5] =
     [[0.85, 0.27, 0.17], [0.88, 0.41, 0.17], [0.91, 0.78, 0.26], [0.34, 0.65, 0.15], [0.04, 0.42, 0.18]];
 const COLONNE_POLYGONE: &str = "AttributeSpiderChartExpanded";
 const POUR_CONTRE: &str = "UIPickerPourContre";
@@ -543,7 +543,7 @@ fn pid(css: &str) -> i64 {
     propriete(css).map_or(0, |x| x.0)
 }
 
-fn selecteurs(f: &mut Feuille, idx: usize, valeur: &str, type_part: i64, specificite: i64) -> Result<()> {
+pub(crate) fn selecteurs(f: &mut Feuille, idx: usize, valeur: &str, type_part: i64, specificite: i64) -> Result<()> {
     selecteurs_parts(f, idx, &[(valeur, type_part)], specificite)
 }
 
@@ -1799,14 +1799,41 @@ fn pizza_postes(
             regle(f, t, b, &[("margin-right", fl(4.0)), ("padding-left", fl(8.0)), ("padding-right", fl(8.0))])?;
         }
     }
-    if let Some(pd) = pieds {
-        let pp = copie_ici(t, pd, vars_, None, true)?;
-        regle(f, t, pp, &[("position", mot("absolute")), ("right", fl(8.0)), ("bottom", fl(4.0)), ("width", fl(300.0))])?;
-    }
     if liste != Liste::Non {
-        erreurs += vue_liste(c, t, f, vars_, plot, if droite { None } else { Some(genres) }, Some(col), liste)?;
+        erreurs += vue_liste(c, t, f, vars_, plot, if droite { None } else { Some(genres) }, Some(col), liste, pieds)?;
+    } else if let Some(pd) = pieds {
+        pieds_en_bas(t, f, pd, vars_)?;
     }
     Ok(erreurs)
+}
+
+// ---------------------------------------------------------------- pour les pizzas au percentile (ecrans/rang/pizza.rs)
+/// diamètre de la pizza de la fiche
+pub(crate) const PIZZA_DIAMETRE: f64 = 440.0;
+
+/// fraction du rayon d'une valeur (0 à 1)
+pub(crate) fn creux_pizza(b: f64) -> f64 {
+    stats90::pizza::creuser(b)
+}
+
+/// les bandes de couleur de la pizza moderne, au diamètre PIZZA_DIAMETRE
+pub(crate) fn regles_pizza(f: &mut Feuille) -> Result<()> {
+    stats90::pizza::regles_bandes(f, PIZZA_DIAMETRE, stats90::pizza::PREFIXE, regle_classe)
+}
+
+pub(crate) fn regle_tournee(o: &mut crate::staff::Ouvert, r: i64, css: &[(&str, Value)], angle: f64, echelle: f64) -> Result<()> {
+    regle_ex(&mut o.f, &mut o.t, r, css, Some(angle), Some(echelle))
+}
+
+/// postes de la pizza, dans la langue du skin
+pub(crate) fn noms_postes() -> Vec<String> {
+    POSTES.iter().map(|x| traduit(x.0)).collect()
+}
+
+/// les pieds, en bas à droite de la pizza
+fn pieds_en_bas(t: &mut Modele, f: &mut Feuille, pieds: i64, parent: i64) -> Result<()> {
+    let pp = copie_ici(t, pieds, parent, None, true)?;
+    regle(f, t, pp, &[("position", mot("absolute")), ("right", fl(8.0)), ("bottom", fl(4.0)), ("width", fl(300.0))])
 }
 
 /// bouton de FM recopié (ses enfants retirés, sans événement)
@@ -1863,6 +1890,7 @@ fn vue_liste(
     genres: Option<i64>,
     selecteur: Option<i64>,
     liste: Liste,
+    pieds: Option<i64>,
 ) -> Result<usize> {
     let l = t.sd_mut(vars_).filter(|_| liste == Liste::Bouton);
     if let Some(l) = l.and_then(|sd| sd.get_mut("ValueVariables")).and_then(Value::as_list_mut) {
@@ -1895,10 +1923,13 @@ fn vue_liste(
             t.deplacer(gn, c0, None)?;
         }
     }
+    if let Some(pd) = pieds {
+        pieds_en_bas(t, f, pd, c0)?;
+    }
     let c1 = plain(t, sw, None, &[], "")?;
     if liste == Liste::Fiche {
         regle(f, t, c1, &[("flex-grow", fl(1.0)), ("flex-direction", mot("column")), ("min-width", fl(0.0))])?;
-        return stats_plus::vue(c, t, f, c1, false);
+        return stats_plus::vue(c, t, f, c1, false, pieds);
     }
     regle(
         f,
@@ -2278,7 +2309,7 @@ const NOM_BULLE: &str = "UIPickerMoneyballBulle";
 const CLASSE_INFOS: &str = "uipicker-mb-infos-aere";
 const NOM_TRAIT: &str = "UIPickerMoneyballTraitPiedsBulle";
 const NOM_PIEDS: &str = "UIPickerMoneyballPiedsBulle";
-const CLASSE_BULLE: &str = "uipicker-essai-moneyball-bulle-v23";
+const CLASSE_BULLE: &str = "uipicker-essai-moneyball-bulle-v27";
 const CLASSE_HAUTE: &str = "uipicker-mb-bulle-haute";
 pub const TUILES_BUNDLE: &str = "ui-tileslayouts_assets_all.bundle";
 const COMPOSITION: &str = "PlayerReportTooltipGridComposition";
@@ -2666,7 +2697,7 @@ fn role_retirer(l: &Lecture) -> Result<Etape> {
 // ---------------------------------------------------------------- mb_partout
 const PARTOUT_VERSION: f64 = 21.0; // 21 (2026-12-24) : pizza lissée ; 20 (2026-12-22) : pizza moderne ; 16 : PortalAbilityTablesTemplate (mail d'entraînement) dans VIDES ; 15 : vue liste forcée (polygonselected)
 const NOM_PARTOUT: &str = "UIPickerMoneyballPartout";
-const CLASSE_PARTOUT: &str = "uipicker-essai-moneyball-partout-v22";
+const CLASSE_PARTOUT: &str = "uipicker-essai-moneyball-partout-v27";
 const MODELES_PARTOUT: [&str; 6] = [
     "AttributesTableTemplateIndividualTraining",
     "ScoutingReportBlock_Large",
@@ -3048,7 +3079,7 @@ fn partout_retirer(l: &Lecture) -> Result<Etape> {
 // ---------------------------------------------------------------- mb_comparaison
 const NOM_COMP: &str = "UIPickerMoneyballComparaison";
 const NOM_ENVELOPPE: &str = "UIPickerMoneyballComparaisonVue";
-const CLASSE_COMP: &str = "uipicker-essai-moneyball-comparaison-v16";
+const CLASSE_COMP: &str = "uipicker-essai-moneyball-comparaison-v20";
 const ONGLET: &str = "OnThePitchComparisonAttributesTab";
 const ENSEMBLE: &str = "PlayerAttributesComparison";
 const JOUEURS: [&str; 2] = ["selectedleftplayer.", "selectedrightplayer."];

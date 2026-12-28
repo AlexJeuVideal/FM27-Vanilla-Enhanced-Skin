@@ -27,7 +27,7 @@ use crate::hierarchie::{pct, plein, regle_vide, sans_clic, vider, MODE_AFFICHAGE
 use crate::uiargs::make_comparison_binding;
 
 /// au-dessus de la v13 des essais Python, même préfixe
-const VERSION_C: i64 = 17;
+const VERSION_C: i64 = 18;
 const ECART: f64 = 12.0;
 const MARGE: f64 = 14.0;
 /// % de la largeur
@@ -100,6 +100,7 @@ const POINT: f64 = 6.0;
 const GRILLE: [f64; 4] = [0.8, 0.83, 0.9, 0.45];
 const GRILLE_DEMI: [f64; 4] = [0.8, 0.83, 0.9, 0.12];
 const GRILLE_AXE: [f64; 4] = [1.0, 1.0, 1.0, 0.14];
+const CONTOUR: [f64; 4] = [1.0, 1.0, 1.0, 0.45];
 /// choix Pizza | Polygone, gardé pendant la partie
 const V_VUE: &str = "uipickercomparaisonvue";
 /// noms des cadres des deux dessins
@@ -313,7 +314,7 @@ const GARDIEN: &str = "selectedleftplayer.IsGoalkeeper";
 const PREFIXE_C: &str = "UIPickerComparaison";
 const GRANDE_FENETRE: &str = "app.GridBreakpointIsLarge";
 /// SIVisible « nombre à virgule OP nombre à virgule » de FM
-const DECIMAUX: (&str, &str) = ("SpiderChartComparisonLabel_12px", "fb97f438fc270b343a790c149a799fb2");
+pub(crate) const DECIMAUX: (&str, &str) = ("SpiderChartComparisonLabel_12px", "fb97f438fc270b343a790c149a799fb2");
 /// largeur d'un élément en % (entier)
 const FN_LARGEUR: &str = "a48f70ddd444b104b9280ca0da85c691";
 const SAISON_FM: i64 = 2036487033;
@@ -1056,8 +1057,9 @@ impl P<'_> {
         Ok(a)
     }
 
-    /// toile puis un polygone par joueur (chemin, variable de sa couleur), au centre de `pv` ; d : diamètre
-    pub(super) fn o_toile(&mut self, k: &Outils, pv: i64, d: f64, axes: &[&str; 8], joueurs: &[(&str, &str)]) -> Result<()> {
+    /// toile puis un polygone par joueur (chemin, variable de sa couleur), au centre de `pv` ; d : diamètre ;
+    /// `contour` (fiche joueur) : image du trait, posée en clair par-dessus, et axes devant ; sans : points aux sommets
+    pub(super) fn o_toile(&mut self, k: &Outils, pv: i64, d: f64, axes: &[&str; 8], joueurs: &[(&str, &str)], contour: Option<i64>) -> Result<()> {
         let coin = || css! { "position" => "absolute", "left" => 0, "top" => 0 };
         let image = |teinte: Css| fus(css! { "background-image-objet" => crate::triangle::fond(k.image) }, teinte);
         for (part, couleur) in [(20.0, GRILLE), (10.0, GRILLE_DEMI)] {
@@ -1067,9 +1069,15 @@ impl P<'_> {
                 self.boite(r, fus(coin(), css), &[])?;
             }
         }
-        for n in 0..8 {
-            let a = self.o_axe(pv, n, 1.0, d)?;
-            self.boite(a, fus(coin(), css! { "width" => 1, "height" => pct(50.0), "background-color" => GRILLE_AXE }), &[])?;
+        let axes_toile = |p: &mut Self| -> Result<()> {
+            for n in 0..8 {
+                let a = p.o_axe(pv, n, 1.0, d)?;
+                p.boite(a, fus(coin(), css! { "width" => 1, "height" => pct(50.0), "background-color" => GRILLE_AXE }), &[])?;
+            }
+            Ok(())
+        };
+        if contour.is_none() {
+            axes_toile(self)?;
         }
         for (joueur, club) in joueurs {
             let valeur = |n: usize| (T_CHEMIN.to_vec(), chemin_arg(&format!("{}{FIN}", axe_de(joueur, axes, n))));
@@ -1079,14 +1087,21 @@ impl P<'_> {
                 let args = [valeur(n), (T_INT.to_vec(), vec![0; 4]), (T_BOOL.to_vec(), vec![1])];
                 let l = self.o_lier(k, h, None, FN_LARGEUR_POLY, &args, fus(coin(), css! { "height" => pct(100.0) }))?;
                 self.o_setter(k, l, None, (FN_TEINTE, false), club, fus(plein(), image(vec![])))?;
+                if let Some(i) = contour {
+                    let css = css! { "background-image-objet" => crate::triangle::fond(i), "tint" => CONTOUR };
+                    self.boite(l, fus(plein(), css), &[])?;
+                }
             }
-            for n in 0..8 {
+            for n in 0..if contour.is_none() { 8 } else { 0 } {
                 let a = self.o_axe(pv, n, POINT, COTE * d)?;
                 let css = css! { "position" => "absolute", "left" => 0, "right" => 0, "bottom" => pct(50.0) };
                 let h = self.o_lier(k, a, None, FN_HAUTEUR_POLY, &[valeur(n)], css)?;
                 let css = css! { "position" => "absolute", "left" => 0, "top" => -POINT / 2.0, "width" => POINT, "height" => POINT };
                 self.o_setter(k, h, None, (FN_FOND, false), club, fus(css, rond(POINT / 2.0)))?;
             }
+        }
+        if contour.is_some() {
+            axes_toile(self)?; // devant : cache la jointure entre deux triangles
         }
         sans_souris(&mut self.o.t, pv);
         Ok(())
@@ -1096,7 +1111,7 @@ impl P<'_> {
     fn o_polygone(&mut self, k: &Outils, parent: i64, axes: &[&str; 8]) -> Result<()> {
         let pv = self.boite(parent, css! { "width" => GRAPHE.0, "height" => GRAPHE.1 }, &[])?;
         let clubs = [0, 1].map(|j| format!("{V_CLUB}{j}"));
-        self.o_toile(k, pv, D, axes, &[(COTES[0].nom, &clubs[0]), (COTES[1].nom, &clubs[1])])?;
+        self.o_toile(k, pv, D, axes, &[(COTES[0].nom, &clubs[0]), (COTES[1].nom, &clubs[1])], None)?;
         let donnee = |j: usize, n: usize| axe_de(COTES[j].nom, axes, n);
         for n in 0..8 {
             let (rx, ry, large, haut, _) = ETIQUETTE;
@@ -1513,7 +1528,7 @@ fn appliquer(c: &Contexte) -> Result<Pose> {
     p.remap_de = Some(RAPPORT);
     p.o_page(&k, &nom)?;
     let textures = c.autres.first().and_then(Option::as_ref).ok_or_else(|| absent(crate::triangle::MODELE))?;
-    let image = if moneyball { Value::None } else { crate::triangle::valeur(textures)? };
+    let image = if moneyball { Value::None } else { crate::triangle::valeur(textures, crate::triangle::IMAGE)? };
     let mut ecrits = vec![(p.o.i, crate::triangle::IMAGE, image)];
     ecrits.extend(crate::ecrans::ecrire(p.o, Some(&src))?);
     Ok((true, vec!["Comparaison de joueurs moderne : posée".into()], ecrits))

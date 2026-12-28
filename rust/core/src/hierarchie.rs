@@ -159,12 +159,12 @@ pub(crate) fn contexte_equipe() -> Value {
 /// Morceaux de FM recopiés dans la carte (`hp.Sources`).
 pub(crate) struct Sources {
     pub(crate) s: Modele,
-    m: Modele,
+    pub(crate) m: Modele,
     n: Modele,
     b: Modele,
     pub(crate) btn: i64,
     vide: i64,
-    txt_nom: i64,
+    pub(crate) txt_nom: i64,
     txt_perso: i64,
     info: i64,
     ligne: i64,

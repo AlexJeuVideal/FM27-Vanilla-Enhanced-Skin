@@ -14,7 +14,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-const VERSION_FD: i64 = 14;
+const VERSION_FD: i64 = 15;
 /// px, boutons des catégories ; FM calcule combien par ligne
 const LARGEUR_CATEGORIE: f64 = 170.0;
 const HAUTEUR_PUCE: f64 = 32.0;
@@ -997,6 +997,14 @@ fn bouton(o: &mut Ouvert, modele: i64, parent: i64, c: Css) -> Result<()> {
     Ok(())
 }
 
+/// le dernier enfant passe en 1er : FM étend le clic d'une SICheckBox à gauche, l'élément construit après garde la souris
+fn premier_enfant(o: &mut Ouvert, zone: i64) -> Result<()> {
+    match o.t.enfants(zone).last() {
+        Some(&b) => o.t.deplacer(b, zone, Some(0)),
+        None => Ok(()),
+    }
+}
+
 fn defaire(c: &Contexte, o: &mut Ouvert) -> Result<bool> {
     let t = &mut o.t;
     let Some(env) = premier(t, None, |t, r| t.nom(r) == NOM_FD) else { return Ok(false) };
@@ -1076,6 +1084,7 @@ fn construire(a: &Atl, o: &mut Ouvert) -> Result<()> {
     if en_moneyball(&o.t) {
         // le coin peut être l'en-tête d'Infos lui-même (pas de colonne à droite) : après les icônes, partout
         bouton(o, case, zone, css! { "margin-left" => 4, "height" => 24 })?;
+        premier_enfant(o, zone)?;
         return bouton(o, case, data, css! { "position" => "absolute", "top" => PLACE_MB.0, "right" => PLACE_MB.1, "height" => 24 });
     } else if option("fiche_medium_colonne") == "polygone" && option("entete_vue") == "tuile" {
         bouton(o, case, fiche, coin())?;
@@ -1085,6 +1094,7 @@ fn construire(a: &Atl, o: &mut Ouvert) -> Result<()> {
         st(o, haut, coin())?;
         bouton(o, case, haut, vec![])?;
         bouton(o, case, moyen, css! { "margin-left" => 4 })?;
+        premier_enfant(o, zone)?;
     }
     bouton(o, case, data, coin())
 }

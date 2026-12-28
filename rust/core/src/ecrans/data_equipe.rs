@@ -450,7 +450,7 @@ pub(super) fn cent() -> Css {
 }
 
 /// une fonction de liaison, avec ou sans enveloppe
-fn vf(f: &mut Value) -> &mut Value {
+pub(super) fn vf(f: &mut Value) -> &mut Value {
     if f.get("m_visualFunction").is_some() { f.get_mut("m_visualFunction").expect("présent") } else { f }
 }
 

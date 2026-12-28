@@ -19,6 +19,7 @@ pub mod chemin_jeu;
 pub mod etat_app;
 pub mod installation;
 pub mod taches;
+mod bepinex;
 mod deja_pose;
 mod divers;
 mod guru;
@@ -39,7 +40,7 @@ pub(crate) const LANGUES_NOMS: [(&str, &str); 12] = [
 ];
 
 /// Fonctions dont le script est porté en Rust (servies par ce serveur).
-const PORTES: [&str; 117] = [
+const PORTES: [&str; 120] = [
     "ecran_data_equipe", // skin v2.49, Rust seulement
     "ecran_data_competition",
     "popup_maj", // Rust seulement (2026-12-24)
@@ -60,6 +61,9 @@ const PORTES: [&str; 117] = [
     "ecran_data_hub",
     "fiche_data",
     "polygone_club", // Rust seulement (2026-12-26)
+    "rang_stats", // Rust seulement (2026-12-28)
+    "fiche_alignee", // Rust seulement (2026-12-28)
+    "carriere_data", // Rust seulement (2026-12-28)
     // skin v2.43
     "ecran_histoire",
     "ecran_honneurs",
@@ -606,9 +610,10 @@ impl Serveur {
             ("POST", "/api/action") => {
                 let demande: Value = serde_json::from_str(corps).unwrap_or_else(|_| json!({}));
                 let typ = demande["type"].as_str().unwrap_or("");
-                const ECRIT: [&str; 14] = [
+                const ECRIT: [&str; 16] = [
                     "skin", "desinstaller", "appliquer", "reinstaller", "retirer", "option",
                     "fond", "fond_retirer", "couleurs", "couleurs_retirer", "theme", "langue", "joueur_lot", "ecrans",
+                    "bepinex_installer", "bepinex_retirer",
                 ];
                 if ECRIT.contains(&typ) && self.fm_ouvert() {
                     let msg = if self.langue() == "en" {
@@ -4580,7 +4585,12 @@ impl Serveur {
             let (modeles, autres) = ateliers.split_at_mut(2);
             let tx = |fr: &str, en: &str| self.texte_skin(fr, en);
             let l = Lecture { ateliers: modeles, originaux: &originaux[..2] };
-            let c = ecrans::Contexte { l: &l, autres: &originaux[2..], tx: &tx, suffixe: self.suffixe_langue(), theme, option: &|n| fm27_core::options::get_effectif(&self.skin, n) };
+            let couleurs: Value = std::fs::read_to_string(self.backups().join("couleurs_interface.actif"))
+                .ok()
+                .and_then(|t| serde_json::from_str(t.trim_start_matches('\u{feff}')).ok())
+                .unwrap_or_default();
+            let couleur = |k: &str| couleurs[k].as_str().map(str::to_string);
+            let c = ecrans::Contexte { couleur: &couleur, l: &l, autres: &originaux[2..], tx: &tx, suffixe: self.suffixe_langue(), theme, option: &|n| fm27_core::options::get_effectif(&self.skin, n), mod_stats: ecrans::mod_stats(jeu) };
             let pose = if moderne { (e.appliquer)(&c) } else { (e.retirer)(&c, classique_pose) };
             // une fonction dont l'écran moderne se sert a été coupée : la version classique, jamais un écran à moitié fait
             let (moderne, pose) = match pose {
@@ -5134,7 +5144,7 @@ mod tests {
         let (base, s) = serveur_banc("etat");
         let e = s.etat();
         assert_eq!(e["langue"], "en");
-        assert_eq!(e["fonctions"].as_array().unwrap().len(), 107); // skin v2.51 (+ 1) ; skin v2.49 (+ 2) ; skin v2.43 (+ 6) ; skin v2.41 (+ 2) ; skin v2.39 (+ 3) ; skin v2.37 (+ tactiques_jeunes) ; skin v2.36 (+ ecran_prets) ; v2.35 (+ 3) ; v2.33 (+ selections_retirer) ; v2.27 (+ moneyball) ; v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
+        assert_eq!(e["fonctions"].as_array().unwrap().len(), 110); // skin v2.51 (+ 1) ; skin v2.49 (+ 2) ; skin v2.43 (+ 6) ; skin v2.41 (+ 2) ; skin v2.39 (+ 3) ; skin v2.37 (+ tactiques_jeunes) ; skin v2.36 (+ ecran_prets) ; v2.35 (+ 3) ; v2.33 (+ selections_retirer) ; v2.27 (+ moneyball) ; v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
         assert_eq!(e["categories"].as_array().unwrap().len(), 22);
         // serveur.py installe() : une empreinte écrite dans backups (pas un marqueur)
         assert_eq!(e["installation"]["installe"], false);
@@ -5166,8 +5176,8 @@ mod tests {
         assert_eq!(code, 200);
         assert!(corps.contains("\"fonctions\""));
         let v: Value = serde_json::from_str(&corps).unwrap();
-        assert_eq!(v["fonctions"].as_array().unwrap().len(), 107); // skin v2.51 (+ 1) ; skin v2.49 (+ 2) ; skin v2.43 (+ 6) ; skin v2.41 (+ 2) ; skin v2.39 (+ 3) ; skin v2.37 (+ tactiques_jeunes) ; skin v2.36 (+ ecran_prets) ; v2.35 (+ 3) ; v2.33 (+ selections_retirer) ; v2.27 (+ moneyball) ; v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
-        assert_eq!(v["options"].as_array().unwrap().len(), 36); // skin v2.43 (+ 2) ; skin v2.41 (+ portail_texte) ; skin v2.39 (+ 3) ; skin v2.36 (+ 5) ; skin v2.35 (+ stade_match_voile, comprehension_seances_vue) ; v2.17 (medias_entrainement retirée)
+        assert_eq!(v["fonctions"].as_array().unwrap().len(), 110); // skin v2.51 (+ 1) ; skin v2.49 (+ 2) ; skin v2.43 (+ 6) ; skin v2.41 (+ 2) ; skin v2.39 (+ 3) ; skin v2.37 (+ tactiques_jeunes) ; skin v2.36 (+ ecran_prets) ; v2.35 (+ 3) ; v2.33 (+ selections_retirer) ; v2.27 (+ moneyball) ; v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
+        assert_eq!(v["options"].as_array().unwrap().len(), 37); // skin v2.43 (+ 2) ; skin v2.41 (+ portail_texte) ; skin v2.39 (+ 3) ; skin v2.36 (+ 5) ; skin v2.35 (+ stade_match_voile, comprehension_seances_vue) ; v2.17 (medias_entrainement retirée)
         assert!(v["fonctions"][0].get("options").is_some());
         let fmguru = v["options"]
             .as_array()

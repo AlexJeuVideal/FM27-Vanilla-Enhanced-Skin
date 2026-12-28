@@ -6,14 +6,16 @@
 
 use super::*;
 
-const CLASSE_PIZZA: &str = "uipicker-pizza-moderne-v4";
+const CLASSE_PIZZA: &str = "uipicker-pizza-moderne-v7";
 /// classes des bandes (piste, parts, liseré)
-pub(super) const PREFIXE: &str = "uipicker-pizza-";
+pub(in crate::moneyball) const PREFIXE: &str = "uipicker-pizza-";
 /// centre évidé (part du rayon) : valeur 0 = au bord du creux
 const CREUX: f64 = 0.14;
 /// FM ne lisse pas les côtés d'une part : séparations de la couleur de la tuile, (largeur, opacité) du plus large au plus net
 const SEPARATIONS: [(f64, f64); 3] = [(4.0, 0.35), (3.0, 0.55), (2.0, 1.0)];
 const LISERE: f64 = 3.0;
+/// xG évités, seule stat qui passe sous zéro : valeur au bord du creux (0 pour les autres)
+const MINI_XGEV: f64 = -0.7;
 const PALIERS: [[f64; 3]; 5] =
     [[0.80, 0.36, 0.34], [0.86, 0.54, 0.33], [0.87, 0.74, 0.40], [0.42, 0.70, 0.46], [0.23, 0.56, 0.42]];
 const REPERES: [f64; 3] = [0.25, 0.50, 0.75];
@@ -102,7 +104,7 @@ impl Dessin {
 }
 
 /// fraction du rayon d'une valeur (0 à 1)
-fn creuser(b: f64) -> f64 {
+pub(in crate::moneyball) fn creuser(b: f64) -> f64 {
     CREUX + (1.0 - CREUX) * b
 }
 
@@ -123,7 +125,7 @@ pub(in crate::moneyball) fn regles_classes(
     regles_bandes(f, mesures(g).0, PREFIXE, poser)
 }
 
-pub(super) fn regles_bandes(
+pub(in crate::moneyball) fn regles_bandes(
     f: &mut Feuille,
     diametre: f64,
     prefixe: &str,
@@ -156,16 +158,17 @@ pub(super) fn regles_bandes(
     Ok(())
 }
 
-/// taille = creux + (diamètre - creux) x valeur / maximum + plus (FM : min + pente x valeur)
-fn regler_taille(t: &mut Modele, r: i64, diametre: f64, maximum: f64, plus: f64) -> Result<()> {
+/// taille = creux + (diamètre - creux) x (valeur - minimum) / (maximum - minimum) + plus (FM : min + pente x valeur)
+fn regler_taille(t: &mut Modele, r: i64, diametre: f64, (minimum, maximum): (f64, f64), plus: f64) -> Result<()> {
     let mut args = args_de(t, r, "BindFunction")?;
     let singles: Vec<usize> = (0..args.len()).filter(|&i| args[i].0 == T_SINGLE).collect();
     if singles.len() < 2 {
         return Err(Error("échelle : arguments inattendus".into()));
     }
-    let mini = diametre * CREUX + plus;
-    args[singles[0]].1 = (mini as f32).to_le_bytes().to_vec();
-    args[singles[1]].1 = ((mini + diametre * (1.0 - CREUX) / maximum) as f32).to_le_bytes().to_vec();
+    let pente = diametre * (1.0 - CREUX) / (maximum - minimum);
+    let zero = diametre * CREUX + plus - pente * minimum;
+    args[singles[0]].1 = (zero as f32).to_le_bytes().to_vec();
+    args[singles[1]].1 = ((zero + pente) as f32).to_le_bytes().to_vec();
     poser_args(t, r, "BindFunction", &args);
     Ok(())
 }
@@ -204,23 +207,25 @@ fn part(c: &Ctx, t: &mut Modele, f: &mut Feuille, pv: i64, diametre: f64, k: usi
         retirer(t, r);
     }
     t.set_classes(lisere, vec!["uipicker-pizza-lisere".into()]);
-    regler_taille(t, clip, diametre, maximum, 0.0)?;
-    regler_taille(t, clip2, diametre, maximum, 2.0)?;
-    // au-delà du maximum, le liseré reste au bord du disque
-    regle(
-        f,
-        t,
-        clip2,
-        &[
-            ("width", fl(0.0)),
-            ("height", fl(0.0)),
-            ("min-width", fl(0.0)),
-            ("min-height", fl(0.0)),
-            ("flex-shrink", fl(0.0)),
-            ("max-width", fl(diametre)),
-            ("max-height", fl(diametre)),
-        ],
-    )?;
+    let sous_zero = chemin == stat("xgev").0;
+    let bornes = (if sous_zero { MINI_XGEV } else { 0.0 }, maximum);
+    regler_taille(t, clip, diametre, bornes, 0.0)?;
+    regler_taille(t, clip2, diametre, bornes, 2.0)?;
+    // au-delà du maximum, le liseré reste au bord du disque ; xG évités sous le minimum : taille négative, sans découpe FM dessine
+    // le liseré à côté du disque
+    let mut css = vec![
+        ("width", fl(0.0)),
+        ("height", fl(0.0)),
+        ("min-width", fl(0.0)),
+        ("min-height", fl(0.0)),
+        ("flex-shrink", fl(0.0)),
+        ("max-width", fl(diametre)),
+        ("max-height", fl(diametre)),
+    ];
+    if sous_zero {
+        css.push(("overflow", mot("hidden")));
+    }
+    regle(f, t, clip2, &css)?;
     let css = [("position", mot("absolute")), ("left", fl(0.0)), ("top", fl(0.0)), ("width", pc(100.0)), ("height", pc(100.0))];
     regle_ex(f, t, lisere, &css, Some(angle), None)
 }
@@ -330,6 +335,17 @@ pub(in crate::moneyball) fn dessiner(
         part(c, t, f, pv, dessin.diametre, k, n, stat(cle).0, *maximum)?;
     }
     separations(t, f, pv, dessin.diametre, n, 0.0)?;
+    // rond du milieu, 2 px de plus que le liseré d'une part à zéro : sinon un cercle blanc en pointillés (vu en jeu)
+    let d = dessin.diametre * creuser(0.0) + 4.0;
+    let rond_ = plain(t, pv, None, &[crate::ecrans::CLASSE_FOND], "")?;
+    let css = vec![
+        ("position", mot("absolute")),
+        ("left", fl((c.g.lg - d) / 2.0)),
+        ("top", fl((c.g.hg - d) / 2.0)),
+        ("width", fl(d)),
+        ("height", fl(d)),
+    ];
+    regle(f, t, rond_, &plus(css, rond(9999.0)))?;
     let mut erreurs = 0;
     for (k, (cle, _)) in stats.iter().enumerate() {
         erreurs += usize::from(!etiquette(c, t, f, pv, k, n, cle, dessin)?);

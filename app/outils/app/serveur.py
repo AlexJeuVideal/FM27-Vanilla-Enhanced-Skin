@@ -1102,7 +1102,7 @@ ECRIT = {"skin", "desinstaller", "appliquer", "reinstaller", "retirer", "option"
 JOUEUR_CATS = ("joueur_entete", "joueur_fiche", "joueur_infobulle", "joueur_progression")
 # (vue FM Guru et fiche Kinito 1080p : exclusives, restent dans Features additionnelles, pas ici — le joueur)
 JOUEUR_FONCTIONS = [n for n, f in cat.FONCTIONS.items() if f["cat"] in JOUEUR_CATS]
-COULEURS_OPTIONS = {"entete_couleur_club"}   # 2026-11-20 (le joueur) : réglée dans la page Couleurs, pas ailleurs
+COULEURS_OPTIONS = {"entete_couleur_club", "fiche_opacite"}   # 2026-11-20 (le joueur) : réglée dans la page Couleurs, pas ailleurs
 JOUEUR_OPTIONS = ["fiche_skin_base", "entete_vue", "entete_style", "pour_contre_lignes", "fiche_large_colonne",
                   "fiche_medium_colonne", "fiche_large_tuile", "fiche_large_bas", "pizza_style"]
 # tuiles du bas de la fiche (noms de FM, = fiche_ordre_tuiles.ORDRE) : ordre au glisser-déposer (options.ordre_tuiles)

@@ -17,8 +17,8 @@ pub(super) mod poste;
 pub const NOM_FONCTION: &str = "fiche_stats90";
 pub const MARQUEUR: &str = "fiche_stats90";
 
-const VERSION_S90: f64 = 11.0; // 11 (2026-12-26) : boutons de poste arrondis ; 10 (2026-12-26) : couleurs des pages Data ; 9 (2026-12-25) : 57 stats
-const CLASSE_S90: &str = "uipicker-fiche-stats90-v11";
+const VERSION_S90: f64 = 12.0; // 12 (2026-12-28) : libellés courts, place des P ; 11 (2026-12-26) : boutons de poste arrondis ; 10 (2026-12-26) : couleurs des pages Data ; 9 (2026-12-25) : 57 stats
+const CLASSE_S90: &str = "uipicker-fiche-stats90-v15";
 pub(super) const NOM_S90: &str = "UIPickerStats90";
 const NOM_VUE_S90: &str = "UIPickerStats90Vue";
 const NOM_PIZZA_S90: &str = "UIPickerStats90Pizza";
@@ -397,7 +397,7 @@ fn vue_stats(c: &Ctx, t: &mut Modele, f: &mut Feuille, sw: i64) -> Result<usize>
     let vue = plain(t, sw, Some(1), &["flex-grow-class"], NOM_VUE_S90)?;
     pleine(f, t, vue)?;
     gabarit(f, t, sw, vue)?;
-    stats_plus::vue(c, t, f, vue, true)
+    stats_plus::vue(c, t, f, vue, true, None)
 }
 
 /// pizza du mode Moneyball (sélecteur de postes, un affichage par taille), en absolu comme la liste
@@ -446,7 +446,7 @@ pub(super) fn selecteur(c: &Ctx, t: &mut Modele, f: &mut Feuille, entete: i64, v
         t,
         zone,
         &[
-            ("flex-direction", mot("row")),
+            ("flex-direction", mot("row-reverse")), // bouton Data 1er enfant, à droite : les icônes, construites après, gardent leur clic
             ("flex-shrink", fl(1.0)),
             ("min-width", fl(0.0)),
             ("max-width", pc(100.0)),

@@ -27,7 +27,7 @@ pub const JOUEUR_OPTIONS: &[&str] = &[
     "fiche_medium_colonne", "fiche_large_tuile", "fiche_large_bas", "pizza_style",
 ];
 /// Options réglées dans la page Couleurs seulement (`serveur.COULEURS_OPTIONS`).
-const COULEURS_OPTIONS: &[&str] = &["entete_couleur_club"];
+const COULEURS_OPTIONS: &[&str] = &["entete_couleur_club", "fiche_opacite"];
 /// Tuiles du bas de la fiche (`serveur.TUILES_BAS`).
 pub const TUILES_BAS: &[&str] = &["Happiness", "FItness", "PlayerSeasonStats", "CareerStats", "PlayerForm", "PlayerTrainingOverview"];
 
@@ -314,6 +314,7 @@ impl Serveur {
             "lance": self.lance,
             "stades": stades,
             "trophees": trophees,
+            "bepinex": self.etat_bepinex(),
         })
     }
 }

@@ -387,7 +387,9 @@ OPTIONS = {
     # de l'app la met sur « non » (« FM d'origine » : « oui »)
     "entete_couleur_club": {
         "titre": ("Couleur du club derrière l'en-tête", "Club colour behind the header"),
-        "valeurs": [("oui", ("oui (dégradé aux couleurs du club, comme FM)", "yes (club colour gradient, like FM)")),
+        # 2026-12-28 : « oui » = le nouveau fond (fiche_alignee), « bloc » = l'ancien, arrêté net au-dessus des tuiles
+        "valeurs": [("oui", ("oui, fondue dans le fond de la page", "yes, blended into the page background")),
+                    ("bloc", ("oui, en bloc derrière l'en-tête (comme avant la v2.53)", "yes, as a block behind the header (as before v2.53)")),
                     ("non", ("non (fond du skin seul)", "no (skin background only)"))],
         "script": "entete_fiche",
         "aussi": ["kinito_entete_large"],
@@ -449,6 +451,19 @@ OPTIONS = {
                  "le calendrier et quelques lignes de classement en moins à l'écran.",
                  "Large display only: nothing changes in Medium and Small. Bigger: the match, calendar, table and stats "
                  "grow by 25%, with 5 matches instead of 7 in the calendar and a few fewer table rows on screen."),
+    },
+    # 2026-12-28 (le joueur : « la même opacité à toutes les tuiles », « que la fiche joueur ») : à la fin (menu 500)
+    "fiche_opacite": {
+        "titre": ("Fiche joueur : opacité des tuiles", "Player profile: tile opacity"),
+        "valeurs": [("theme", ("celle du thème", "the theme's")),
+                    ("100", ("100 %", "100%")), ("90", ("90 %", "90%")), ("80", ("80 %", "80%")), ("70", ("70 %", "70%")),
+                    ("60", ("60 %", "60%")), ("50", ("50 %", "50%")), ("40", ("40 %", "40%")), ("30", ("30 %", "30%")),
+                    ("20", ("20 %", "20%")), ("10", ("10 %", "10%")), ("0", ("0 %", "0%"))],
+        "script": "fiche_alignee",
+        "aide": ("La même opacité pour toutes les tuiles de la fiche joueur, par-dessus les réglages du thème. Les couleurs "
+                 "ne changent pas, et le reste du jeu non plus.",
+                 "The same opacity for every tile of the player profile, on top of the theme settings. Colours do not "
+                 "change, nor does the rest of the game."),
     },
 }
 

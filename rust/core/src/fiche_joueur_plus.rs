@@ -964,6 +964,8 @@ fn polygone(t: &mut Modele, f: &mut Feuille, src: &Ouvert, pcol: i64, parent: i6
     Ok(())
 }
 
+const SANS_POINTS: &str = "uipicker-polygone-sans-points-v1";
+
 fn polygone_cale(l: &Lecture, t: &mut Modele, f: &mut Feuille, src: &Ouvert, pcol: i64, parent: i64, rayon: f64) -> Result<()> {
     let (w, h) = POLY_MEDIUM_CALE;
     let (gw, gh) = ((w * POLY_MEDIUM_INTERIEUR).round(), (h * POLY_MEDIUM_INTERIEUR).round());
@@ -2928,6 +2930,29 @@ where
     Ok(())
 }
 
+/// polygones de FM sans les points aux sommets
+fn polygone_sans_points(t: &mut Modele, f: &mut Feuille) -> Result<Vec<String>> {
+    let charts: Vec<i64> = t
+        .parcours(None)
+        .into_iter()
+        .filter(|&r| t.type_name(r).ends_with("FMSpiderChart") && !t.classes(r).iter().any(|c| c == SANS_POINTS))
+        .collect();
+    if charts.is_empty() {
+        return Ok(vec![]);
+    }
+    if !crate::entete_tuile::selecteur_present(f, SANS_POINTS) {
+        let i = f.ajouter_regle(&[(-1, "--series-1-chartpoint-radius".into(), vec![(2, Value::Float(0.0))])])?;
+        crate::moneyball::selecteurs(f, i, SANS_POINTS, 3, 100)?; // 100 : devant la classe de FM
+    }
+    for &r in &charts {
+        let mut classes = t.classes(r);
+        classes.push(SANS_POINTS.into());
+        t.set_classes(r, classes);
+        crate::entete_tuile::attacher_feuille(t, r);
+    }
+    Ok(vec![format!("points retirés de {} polygone(s)", charts.len())])
+}
+
 /// Applique `fiche_joueur_plus` ; renvoie `(poser_marqueur, messages)`.
 pub fn appliquer(
     ateliers: &mut [Atelier],
@@ -2960,6 +2985,8 @@ pub fn appliquer(
     }
     executer_job(ateliers, originaux, GROS_BLOC, &mut msgs, |l, t, f| {
         let mut m = Vec::new();
+        // fiche_alignee déplace la légende cherchée ici ; elle se repose juste après (SUIVANTS)
+        crate::ecrans::fiche::sans_infos(t)?;
         m.extend(infos_defilement_defaire(t)?);
         m.extend(traits_instance_hauteur(t));
         m.extend(sans_guru(t, f)?);
@@ -2982,6 +3009,7 @@ pub fn appliquer(
         m.extend(options_hors_small(l, t)?);
         m.extend(small_gauche_infos(l, t, f, opts, tx)?);
         m.extend(polygone_large(l, t, f, opts, tx)?);
+        m.extend(polygone_sans_points(t, f)?);
         m.extend(trait_colonne_polygone(t, f)?);
         m.extend(bouton_large_seul(l, t)?);
         m.extend(taille_infos(t, f, opts)?);

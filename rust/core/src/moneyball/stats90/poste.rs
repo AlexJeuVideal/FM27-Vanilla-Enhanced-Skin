@@ -6,7 +6,7 @@ use super::*;
 
 pub(super) const NOM: &str = "UIPickerPizzaPoste";
 pub(super) const NOM_CACHE: &str = "UIPickerPizzaPosteCache";
-const CLASSE: &str = "uipicker-pizza-poste-v1";
+const CLASSE: &str = "uipicker-pizza-poste-v4";
 /// classes des bandes à nous : leur largeur dépend du diamètre
 const PREFIXE: &str = "uipicker-pizzaposte-";
 const ALIAS_PROJETS: &str = "PersonPersonalBlock_PersonShortTermPlan";

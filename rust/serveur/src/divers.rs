@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use crate::{Serveur, noms_reels, sigles_clubs, systeme};
 
 /// réseaux de l'auteur, Kinito, packs FMVE, FM Scout, TCM / DF11, 7-Zip : seuls liens que la page peut ouvrir
-pub const LIENS: [(&str, &str); 13] = [
+pub const LIENS: [(&str, &str); 14] = [
     ("youtube", "https://www.youtube.com/@AlexJeuVideal"),
     ("twitch", "https://www.twitch.tv/alexjeuvideal"),
     ("discord", "https://discord.com/invite/tuADR5ZE2X"),
@@ -23,6 +23,8 @@ pub const LIENS: [(&str, &str); 13] = [
     ("tcm_logos", "https://www.tcmlogos.com/fr/tcm27-logos-fm27/"),
     ("df11_faces", "https://www.df11faces.com/post/df11-faces-classic-megapack-fm27"),
     ("7zip", "https://www.7-zip.org/"),
+    // la version contrôlée par bepinex.rs (bepinex_788.txt) : changer les deux ensemble
+    ("bepinex", "https://builds.bepinex.dev/projects/bepinex_be/788/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.788%2B5b766a3.zip"),
 ];
 
 const REGLAGES_MAC: [&str; 2] = [
@@ -140,6 +142,7 @@ impl Serveur {
             "python_installer" => (200, json!({"message": "ok"})),
             "noms_verifier" | "noms_choisir" | "noms_appliquer" | "noms_retirer" | "noms_ouvrir" => self.action_noms(typ),
             "sigles_verifier" | "sigles_poser" | "sigles_retirer" => self.action_sigles(typ),
+            "bepinex_choisir" => self.bepinex_choisir(),
             "packs_etat" => self.action_packs_etat(),
             "packs_choisir" => self.action_packs_choisir(d),
             "packs_ouvrir" => match self.graphics_pret() {

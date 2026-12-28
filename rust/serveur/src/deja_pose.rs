@@ -85,6 +85,7 @@ fn empreinte(skin: &Path, backups: &Path, aa: &Path, exe: &Path) -> std::io::Res
     for (nom, p) in liste(aa)?.into_iter().filter(|(n, _)| n.starts_with("ui-") && n.ends_with(".bundle")) {
         ajouter(&mut h, &nom, &std::fs::metadata(&p)?.len().to_le_bytes());
     }
+    ajouter(&mut h, "mod des stats", &[u8::from(fm27_core::ecrans::mod_stats(aa))]);
     Ok(h.finalize().iter().map(|x| format!("{x:02x}")).collect())
 }
 

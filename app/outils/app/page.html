@@ -1035,6 +1035,117 @@ const TXT = {
   groupeEnteteFM: ["Seulement avec l'en-tête de FM", "Only with the FM header"],
   groupeEnteteActif: ["en service", "in use"],
   groupeEnteteInactif: ["sans effet avec la grande tuile", "no effect with the big tile"],
+  rangTitre: ["Le rang à côté des stats : d'où il vient, et ses limites", "The rank next to stats: where it comes from, and its limits"],
+  rang_fiche_stats90: ["« 3/62 » : 3e sur les 62 joueurs du championnat qui ont cette stat, tous postes confondus, en matchs de championnat. FM ne donne que les 100 premiers : « 3/100 » = 3e d'une liste coupée à 100, « 100+ » = pas dans les 100 premiers. Couleur : du vert (les meilleurs) au rouge ; gris au-delà du 25e quand la liste est coupée à 100.",
+    "\"3/62\": 3rd of the 62 players in the league who have that stat, all positions together, league matches only. FM only provides the top 100: \"3/100\" = 3rd in a list cut off at 100, \"100+\" = not in the top 100. Colour: from green (the best) to red; grey below 25th when the list is cut off at 100."],
+  rang_ecran_data_equipe: ["« 3/22 » : 3e sur les 22 joueurs de l'effectif. Pour un club, « 3/18 » : 3e sur les 18 clubs du championnat.",
+    "\"3/22\": 3rd of the 22 players in the squad. For a club, \"3/18\": 3rd of the 18 clubs in the league."],
+  rang_ecran_data_competition: ["« 3/62 » : 3e sur les 62 joueurs de la compétition qui ont cette stat, tous postes confondus. FM ne donne que les 100 premiers : au-delà, le joueur n'est pas dans la liste.",
+    "\"3/62\": 3rd of the 62 players in the competition who have that stat, all positions together. FM only provides the top 100: beyond that, the player is not in the list."],
+  rangLimites: ["Rang ou percentile ? Ce qui est écrit au-dessus vaut sans mod. Avec le mod facultatif (page « BepInEx + mod »), FM ne coupe plus ses classements à 100 et le rang d'un joueur dans une compétition devient un percentile : « P87 » = meilleur que 87 % des joueurs classés, tous postes confondus. Dans l'effectif et pour les clubs, le rang reste.",
+    "Rank or percentile? What is written above applies without the mod. With the optional mod (\"BepInEx + mod\" page), FM no longer cuts its rankings off at 100 and a player's rank in a competition becomes a percentile: \"P87\" = better than 87% of the ranked players, all positions together. Within the squad and for clubs, the rank stays."],
+  bxTitre: ["BepInEx + mod : le percentile",
+    "BepInEx + mod: percentiles"],
+  bxIntro: ["Facultatif, mais très recommandé avec le mode Moneyball. Le skin marche sans. Avec ce mod, les stats des joueurs affichent un percentile sur tout le championnat (« P87 » = meilleur que 87 % des joueurs) à la place du rang, sur la fiche joueur, les pizzas et la page Data de la compétition.",
+    "Optional, but highly recommended with Moneyball mode. The skin works without it. With this mod, player stats show a percentile over the whole league (\"P87\" = better than 87% of players) instead of the rank, on the player profile, the pizzas and the competition Data page."],
+  bxPourquoi: ["Pourquoi un mod ? FM coupe ses classements à 100 joueurs : un vrai percentile est impossible sans lui. Le mod lève cette limite pendant que FM tourne. Il ne change ni ta sauvegarde ni les fichiers de FM.",
+    "Why a mod? FM cuts its rankings off at 100 players: a true percentile is impossible without it. The mod lifts that limit while FM is running. It changes neither your save nor FM's files."],
+  bxAvert: ["BepInEx est un programme tiers qui se charge dans FM. S'il pose problème, retire-le ici : tout redevient comme avant.",
+    "BepInEx is a third-party program that loads inside FM. If it causes trouble, remove it here: everything goes back to how it was."],
+  bxLentTitre: ["À savoir avant d'installer : FM charge plus lentement",
+    "Before you install: FM loads more slowly"],
+  bxLent: ["Le mod ajoute les percentiles et te donne aussi les stats des saisons précédentes (à partir du jour où tu l'installes). En échange, les écrans de FM mettent plus de temps à charger. Si les stats de base te suffisent, n'installe pas le mod : le jeu reste plus fluide, et le skin marche très bien sans.",
+    "The mod adds percentiles and also gives you the stats of past seasons (from the day you install it). In return, FM's screens take longer to load. If the basic stats are enough for you, do not install the mod: the game stays smoother, and the skin works very well without it."],
+  bxMbTitre: ["Très recommandé avec le mode Moneyball : BepInEx + le mod",
+    "Highly recommended with Moneyball mode: BepInEx + the mod"],
+  bxMbTexte: ["Le mode Moneyball remplace les attributs par des stats. Le mod sert à les juger : il compare le joueur à tous ceux de son poste dans son championnat, et il garde les saisons passées. Sans lui, le mode marche, mais la pizza suit une échelle fixe et tu n'as que la saison en cours.",
+    "Moneyball mode replaces attributes with stats. The mod is what lets you judge them: it compares the player with everyone in his position in his league, and it keeps past seasons. Without it the mode works, but the pizza uses a fixed scale and you only get the current season."],
+  bxPlusTard: ["Plus tard", "Later"],
+  bxAjouteTitre: ["Ce que le mod ajoute", "What the mod adds"],
+  bxAjoute: [["De vrais percentiles : « P87 » = meilleur que 87 % des joueurs classés. FM s'arrête à 100 joueurs, le mod lève cette limite.",
+      "Une pizza qui veut dire quelque chose : chaque part est la place du joueur parmi ceux du poste choisi, dans son championnat. Les 11 choix de poste marchent pour tous les joueurs.",
+      "Les saisons passées : une liste des saisons gardées sur la pizza, la Comparaison et la page Data d'une compétition.",
+      "Une comparaison juste : les deux joueurs face au même groupe de joueurs, sur la même saison."],
+    ["Real percentiles: \"P87\" = better than 87% of the ranked players. FM stops at 100 players, the mod lifts that limit.",
+      "A pizza that means something: each slice is the player's place among those in the chosen position, in his league. All 11 position choices work for every player.",
+      "Past seasons: a list of the seasons kept, on the pizza, the Comparison and a competition's Data page.",
+      "A fair comparison: both players against the same group of players, over the same season."]],
+  bxMarcheTitre: ["Comment il marche", "How it works"],
+  bxMarche: [["BepInEx charge le mod quand FM démarre. Le mod travaille en mémoire : il ne change ni ta sauvegarde ni les fichiers de FM.",
+      "À chaque nouveau jour dans le jeu, il copie les stats de toutes les compétitions que FM suit. En fin de saison, cette copie reste : c'est elle que tu relis plus tard.",
+      "Une copie par manager et par saison, rangée dans le dossier du jeu (BepInEx\\StatsSaisons, plusieurs dizaines de Mo par saison). La liste propose jusqu'à 10 saisons. Rien n'est envoyé sur internet, et tu peux effacer ce dossier quand tu veux."],
+    ["BepInEx loads the mod when FM starts. The mod works in memory: it changes neither your save nor FM's files.",
+      "On each new in-game day, it copies the stats of every competition FM tracks. At the end of the season that copy stays: it is what you read later.",
+      "One copy per manager and per season, stored in the game folder (BepInEx\\StatsSaisons, tens of MB per season). The list offers up to 10 seasons. Nothing is sent over the internet, and you can delete that folder at any time."]],
+  bxLimitesTitre: ["Bon à savoir", "Good to know"],
+  bxLimites: [["Les saisons jouées avant le mod ne sont pas gardées : plus tu l'installes tôt dans ta partie, plus tu auras de saisons.",
+      "Le joueur doit avoir des stats dans un championnat que FM suit en détail. Sinon (équipe réserve, championnat non jouable, moins de 46 minutes jouées), l'ancienne pizza s'affiche avec « Pas un percentile ».",
+      "Un joueur qui a changé de championnat n'apparaît pas dans les anciennes saisons du nouveau."],
+    ["Seasons played before the mod are not kept: the earlier you install it in your save, the more seasons you will have.",
+      "The player needs stats in a league FM tracks in detail. Otherwise (reserve team, non-playable league, less than 46 minutes played), the old pizza is shown with \"Not a percentile\".",
+      "A player who changed leagues does not appear in the past seasons of the new one."]],
+  bxEtape1: ["Télécharge BepInEx",
+    "Download BepInEx"],
+  bxEtape1Txt: ["Le bouton télécharge la bonne version (6.0.0, build 788) depuis le site officiel. Laisse le zip dans Téléchargements, sans l'ouvrir.",
+    "The button downloads the right version (6.0.0, build 788) from the official site. Leave the zip in Downloads, without opening it."],
+  bxTelecharger: ["Télécharger BepInEx",
+    "Download BepInEx"],
+  bxChoisir: ["Le zip est ailleurs…",
+    "The zip is somewhere else…"],
+  bxDeja: ["BepInEx est déjà dans le jeu : rien à télécharger.",
+    "BepInEx is already in the game: nothing to download."],
+  bxEtape2: ["Installe",
+    "Install"],
+  bxEtape2Txt: ["FM fermé. L'app contrôle le zip, installe BepInEx et le mod, puis passe les rangs en percentiles.",
+    "With FM closed. The app checks the zip, installs BepInEx and the mod, then turns the ranks into percentiles."],
+  bxLivre: ["Le mod est livré avec l'app, il n'y a rien d'autre à télécharger. Quand tu mets le skin à jour, réinstalle-le comme d'habitude : le mod se met à jour en même temps.",
+    "The mod comes with the app, there is nothing else to download. When you update the skin, reinstall it as usual: the mod is updated at the same time."],
+  bxInstaller: ["Installer le mod",
+    "Install the mod"],
+  bxMaj: ["Mettre à jour le mod",
+    "Update the mod"],
+  bxRetirer: ["Retirer le mod",
+    "Remove the mod"],
+  bxRetirerTxt: ["Les percentiles redeviennent des rangs. BepInEx est retiré aussi, seulement si l'app l'a installé et qu'aucun autre mod ne s'en sert.",
+    "Percentiles become ranks again. BepInEx is removed too, only if the app installed it and no other mod uses it."],
+  bxEtape3: ["Lance FM",
+    "Start FM"],
+  bxEtape3Txt: ["La première fois, FM met plusieurs minutes à démarrer, avec une fenêtre noire ou un écran figé : c'est normal. Il faut internet ce jour-là. Reviens ensuite ici pour voir si le mod marche.",
+    "The first time, FM takes several minutes to start, with a black window or a frozen screen: this is normal. You need internet that day. Then come back here to see whether the mod works."],
+  bxLinux: ["Linux / Steam Deck (pas essayé) : dans Steam, Propriétés de FM > Options de lancement, mets :",
+    "Linux / Steam Deck (not tested): in Steam, FM Properties > Launch Options, enter:"],
+  bxZipOk: ["Zip de BepInEx trouvé",
+    "BepInEx zip found"],
+  bxZipKo: ["BepInEx pas encore téléchargé",
+    "BepInEx not downloaded yet"],
+  bxChargeurOk: ["BepInEx est dans le jeu",
+    "BepInEx is in the game"],
+  bxChargeurAutre: ["Une autre version de BepInEx est dans le jeu",
+    "Another version of BepInEx is in the game"],
+  bxChargeurAutreTxt: ["L'app la garde telle quelle. Le mod n'a été essayé qu'avec le build 788.",
+    "The app leaves it as it is. The mod was only tested with build 788."],
+  bxEtranger: ["Le jeu contient un BepInEx d'une autre édition, ou un autre programme (winhttp.dll)",
+    "The game contains another edition of BepInEx, or another program (winhttp.dll)"],
+  bxEtrangerTxt: ["L'app n'y touche pas : retire-le toi-même avant d'installer le mod.",
+    "The app does not touch it: remove it yourself before installing the mod."],
+  bxModOk: ["Mod installé",
+    "Mod installed"],
+  bxModKo: ["Mod pas installé",
+    "Mod not installed"],
+  bxModAncien: ["Mod installé, mais pas dans la version de l'app",
+    "Mod installed, but not in the app's version"],
+  bxLanceOk: ["Le mod marche : limite de 100 joueurs levée au dernier lancement de FM",
+    "The mod works: 100-player limit lifted the last time FM was started"],
+  bxLanceKo: ["Lance FM une fois pour vérifier que le mod marche",
+    "Start FM once to check that the mod works"],
+  bxVersion: ["Le mod ne connaît pas ta version de FM : il ne fait rien",
+    "The mod does not know your FM version: it does nothing"],
+  bxVersionTxt: ["FM a sans doute été mis à jour. Le rang revient tout seul là où la liste est coupée à 100. Attends une nouvelle version du skin.",
+    "FM has probably been updated. The rank comes back by itself wherever the list is cut off at 100. Wait for a new version of the skin."],
+  bxRenvoi: ["Envie de percentiles (« P87 ») à la place des rangs ? Un mod facultatif le permet.",
+    "Want percentiles (\"P87\") instead of ranks? An optional mod makes it possible."],
+  bxVoir: ["Voir la page BepInEx + mod",
+    "Open the BepInEx + mod page"],
   groupeEnteteTuile: ["L'en-tête de la fiche est en grande tuile : ces réglages ne servent pas. Ils sont gardés et reviendront si tu choisis l'en-tête de FM.",
                       "The profile header is the big tile: these settings are not used. They are kept and come back if you pick the FM header."],
   remettre: ["Remettre le choix de base", "Back to default"],
@@ -2044,12 +2155,12 @@ function rangerPourApp(e) {
   for (const c of e.categories || []) if (TITRES_CAT[c.id]) [c.fr, c.en] = TITRES_CAT[c.id];
 }
 const ORDRE_FONCTIONS = [
-  "ecran_data_equipe", "ecran_data_competition", "fiche_data", "fiche_stats90", "ecran_data_hub", "ecran_comparaison",
+  "ecran_data_equipe", "ecran_data_competition", "fiche_data", "fiche_stats90", "rang_stats", "ecran_data_hub", "ecran_comparaison",
   "vues_alexjeuvideal", "colonne_personnalite", "colonne_temperament", "tactiques_forme_valeur",
   "rapport_recrutement_fm24", "recherches_ciblees", "recruteurs_colonnes", "club_infobulle_offres",
   "effectif_equipes", "effectif_boutons_entrainement", "effectif_repos_equipe", "dynamique_vue_ensemble",
   "hierarchie_pyramide", "cercles_amis_cartes", "etat_esprit_fm24", "ecran_etat_esprit", "ecran_medical", "jeunes_candidats_fm24",
-  "fiche_joueur_plus", "fiche_contexte_equipe", "tuile_forme", "fiche_ordre_tuiles", "tuile_carriere", "tuile_blessures", "style_mediatique", "temperament_infos",
+  "fiche_joueur_plus", "fiche_alignee", "fiche_contexte_equipe", "tuile_forme", "fiche_ordre_tuiles", "tuile_carriere", "carriere_data", "tuile_blessures", "style_mediatique", "temperament_infos",
   "listes_pour_contre", "couleurs_polygone", "polygone_club", "hors_defaut", "suspensions_noms_courts",
   "ecran_avant_match", "ecran_rapport_match", "match_haut", "photos_match",
   "club_bandeau_installations", "club_page_bas", "salle_trophees", "palmares_images", "notes_installations", "club_amical", "rapport_profondeur", "club_vue_ensemble", "club_histoire", "ecran_honneurs", "ecran_vision",
@@ -2119,6 +2230,7 @@ function dessiner() {
   else if (vue.page === "options") mettre(...pageOptions());
   else if (vue.page === "kinito") mettre(...pageKinito());
   else if (vue.page === "moneyball") mettre(...pageMoneyball());
+  else if (vue.page === "bepinex") mettre(...pageBepinex());
   else if (vue.page === "fond") mettre(...pageFond());
   else if (vue.page === "notes") mettre(...pageNotes());
   themeActuel();
@@ -2185,6 +2297,8 @@ function dessinerNav() {
     mb.classList.add("nav-mb");
     n.append(mb);
   }
+  if (E.bepinex)   // absent : Mac, ou app Python
+    n.append(lien("BepInEx + mod", { page: "bepinex" }, E.bepinex.mod === "absent" ? null : "ON", false, E.bepinex.mod === "ancien"));
   n.append(lien(t("couleursTitre"), { page: "fond" }, null, ecartsCat("theme").length > 0, aMaj("theme")));
   n.append(lien(t("jeuTitre"), { page: "jeu" }, null, false));
   n.append(el("button", { class: "nav-el", onclick: () => { assistant = true; etape = 0; dessiner(); } }, el("span", { class: "txt" }, t("refaireAssistant"))));
@@ -2449,8 +2563,62 @@ function pageMoneyball() {
     el("h1", {}, t("mbTitre")),
     el("p", { class: "sous-titre" }, t("mbIntro")),
     el("section", { class: "carte verif mb-avert" }, el("p", {}, el("strong", {}, t("mbAvert"))), el("p", {}, t("mbWip")), el("p", {}, t("mbConseil"))),
+    renvoiBepinex(true),
     f ? el("div", { class: "liste" }, carteFonction(f)) : null,
   ].filter(Boolean);
+}
+
+// ---- page « BepInEx + mod » (v2.53) : le joueur télécharge BepInEx, l'app fait le reste (serveur : bepinex.rs) ----
+function renvoiBepinex(moneyball) {
+  if (!E.bepinex || E.bepinex.mod !== "absent") return null;
+  return el("section", { class: "carte verif" }, moneyball ? el("p", {}, el("strong", {}, t("bxMbTitre"))) : null, el("p", {}, t(moneyball ? "bxMbTexte" : "bxRenvoi")), el("p", {}, t("bxLent")),
+    el("button", { class: "bouton" + (moneyball ? " principal" : ""), onclick: () => aller({ page: "bepinex" }) }, t("bxVoir")));
+}
+
+function pageBepinex() {
+  const B = E.bepinex;
+  if (!B) return [el("h1", {}, t("bxTitre"))];
+  const present = B.chargeur === "ok" || B.chargeur === "autre_version", pose = B.mod !== "absent";
+  const ligne = (etat, titre, detail) => el("div", { class: "verif-l " + etat },
+    el("span", { class: "verif-rond" }, etat === "ok" ? "✓" : etat === "ko" ? "✕" : "!"),
+    el("div", { class: "verif-txt" }, el("b", {}, titre), detail ? el("span", {}, detail) : null));
+  const etape = (n, titre, ...corps) => el("div", { class: "carte etape-st" },
+    el("span", { class: "etape-num" }, String(n)), el("div", { class: "etape-corps" }, el("h3", {}, titre), ...corps.filter(Boolean)));
+  const action = d => async () => { try { await api("/api/action", d); await charger(); } catch (e) { avis(e.message); } };
+  const liste = k => el("section", { class: "carte verif" }, el("h2", {}, t(k + "Titre")),
+    el("ul", { style: "margin:0;padding-left:18px;display:grid;gap:6px" }, TXT[k][0].map((fr, i) => el("li", {}, tr([fr, TXT[k][1][i]])))));
+  const lignes = [
+    B.chargeur === "ok" ? ligne("ok", t("bxChargeurOk"))
+      : B.chargeur === "autre_version" ? ligne("att", t("bxChargeurAutre"), t("bxChargeurAutreTxt"))
+      : B.chargeur === "etranger" ? ligne("ko", t("bxEtranger"), t("bxEtrangerTxt"))
+      : B.zip ? ligne("ok", t("bxZipOk"), B.zip) : ligne("att", t("bxZipKo")),
+    pose ? ligne(B.mod === "ok" ? "ok" : "att", t(B.mod === "ok" ? "bxModOk" : "bxModAncien")) : ligne("att", t("bxModKo")),
+    !pose ? null : B.lancement === "ok" ? ligne("ok", t("bxLanceOk"))
+      : B.lancement === "version" ? ligne("ko", t("bxVersion"), t("bxVersionTxt")) : ligne("att", t("bxLanceKo")),
+  ].filter(Boolean);
+  return [
+    el("h1", {}, t("bxTitre")),
+    el("p", { class: "sous-titre" }, t("bxIntro")),
+    liste("bxAjoute"),
+    el("section", { class: "carte verif" }, el("p", {}, t("bxPourquoi")), el("p", {}, t("bxAvert"))),
+    el("section", { class: "carte verif" + (pose && B.mod === "ok" && B.lancement === "ok" ? " bon" : "") }, el("h2", {}, t("verifTitre")), ...lignes),
+    el("div", { class: "liste" },
+      etape(1, t("bxEtape1"), el("p", {}, t(present ? "bxDeja" : "bxEtape1Txt")),
+        el("div", { class: "verif-boutons" },
+          el("button", { class: "bouton" + (present || B.zip ? "" : " principal"), onclick: action({ type: "lien", nom: "bepinex" }) }, `${t("bxTelecharger")} (6.0.0, build 788)`),
+          present ? null : el("button", { class: "bouton", onclick: action({ type: "bepinex_choisir" }) }, t("bxChoisir")))),
+      etape(2, t("bxEtape2"), el("p", {}, el("strong", {}, t("bxLentTitre"))), el("p", {}, t("bxLent")), el("p", {}, t("bxEtape2Txt")), el("p", {}, t("bxLivre")),
+        el("div", { class: "verif-boutons" },
+          pose && B.mod === "ok" ? null : el("button", { class: "bouton principal", disabled: bloque() || B.chargeur === "etranger" || (!present && !B.zip),
+            onclick: () => faire({ type: "bepinex_installer" }) }, t(pose ? "bxMaj" : "bxInstaller")),
+          // pas bloque() : le mod s'enlève aussi quand le skin est en retard sur FM
+          pose ? el("button", { class: "bouton", disabled: E.fm_ouvert || !E.tache.fini,
+            onclick: () => confirmer(t("bxRetirer"), t("bxRetirerTxt"), t("retirer"), () => faire({ type: "bepinex_retirer" })) }, t("bxRetirer")) : null)),
+      etape(3, t("bxEtape3"), el("p", {}, t("bxEtape3Txt")),
+        B.linux ? el("p", {}, t("bxLinux")) : null,
+        B.linux ? el("div", { class: "chemin-val" }, 'WINEDLLOVERRIDES="winhttp=n,b" %command%') : null)),
+    liste("bxMarche"), liste("bxLimites"),
+  ];
 }
 
 function pageCategorie(c) {
@@ -2460,6 +2628,7 @@ function pageCategorie(c) {
     el("p", { class: "sous-titre" }, t("catSous")),
     c === "affichage" ? el("section", { class: "carte verif" }, el("p", {}, t("catJeuAvert"))) : null,
     c === "data" ? el("section", { class: "carte verif data-avert" }, el("p", {}, el("strong", {}, t("dataAvert"))), el("p", {}, t("dataConseil"))) : null,
+    c === "data" ? renvoiBepinex() : null,
     el("div", { class: "liste" }, fs.map(carteFonction)),
   ].filter(Boolean);
 }
@@ -2506,6 +2675,10 @@ function carteFonction(f, avecKinito = false) {
     if (!tuile) groupe.open = true;
     carte.append(el("div", { class: "option" }, groupe));
   }
+  if (["fiche_stats90", "ecran_data_equipe", "ecran_data_competition"].includes(f.nom))
+    carte.append(el("div", { class: "option" }, el("details", { class: "groupe-entete" },
+      el("summary", {}, el("span", { class: "option-titre" }, t("rangTitre"))),
+      ...["rang_" + f.nom, "rangLimites"].map(k => el("p", { class: "option-aide" }, t(k))))));
   if (f.aide) carte.append(el("div", { class: "option" }, el("p", { class: "option-aide", style: "margin:0" }, tr(f.aide))));
   return carte;
 }
@@ -2566,6 +2739,7 @@ const REGLAGES_J = [
     ["o:entete_style", "fiche", "entete", ["Style de l'en-tête en cartes", "Card header style"], null],
     // (o:entete_couleur_club : page Couleurs depuis le 2026-11-20, le joueur)
     ["entete_fiche", "fiche", "entete", ["Retouches de l'en-tête", "Header tweaks"], ["2e nationalité, bouton Actions sous l'âge, nations en 3 lettres, Niveau / Potentiel serrés.", "2nd nationality, Actions button under the age, 3-letter nations, tighter Ability / Potential."]],
+    ["fiche_alignee", "fiche", "entete infos t-forme", ["Nouvelle fiche (v2.53)", "New profile (v2.53)"], ["En-tête calé sur les blocs, couleur du club fondue dans le fond, colonne Infos rangée en Petit, tuile Forme remplie. Fond et opacité : page Couleurs.", "Header lined up with the blocks, club colour blended into the background, tidy Info column in Small, fuller Form tile. Background and opacity: Colours page."]],
     ["o:fiche_large_colonne", "fiche", "colonne entete", ["À droite d'Infos", "Right of Info"], null],
     ["o:fiche_medium_colonne", "fiche", "colonne entete", ["Affichage Moyen seulement : polygone ou Pour / Contre", "Medium display only: polygon or Pros / Cons"], ["Seulement en affichage Moyen (Medium), rien ne change en Large / Petit. Les deux s'échangent ensemble (en-tête en cartes).", "Only in Medium display, nothing changes in Large / Small. Both swap together (card header)."]],
     ["o:fiche_large_tuile", "fiche", "colonne entete", ["Affichage Large seulement : polygone et Pour / Contre", "Large display only: polygon and Pros / Cons"], ["Seulement en affichage Large, rien ne change en Moyen / Petit (en-tête en cartes).", "Only in Large display, nothing changes in Medium / Small (card header)."]],
@@ -2577,6 +2751,7 @@ const REGLAGES_J = [
     ["listes_pour_contre", "fiche", "pc", ["Pour / Contre en pastilles colorées", "Pros / Cons as coloured badges"], null],
     ["couleurs_polygone", "fiche", "polygone", ["Chiffres du polygone en couleur", "Coloured polygon numbers"], ["Aux couleurs des attributs réglées dans le jeu.", "In the attribute colours set in game."]],
     ["polygone_club", "fiche", "polygone", ["Polygone à la couleur du club", "Polygon in the club colour"], ["Même dessin que dans la Comparaison. Activé par le Thème SAS.", "Same drawing as in the Comparison. Turned on by the SAS Theme."]],
+    ["rang_stats", "fiche", "attributs", ["Rang à côté des stats", "Rank next to the stats"], ["« 3/100 » : sur la fiche (vue Stats, pizza) et dans les pages Data.", "\"3/100\": on the profile (Stats view, pizza) and in the Data pages."]],
     ["style_mediatique", "fiche", "infos", ["Style médiatique, pieds écartés", "Media handling, feet spread"], ["Sous Personnalité ; Réputation en bas.", "Under Personality; Reputation last."]],
     ["temperament_infos", "fiche", "infos", ["Logo du tempérament", "Mindset icon"], ["À droite de la personnalité, nom au survol. Aussi dans l'infobulle du joueur.", "Right of the personality, name on hover. Also in the player tooltip."]],
     ["suspensions_noms_courts", "fiche", "susp", ["Suspensions : noms courts", "Bans: short names"], null],
@@ -2586,6 +2761,7 @@ const REGLAGES_J = [
     ["fiche_ordre_tuiles", "fiche", "tuiles", ["Ordre des tuiles", "Tile order"], ["Du skin : État d'esprit, Condition, Stats saison, Carrière, Forme, Blessures (Entraînement au menu de la tuile). Ou le tien : glisse les tuiles dans l'aperçu.", "Skin's: Happiness, Condition, Season stats, Career, Form, Injuries (Training in the tile's menu). Or yours: drag the tiles in the preview."]],
     ["tuile_forme", "fiche", "t-esprit t-condition b-taille", ["État d'esprit et Condition détaillés", "Detailed Happiness and Condition"], ["+ moral, forme, fatigue ; logos Hiérarchie / Groupe dans l'infobulle.", "+ morale, sharpness, fatigue; Hierarchy / Group icons in the tooltip."]],
     ["tuile_carriere", "fiche", "t-carriere", ["Stats carrière en tableau", "Career stats as a table"], ["Une ligne par saison, total en bas.", "One row per season, total at the bottom."]],
+    ["carriere_data", "fiche", "t-carriere", ["Écran Stats carrière : plus de stats", "Career Stats screen: more stats"], ["Fiche joueur > Carrière > Stats carrière : tirs cadrés, dribbles, tacles, cartons, passes et fautes pour chaque saison.", "Player profile > Career > Career Stats: shots on target, dribbles, tackles, cards, passes and fouls for each season."]],
     ["tuile_blessures", "fiche", "t-blessures", ["Toutes les blessures dans la tuile", "All injuries in the tile"], ["Date, blessure, durée : une ligne par blessure.", "Date, injury, duration: one row per injury."]],
   ]],
   [["Infobulle (survol d'un joueur)", "Tooltip (hovering a player)"], [
@@ -3208,6 +3384,10 @@ function pageFond() {
   const optClub = option("entete_couleur_club");
   if (barres.tuiles && optClub) { const c = el("div", { class: "carte", style: "margin-top:18px" });
     const b = blocOption(optClub, !!fonction("entete_fiche")?.actif); b.style.cssText = "border:0;padding:14px 16px"; c.append(b); barres.tuiles.push(c); }
+  // 2026-12-28 : opacité des tuiles de la fiche joueur seule
+  const optFiche = option("fiche_opacite");
+  if (barres.tuiles && optFiche) { const c = el("div", { class: "carte", style: "margin-top:18px" });
+    const b = blocOption(optFiche, !!fonction("fiche_alignee")?.actif); b.style.cssText = "border:0;padding:14px 16px"; c.append(b); barres.tuiles.push(c); }
   // du plus visible partout au plus ciblé (2026-11-09) : barres du haut, fond, tuiles, puis Tactiques, Match ;
   // thèmes complets en dernier (demande du joueur)
   const sections = [
@@ -4757,16 +4937,23 @@ function apresTache(d) {
 }
 
 // ---------- actions ----------
-function basculer(f) {
+async function basculer(f) {
   if (E.fm_ouvert) return avis(t("fermeFM"));
   if (f.nom === "theme_fond" || f.nom === "couleurs_interface") return aller({ page: "fond" });
-  if (!f.actif) return faire({ type: "appliquer", nom: f.nom });
+  if (!f.actif) {
+    await faire({ type: "appliquer", nom: f.nom });
+    if (f.nom === "moneyball" && !refus && E.bepinex?.mod === "absent") {
+      confirmer(t("bxMbTitre"), `${t("bxMbTexte")}\n\n${t("bxLent")}`, t("bxVoir"), () => aller({ page: "bepinex" }));
+      $("#dlg-non").textContent = t("bxPlusTard");
+    }
+    return;
+  }
   confirmer(t("retirerTitre"), `${tr([f.fr, f.en])}\n\n${t("retirerTexte")}`, t("retirer"), () => faire({ type: "retirer", nom: f.nom }));
 }
 
 // actions qui lancent une tâche (serveur.py : ECRIT + statut)
 const TACHES_ECRITURE = new Set(["skin", "desinstaller", "appliquer", "reinstaller", "retirer", "option", "fond", "fond_retirer",
-  "couleurs", "couleurs_retirer", "theme", "langue", "statut", "joueur_lot", "ecrans"]);
+  "couleurs", "couleurs_retirer", "theme", "langue", "statut", "joueur_lot", "ecrans", "bepinex_installer", "bepinex_retirer"]);
 async function faire(d) {
   // v1.76 : bandeau « En cours… » dès le clic (avant : rien de visible jusqu'à la réponse et au 1er tour de suivi)
   const avant = TACHES_ECRITURE.has(d.type) && !$("#tache").classList.contains("visible");

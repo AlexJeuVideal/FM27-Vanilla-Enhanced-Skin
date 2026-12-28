@@ -1,5 +1,5 @@
-//! Fiche joueur : le polygone d'attributs dessiné comme celui de la Comparaison (`o_toile`), à la couleur du club du joueur
-//! (blanc sans club). FM ne sait pas brancher la couleur de son graphique : le sien ne garde que ses noms et ses chiffres,
+//! Fiche joueur : le polygone d'attributs dessiné comme celui de la Comparaison (`o_toile`), à la couleur de l'en-tête
+//! de la fiche (joueur en prêt compris ; blanc sans club). FM ne sait pas brancher la couleur de son graphique : le sien ne garde que ses noms et ses chiffres,
 //! le nôtre est posé par-dessus, au même centre et au même rayon.
 //! Posé après tout ce qui écrit le modèle ; se défait sur place. Mode Moneyball : graphique masqué, rien de posé.
 
@@ -8,12 +8,15 @@ use super::*;
 use crate::ecrans::{ajouter_classes, absent, css, garder_classes, regle_de, selecteur, Contexte, Ecran, Pose, P};
 use crate::hierarchie::plein;
 
-const VERSION_PC: i64 = 2;
+const VERSION_PC: i64 = 5;
 const PREFIXE_PC: &str = "UIPickerPolygoneClub";
 const CLASSE: &str = "uipicker-polygone-club";
 /// + n° de la règle d'avant, quand la hauteur est fixée
 const REGLE_AVANT: &str = "uipicker-polygone-club-r";
 const JOUEUR: &str = "player";
+const V_REPLI: &str = "uipickerclubrepli";
+/// nos images dans le bundle
+const IMAGES: [i64; 2] = [crate::triangle::IMAGE_FICHE, crate::triangle::IMAGE_CONTOUR];
 /// hauteur mini de FM pour ce graphique ; fixée quand il n'en a pas : son rayon en dépend
 const HAUTEUR_FM: f64 = 360.0;
 /// échelle posée par la feuille de FM sur ce graphique
@@ -75,15 +78,21 @@ impl P<'_> {
         let haut = copie(&mut self.o.t, &k.mb.regleur, parent, None, false, false)?;
         sd_set(&mut self.o.t, haut, "name", Value::from(nom));
         let fonction = self.o_fonction(haut)?;
-        let club = format!("{JOUEUR}.Team.Club");
-        let regler = fonction(FN_SI_EXISTE, &[&club, &format!("{club}.PrimaryColor"), V_BLANC, V_CLUB], &[]);
-        self.o_variables(haut, vec![var(V_BLANC, BLANC_FM), var(V_CLUB, BLANC_FM)], vec![regler]);
+        // `team` = l'équipe de l'en-tête (grille de PlayerReport : team -> localteam), sinon le club où il joue ; ReportTeam d'un prêté = son club de prêt
+        let (entete, club) = ("team", format!("{JOUEUR}.Team.Club"));
+        let regler = vec![
+            fonction(FN_SI_EXISTE, &[&club, &format!("{club}.PrimaryColor"), V_BLANC, V_REPLI], &[]),
+            fonction(FN_SI_EXISTE, &[entete, &format!("{entete}.TeamContainer.TitlebarBackgroundColour"), V_REPLI, V_CLUB], &[]),
+        ];
+        self.o_variables(haut, [V_BLANC, V_REPLI, V_CLUB].map(|v| var(v, BLANC_FM)).to_vec(), regler);
         self.style(haut, centre())?;
         let sw = self.o_aiguillage(haut, &format!("{JOUEUR}.IsGoalkeeper"))?;
         self.style(sw, carre(d))?;
-        for axes in &AXES {
+        let mut ordres = AXES;
+        ordres[1].swap(6, 7); // gardien : les noms de FM ont Jeu aérien à gauche, puis Distribution
+        for axes in &ordres {
             let b = self.boite(sw, plein(), &[])?;
-            self.o_toile(k, b, d, axes, &[(JOUEUR, V_CLUB)])?;
+            self.o_toile(k, b, d, axes, &[(JOUEUR, V_CLUB)], Some(crate::triangle::IMAGE_CONTOUR))?;
         }
         sans_souris(&mut self.o.t, haut);
         Ok(())
@@ -109,8 +118,8 @@ fn appliquer(c: &Contexte) -> Result<Pose> {
     let k = Outils::lire(c.l, false, crate::triangle::IMAGE_FICHE)?;
     let mut p = P::new(o, &src, c, PREFIXE_PC);
     let mut props = EFFACES.map(|n| (-1, n.to_string(), vec![(4, rgba([0.0; 3], 0.0))])).to_vec();
-    // l'épaisseur aussi : couleur effacée, le trait de FM restait visible (couleur du thème)
-    for n in ["--series-1-chartpoint-radius", "--series-line-width"] {
+    // épaisseur et opacité aussi : couleur effacée, FM peignait quand même son polygone (2e couleur sous la nôtre)
+    for n in ["--series-1-chartpoint-radius", "--series-line-width", "--series-fill-alpha"] {
         props.push((-1, n.into(), vec![(2, fl(0.0))]));
     }
     let i = p.o.f.ajouter_regle(&props)?;
@@ -121,7 +130,10 @@ fn appliquer(c: &Contexte) -> Result<Pose> {
         p.pc_poser(&k, r, &nom)?;
     }
     let textures = c.autres.first().and_then(Option::as_ref).ok_or_else(|| absent(crate::triangle::MODELE))?;
-    let mut ecrits = vec![(p.o.i, crate::triangle::IMAGE_FICHE, crate::triangle::valeur(textures)?)];
+    let mut ecrits = vec![];
+    for i in IMAGES {
+        ecrits.push((p.o.i, i, crate::triangle::valeur(textures, i)?));
+    }
     ecrits.extend(crate::ecrans::ecrire(p.o, None)?);
     Ok((true, vec![format!("{MODELE} : polygone à la couleur du club posé")], ecrits))
 }
@@ -129,7 +141,7 @@ fn appliquer(c: &Contexte) -> Result<Pose> {
 fn retirer_pc(c: &Contexte, _classique: bool) -> Result<Pose> {
     let Some(mut o) = c.l.ouvrir(MODELE, false)? else { return Ok((true, vec![], vec![])) };
     // l'image part même si le modèle a déjà été remis par une autre fonction
-    let mut ecrits = vec![(o.i, crate::triangle::IMAGE_FICHE, Value::None)];
+    let mut ecrits = IMAGES.map(|i| (o.i, i, Value::None)).to_vec();
     let mut msgs = vec![];
     if defaire(&mut o) {
         ecrits.extend(crate::ecrans::ecrire(o, None)?);

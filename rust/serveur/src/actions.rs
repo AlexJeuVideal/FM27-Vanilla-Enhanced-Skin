@@ -11,7 +11,7 @@ use crate::taches::{Sortie, lignes_reponse};
 /// Actions qui écrivent dans le jeu (FM doit être fermé ; `serveur.ECRIT`).
 pub const ECRIT: &[&str] = &[
     "skin", "desinstaller", "appliquer", "reinstaller", "retirer", "option", "fond", "fond_retirer", "couleurs",
-    "couleurs_retirer", "theme", "langue", "joueur_lot", "ecrans",
+    "couleurs_retirer", "theme", "langue", "joueur_lot", "ecrans", "bepinex_installer", "bepinex_retirer",
 ];
 
 /// Couleurs de l'assistant (`serveur.py` : barre, barre2, accent, Tactiques, autres).
@@ -70,7 +70,7 @@ impl Serveur {
                 }
             }
             "statut" if self.travaux.lock().unwrap().is_none() => return None,
-            "reinstaller" | "sauvegarde" | "skin" | "desinstaller" | "statut" | "langue" => {
+            "reinstaller" | "sauvegarde" | "skin" | "desinstaller" | "statut" | "langue" | "bepinex_installer" | "bepinex_retirer" => {
                 if typ == "reinstaller" && fonction(nom).is_none() && nom != "fiche_fmguru" {
                     return Some((400, json!({"message": "fonction inconnue"})));
                 }
@@ -95,7 +95,8 @@ impl Serveur {
         // gardes de l'app (autre MAJ de FM, place, droits, autre fenêtre) : serveur lancé (`ecouter`) seulement ;
         // appelé directement (tests, outils), l'action est faite telle quelle
         let gardes = self.travaux.lock().unwrap().is_some();
-        if gardes && ecrit && self.autre_maj_bloque() {
+        // le mod doit pouvoir s'enlever même quand le skin est en retard sur FM
+        if gardes && ecrit && typ != "bepinex_retirer" && self.autre_maj_bloque() {
             return Some((409, json!({"message": self.tr_app(
                 "Ton FM a été mis à jour mais pas encore le skin : mets le skin à jour, ou accepte le risque sur l'Accueil.",
                 "Your FM was updated but the skin not yet: update the skin, or accept the risk on the Home page.")})));
@@ -135,6 +136,16 @@ impl Serveur {
                     srv.choisir_option(&o, &v, s)
                 }))
             }
+            "bepinex_installer" => self.lancer_tache(
+                &self.tr_app("BepInEx + mod : installation", "BepInEx + mod: installing"),
+                typ,
+                Box::new(|srv: &Serveur, s: &Sortie| srv.bepinex_installer(s)),
+            ),
+            "bepinex_retirer" => self.lancer_tache(
+                &self.tr_app("BepInEx + mod : retrait", "BepInEx + mod: removing"),
+                typ,
+                Box::new(|srv: &Serveur, s: &Sortie| srv.bepinex_retirer(s)),
+            ),
             "sauvegarde" => self.lancer_tache(
                 &self.tr_app("Sauvegarde des fichiers d'origine du jeu", "Backing up the game's original files"),
                 typ,
@@ -206,6 +217,12 @@ impl Serveur {
                         for n in suivants("theme_fond") {
                             srv.si_actif(n, s);
                         }
+                    }
+                    // opacité de la fiche : sa règle porte les couleurs du thème
+                    if matches!(typ_s.as_str(), "couleurs" | "couleurs_retirer" | "theme" | "fond_retirer")
+                        && fm27_core::options::get_effectif(&srv.skin, "fiche_opacite").is_some_and(|v| v != "theme")
+                    {
+                        srv.si_actif("fiche_alignee", s);
                     }
                     if typ_s == "couleurs_retirer" { srv.regler_polygone_club(false, s) } else { srv.polygone_club_demande(&d, s) }
                 }))
@@ -500,7 +517,8 @@ impl Serveur {
                 self.lancer_fonction(script, "appliquer", s);
                 // l'écran moderne reprend des morceaux de la fonction classique : refait avec elle
                 // et ce qui passe après un écran moderne le retouche (points des courbes des Finances)
-                let ecran = |n: &str| fm27_core::ecrans::ecran(n).is_some();
+                // (fiche_stats90, moneyball : leurs vues recopient le bloc que fiche_joueur_plus vient de refaire)
+                let ecran = |n: &str| fm27_core::ecrans::ecran(n).is_some() || matches!(n, "fiche_stats90" | "moneyball");
                 for e in suivants(script).iter().filter(|n| ecran(script) || ecran(n)) {
                     self.si_actif(e, s);
                 }

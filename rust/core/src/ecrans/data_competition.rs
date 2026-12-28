@@ -21,16 +21,18 @@ use crate::moneyball::{args_de, poser_args, T_CHEMIN};
 
 // ------------------------------------------------------------------------------------------------- réglages
 /// l'essai Python était en v6
-const VERSION: i64 = 18;
+const VERSION: i64 = 19;
 /// un `…SortOrder` vaut la stat multipliée par
 const FOIS: f64 = 100.0;
 /// variable : rang du nuage dans DUOS
-const DUO: &str = "uipicker-datac-duo";
+pub(super) const DUO: &str = "uipicker-datac-duo";
 const V: &str = "ligne.StatValueSortOrder";
 const A1: &str = "ligne.ContextStatValue1SortOrder";
 const A2: &str = "ligne.ContextStatValue2SortOrder";
 /// px : grand tableau, équipes
 const LIGNE_GEANTE: f64 = 33.0;
+/// hauteur de ce qui pousse un tiret hors de sa case : large, au cas où FM tasse la liste (comme le rang de la fiche)
+const POUSSE: f64 = 4.0 * LIGNE_GEANTE;
 const LIGNE_EQUIPE: f64 = 29.0;
 /// px, hauteur du 1er, du 2e, du 3e
 const PODIUM: [f64; 3] = [232.0, 196.0, 196.0];
@@ -1320,27 +1322,56 @@ impl P<'_> {
         }
         let z = self.boite(e, fus(sp(), css! { "height" => LIGNE_GEANTE, "overflow" => "hidden" }), &[])?;
         let familles = self.dt_aiguille(z, FAMILLE, "")?;
-        for m in C_RANGS {
+        for (m, colonnes) in C_RANGS.iter().zip(SAISON) {
             let b = self.boite(familles, pl(), &[])?;
-            let css = css! { "position" => "absolute", "left" => 0, "right" => 0, "top" => 0, "height" => LIGNE_GEANTE, "flex-direction" => "column" };
+            let css = css! { "flex-direction" => "column", "flex-wrap" => "nowrap", "flex-shrink" => 0 };
             self.dt_liste(b, "Saisons", css, m.1, ("ligne.player.SeasonStatsList", "saison"))?;
+            // des tirets SOUS la liste : la ligne de la compétition, quand le joueur en a une, les pousse hors de la case
+            let tirets = self.boite(b, css! { "flex-direction" => "row", "height" => LIGNE_GEANTE, "flex-shrink" => 0 }, &[])?;
+            for _ in colonnes {
+                self.c_tiret(tirets)?;
+            }
         }
         Ok(())
     }
 
     /// les colonnes d'une famille ; FM donne le détail d'un joueur pour la compétition nommée SelectedComp / Competition, à défaut son championnat (VU)
     fn c_rang_saison(&mut self, famille: usize) -> Result<()> {
-        let oui = self.c_ligne_saison("Rang", pct(100.0), LIGNE_GEANTE)?;
+        let e = self.dt_racine("Rang", &[("saison", T_SAISON, false)])?;
+        self.style(e, css! { "flex-shrink" => 0 })?;
+        let [non, oui] = self.c_compare(e, "saison.Competition.UniqueId", OP_EGAL, "comp.UniqueId")?;
+        if let Some(sw) = self.o.t.parent_de(oui) {
+            self.style(sw, css! { "position" => "relative", "flex-shrink" => 0 })?;
+        }
+        self.style(non, css! { "position" => "relative", "flex-shrink" => 0, "height" => 0 })?;
+        self.style(oui, css! { "position" => "relative", "flex-shrink" => 0, "height" => POUSSE, "padding-bottom" => POUSSE - LIGNE_GEANTE, "flex-direction" => "column" })?;
         let maps = [("binding", "ligne.player", TYPE_PERSONNE), ("SelectedComp", "saison", T_SAISON), ("Competition", "saison.Competition", COMPETITION)];
         let oui = self.remap(oui, &maps, fus(pl(), css! { "flex-direction" => "row" }))?;
         for (_, _, chemin, modele) in SAISON[famille] {
             let c = self.boite(oui, fus(fus(cale(), sp()), css! { "height" => LIGNE_GEANTE }), &[])?;
             match modele {
+                // FM donne 0 % tant que le joueur a trop peu tiré : tiret, poussé dehors dès que le taux dépasse 0
+                Some(m) if m == S_CADRES => {
+                    self.style(c, css! { "justify-content" => "flex-start", "align-items" => "stretch", "overflow" => "hidden" })?;
+                    let v = self.dt_carre(c, (chemin, 0.0, 1.0), 100_000.0, "left")?;
+                    self.style(v, css! {
+                        "position" => "relative", "flex-shrink" => 0, "max-width" => pct(100.0), "max-height" => POUSSE, "overflow" => "hidden",
+                        "padding-bottom" => 0, "flex-direction" => "column",
+                    })?;
+                    let v = self.boite(v, fus(cale(), css! { "height" => LIGNE_GEANTE, "flex-shrink" => 0 }), &[])?;
+                    self.cellule(v, m.0, m.1, &[("binding", chemin, 0)], vec![])?;
+                    self.c_tiret(c)?
+                }
                 Some(m) => self.cellule(c, m.0, m.1, &[("binding", chemin, if chemin == "saison" { T_SAISON } else { 0 })], vec![])?,
                 None => self.texte_lie(chemin, c, &TEXTE_LIGNE, vec![])?,
             };
         }
         Ok(())
+    }
+
+    fn c_tiret(&mut self, parent: i64) -> Result<i64> {
+        let c = self.boite(parent, fus(fus(cale(), sp()), css! { "height" => LIGNE_GEANTE, "min-height" => LIGNE_GEANTE, "flex-shrink" => 0 }), &[])?;
+        self.texte_fixe("–", c, &["body-md", "global-text-secondary", "content-no-wrap"], vec![])
     }
 
     fn c_valeur_equipe(&mut self) -> Result<()> {

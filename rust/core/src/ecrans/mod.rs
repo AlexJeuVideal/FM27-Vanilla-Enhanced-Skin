@@ -36,6 +36,7 @@ macro_rules! css {
 pub(crate) use css;
 
 pub mod avant_match;
+pub mod carriere;
 pub mod cercles;
 pub mod club;
 pub mod club_ensemble;
@@ -45,6 +46,7 @@ pub mod data_equipe;
 pub mod data_hub;
 pub mod dynamique;
 pub mod etat_esprit;
+pub mod fiche;
 pub mod finances;
 pub mod hierarchie;
 pub mod histoire;
@@ -55,6 +57,7 @@ pub mod portail;
 pub mod prets;
 pub mod profil_entraineur;
 pub mod profondeur;
+pub mod rang;
 pub mod rapport_grille;
 pub mod rapport_match;
 pub mod staff;
@@ -104,6 +107,9 @@ pub const ECRANS: &[Ecran] = &[
     crate::moneyball::comparaison::ECRAN,
     crate::moneyball::fiche_data::ECRAN,
     crate::moneyball::polygone_club::ECRAN,
+    carriere::ECRAN,
+    fiche::ECRAN,
+    rang::ECRAN,
 ];
 
 pub fn ecran(nom: &str) -> Option<&'static Ecran> {
@@ -581,6 +587,22 @@ pub struct Contexte<'a> {
     pub theme: bool,
     /// valeur choisie d'une option du skin
     pub option: &'a dyn Fn(&str) -> Option<String>,
+    /// couleur posée par le thème (clé de couleurs_interface)
+    pub couleur: &'a dyn Fn(&str) -> Option<String>,
+    /// mod StatsSaisons activé dans l'app : classements de joueurs complets, percentile ; sinon toujours le rang
+    pub mod_stats: bool,
+}
+
+/// dans <jeu>/BepInEx, écrit quand le mod est installé depuis l'app
+pub const MOD_STATS_ACTIF: &str = "StatsSaisons.actif";
+
+/// `aa` : <jeu>/fm_Data/StreamingAssets/aa/StandaloneWindows64
+pub fn mod_stats(aa: &std::path::Path) -> bool {
+    // la dll seule ne suffit pas (posée à la main, ou BepInEx coupé) : c'est l'app qui active (`serveur/src/bepinex.rs`)
+    aa.ancestors().nth(4).is_some_and(|jeu| {
+        let b = jeu.join("BepInEx");
+        b.join(MOD_STATS_ACTIF).is_file() && b.join("plugins").join("StatsSaisons.dll").is_file() && jeu.join("winhttp.dll").is_file()
+    })
 }
 
 impl Contexte<'_> {
