@@ -2165,5 +2165,11 @@
 "sans pieds": "without feet",
 "rangée des étoiles (#Stars > #BackgroundColour, un enfant) introuvable": "stars row (#Stars > #BackgroundColour, one child) not found",
 "setter ou couleurs de pied de FM introuvables (mise à jour du jeu ?) : rien fait": "FM foot setter or colours not found (game update?): nothing done",
-"{} : pieds retirés": "{}: feet removed"
+"{} : pieds retirés": "{}: feet removed",
+"fenêtre du joueur en match : infos de contrat ajoutées à droite du bandeau": "player window in a match: contract info added on the right of the banner",
+"fenêtre du joueur en match : déjà appliqué": "player window in a match: already applied",
+"fenêtre du joueur en match : modèle introuvable, rien fait": "player window in a match: template not found, nothing done",
+"fenêtre du joueur en match : pas de sauvegarde d'origine propre, rien fait": "player window in a match: no clean original backup, nothing done",
+"fenêtre du joueur en match : bloc contrat de FM introuvable, rien fait": "player window in a match: FM contract block not found, nothing done",
+"fenêtre du joueur en match : bandeau introuvable, rien fait": "player window in a match: banner not found, nothing done"
 }

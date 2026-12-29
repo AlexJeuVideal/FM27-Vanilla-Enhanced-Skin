@@ -1,9 +1,11 @@
 //! Écran Effectif de chaque équipe du club et Effectif > Vue d'ensemble : bouton icône repos après le calendrier
 //! (« Programme des rencontres »), port de `effectif/effectif_repos_equipe.py` (v2) et du nettoyage `repos_diag.py`.
+//! Joueurs en sélection ou en route : `effectif_repos_absents`.
 
 use std::collections::BTreeSet;
 
 use crate::cellule::{remettre, typ};
+use crate::effectif_repos_absents as absents;
 use crate::modele::Modele;
 use crate::notes::Atelier;
 use crate::pouces::{arguments_de, chemin_arg, nommer, poser_arguments, poser_comme, reference, regle_aucune, sd_set, valeur};
@@ -23,7 +25,7 @@ const APRES: [&str; 2] = [
     "UIPickerEquipesEntrainement-programme",
     "UIPickerKinito-effectif-vue-bouton-programme",
 ];
-const LISTE: &str = "team.PlayersAvailableForTraining";
+pub(crate) const LISTE: &str = "team.PlayersAvailableForTraining";
 const ICONE: &str = "game-concepts-training-rest_small";
 const STYLE_BOUTON: &str = "buttons-button-base-default";
 
@@ -63,7 +65,7 @@ fn a_nous(nom: &str) -> bool {
     nom.starts_with(NOM) || ANCIENS_NOMS.iter().any(|p| nom.starts_with(p))
 }
 
-fn premier(m: &Modele, pred: impl Fn(&Modele, i64) -> bool) -> Option<i64> {
+pub(crate) fn premier(m: &Modele, pred: impl Fn(&Modele, i64) -> bool) -> Option<i64> {
     m.parcours(None).into_iter().find(|r| pred(m, *r))
 }
 
@@ -75,7 +77,7 @@ fn mapv(paires: &[(&str, Value)]) -> Value {
     d
 }
 
-fn set_path(v: &mut Value, chemin: &[&str], val: Value) {
+pub(crate) fn set_path(v: &mut Value, chemin: &[&str], val: Value) {
     let mut cur = v;
     for k in &chemin[..chemin.len() - 1] {
         match cur.get_mut(k) {
@@ -86,7 +88,7 @@ fn set_path(v: &mut Value, chemin: &[&str], val: Value) {
     cur.set(chemin[chemin.len() - 1], val);
 }
 
-fn vider(t: &mut Modele) -> Result<i64> {
+pub(crate) fn vider(t: &mut Modele) -> Result<i64> {
     let racine = t.racine().ok_or_else(|| Error("modèle sans racine".into()))?;
     for k in t.enfants(racine) {
         t.retirer(k);
@@ -94,7 +96,7 @@ fn vider(t: &mut Modele) -> Result<i64> {
     Ok(racine)
 }
 
-fn copie(t: &mut Modele, s: &Modele, r: i64, parent: i64, index: Option<usize>) -> Result<i64> {
+pub(crate) fn copie(t: &mut Modele, s: &Modele, r: i64, parent: i64, index: Option<usize>) -> Result<i64> {
     let c = t.cloner_externe(s, r, parent, index)?;
     for k in t.enfants(c) {
         t.retirer(k);
@@ -102,13 +104,13 @@ fn copie(t: &mut Modele, s: &Modele, r: i64, parent: i64, index: Option<usize>) 
     Ok(c)
 }
 
-fn sans_style(t: &mut Modele, racine: i64) {
+pub(crate) fn sans_style(t: &mut Modele, racine: i64) {
     for r in t.parcours(Some(racine)) {
         regle_aucune(t, r);
     }
 }
 
-fn parametre(sd: &Value, nom: &str, type_id: i64, facultatif: i64) -> Result<Value> {
+pub(crate) fn parametre(sd: &Value, nom: &str, type_id: i64, facultatif: i64) -> Result<Value> {
     let mut p = sd
         .get("Parameters")
         .and_then(Value::as_list)
@@ -152,17 +154,17 @@ fn liste_n(
     Ok(lst)
 }
 
-struct Morceaux {
-    sa: Modele,
-    racine_actions: i64,
+pub(crate) struct Morceaux {
+    pub(crate) sa: Modele,
+    pub(crate) racine_actions: i64,
     valide: i64,
-    premier: i64,
+    pub(crate) premier: i64,
     sm: Modele,
     commutateur: i64,
     sl: Modele,
     liste: i64,
-    si: Modele,
-    intensite: i64,
+    pub(crate) si: Modele,
+    pub(crate) intensite: i64,
 }
 
 impl Morceaux {
@@ -216,7 +218,7 @@ impl Morceaux {
         Ok(v)
     }
 
-    fn premier_de(&self, t: &mut Modele, parent: i64, liste: &str, variable: &str) -> Result<i64> {
+    pub(crate) fn premier_de(&self, t: &mut Modele, parent: i64, liste: &str, variable: &str) -> Result<i64> {
         let b = copie(t, &self.sa, self.premier, parent, None)?;
         if let Some(sd) = t.sd_mut(b) {
             sd.set("name", Value::from(""));
@@ -306,7 +308,7 @@ fn construire_enfant(t: &mut Modele, mx: &Morceaux) -> Result<Vec<String>> {
     Ok(vec![format!("ligne posée ({ENFANT}) : jours de repos de FM, bouton icône")])
 }
 
-fn retirer_par_pred(t: &mut Modele, pred: impl Fn(&str) -> bool) -> bool {
+pub(crate) fn retirer_par_pred(t: &mut Modele, pred: impl Fn(&str) -> bool) -> bool {
     let old: Vec<i64> = t.parcours(None).into_iter().filter(|r| pred(&t.nom(*r))).collect();
     if old.is_empty() {
         return false;
@@ -413,7 +415,8 @@ fn finir_ouvert(mut o: Ouvert, ecrits: &mut Vec<Ecrit>) {
 /// Applique `effectif_repos_equipe` : rend `(marqueur_ok, messages, écritures)`.
 /// Note : comme Python, si `GABARIT` / `ENFANT` sont construits mais un écran manque `APRES`,
 /// les écritures des gabarits restent dans `ecrits` mais `marqueur_ok = false`.
-pub fn appliquer(l: &Lecture, tx: &Textes) -> Result<(bool, Vec<String>, Vec<Ecrit>)> {
+/// `tri` : les fonctions de `effectif_repos_absents` sont posées.
+pub fn appliquer(l: &Lecture, tx: &Textes, tri: bool) -> Result<(bool, Vec<String>, Vec<Ecrit>)> {
     let Some(mx) = Morceaux::charger(l)? else {
         return Ok((false, vec!["morceaux de FM introuvables (mise à jour de FM ?), rien fait".into()], vec![]));
     };
@@ -453,6 +456,25 @@ pub fn appliquer(l: &Lecture, tx: &Textes) -> Result<(bool, Vec<String>, Vec<Ecr
         }
     }
 
+    let mut tri = tri;
+    if tri {
+        match l.ouvrir(absents::SONDE, false)? {
+            Some(mut o) => {
+                if premier(&o.t, |t, r| t.nom(r) == absents::NOM_SONDE).is_none() {
+                    if premier(&o.t, |t, r| t.nom(r).starts_with(absents::PREFIXE)).is_some() {
+                        o = l.ouvrir(absents::SONDE, true)?.unwrap_or(o);
+                    }
+                    absents::construire_sonde(&mut o.t, &mx)?;
+                    finir_ouvert(o, &mut ecrits);
+                }
+            }
+            None => {
+                msgs.push(format!("{} absent : bouton repos sans le tri des joueurs en sélection", absents::SONDE));
+                tri = false;
+            }
+        }
+    }
+
     for modele in MODELES {
         let Some(mut o) = l.ouvrir(modele, false)? else {
             msgs.push(format!("{modele} : {modele} introuvable"));
@@ -466,6 +488,13 @@ pub fn appliquer(l: &Lecture, tx: &Textes) -> Result<(bool, Vec<String>, Vec<Ecr
         };
         let mut tout = m;
         tout.extend(d);
+        if tri {
+            if let Some(boite) = premier(&o.t, |t, r| t.nom(r) == NOM) {
+                if absents::construire(&mut o.t, &mx, boite, GUID_GABARIT)? {
+                    tout.push("bouton repos aussi avec des joueurs en sélection ou en route".into());
+                }
+            }
+        }
         for x in &tout {
             msgs.push(format!("{modele} : {x}"));
         }
@@ -509,6 +538,10 @@ pub fn retirer(ateliers: &mut [Atelier], originaux: &[Option<Atelier>]) -> Resul
         if let Some(r) = remettre(ateliers, originaux, nom, &sale)? {
             msgs.push(r);
         }
+    }
+    let sale_sonde = |noms: &[String]| noms.iter().any(|n| n.starts_with(absents::PREFIXE));
+    if let Some(r) = remettre(ateliers, originaux, absents::SONDE, &sale_sonde)? {
+        msgs.push(r);
     }
     let sale_diag = |noms: &[String]| noms.iter().any(|n| n.starts_with(DIAG_NOM));
     for nom in DIAG_MODELES {

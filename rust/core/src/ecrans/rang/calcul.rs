@@ -75,11 +75,11 @@ pub(super) fn nombre(liste: &str, cible: &str, dernier: bool) -> Value {
 }
 
 // ------------------------------------------------------------------------------------------------- les graphes
-fn classe_de(r: &Value) -> &str {
+pub(crate) fn classe_de(r: &Value) -> &str {
     va(r, &["type", "class"]).and_then(Value::as_str).unwrap_or("")
 }
 
-fn refs(g: &Value) -> &[Value] {
+pub(crate) fn refs(g: &Value) -> &[Value] {
     va(g, &["references", "RefIds"]).and_then(Value::as_list).unwrap_or(&[])
 }
 
@@ -183,7 +183,7 @@ fn comme_avant(avant: Option<&Value>, v: i64) -> Value {
 }
 
 /// tout nœud, entrée ou sortie appartient à la fonction réécrite, sinon FM plante
-fn rattacher(v: &mut Value, id: &Value) {
+pub(crate) fn rattacher(v: &mut Value, id: &Value) {
     match v {
         Value::Map(m) => {
             for (k, x) in m.iter_mut() {
@@ -230,7 +230,7 @@ fn graphe(a: &Atelier, guid: &str, cible: &Value, nom: &str) -> Result<Value> {
 }
 
 /// fonctions que d'autres fonctions de FM appellent : jamais une cible
-fn appelees(a: &Atelier) -> Result<HashSet<i64>> {
+pub(crate) fn appelees(a: &Atelier) -> Result<HashSet<i64>> {
     let mut l = HashSet::new();
     for pid in a.paths().into_iter().filter(|p| a.classe_de(*p) == Some(MONOBEHAVIOUR)) {
         let tt = a.lire(pid)?;

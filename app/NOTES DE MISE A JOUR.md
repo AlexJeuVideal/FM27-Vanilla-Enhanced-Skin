@@ -6,6 +6,14 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 
 ## Français
 
+### v2.54 (29 décembre 2026)
+
+**Match**
+- **Fenêtre du joueur** (clic sur un joueur pendant un match) : le bandeau du haut montre le club, le temps de jeu, la valeur, le salaire et la fin de contrat, comme l'infobulle hors match. Il prend toute la largeur, dans les trois affichages.
+
+**Effectif**
+- **Bouton repos** : il reste là quand des joueurs sont en sélection ou en route vers leur sélection. Avant, un seul suffisait à le faire disparaître. Un clic met au repos tous les autres ; les blessés et les joueurs pris par leur sélection sont sautés.
+
 ### v2.53 (29 décembre 2026)
 
 **Nouvelle fiche joueur**
@@ -1786,6 +1794,14 @@ Six écrans du jeu refaits à neuf, dans un même style : des cartes aux couleur
 ---
 
 ## English
+
+### v2.54 (29 December 2026)
+
+**Match**
+- **Player window** (click on a player during a match): the top banner shows the club, playing time, value, wage and contract end, like the tooltip outside matches. It uses the full width, in all three display sizes.
+
+**Squad**
+- **Rest button**: it stays available when players are on international duty or travelling to their national team. Before, a single one was enough to make it disappear. One click rests everyone else; injured players and players away with their national team are skipped.
 
 ### v2.53 (29 December 2026)
 

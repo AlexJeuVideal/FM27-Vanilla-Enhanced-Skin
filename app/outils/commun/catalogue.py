@@ -306,13 +306,13 @@ FONCTIONS = {
                                   en="Rest button after the calendar (each team's Squad screen, Overview): one click "
                                      "opens the rest days, applied to the whole squad",
                                   aide=("Pas de bouton quand FM ne propose pas le repos : entraînement géré par le "
-                                        "staff (Club > Responsabilités ; souvent les U19 / U23), joueurs en vacances, "
-                                        "un joueur en déplacement vers sa sélection (« Trj » : FM bloque alors le "
-                                        "repos de toute l'équipe jusqu'à son départ). Les blessés sont sautés.",
+                                        "staff (Club > Responsabilités ; souvent les U19 / U23), joueurs en vacances. "
+                                        "Les blessés, les joueurs en sélection et ceux en déplacement vers leur "
+                                        "sélection sont sautés, le reste de l'équipe est mis au repos.",
                                         "No button when FM does not offer rest: training handled by staff (Club > "
-                                        "Responsibilities; often U19 / U23 teams), players on holiday, a player "
-                                        "travelling to his national team (FM then blocks rest for the whole squad "
-                                        "until he leaves). Injured players are skipped.")),
+                                        "Responsibilities; often U19 / U23 teams), players on holiday. Injured "
+                                        "players, players on international duty and players travelling to their "
+                                        "national team are skipped, the rest of the squad is rested.")),
     # 2026-12-15 : en Rust seulement (pas de script Python : app seule) ; essai essai_retirer_selection v3 validé
     "selections_retirer": dict(cat="effectif",
                                fr="Sélections nationales : bouton « Retirer de l'équipe » au bout de chaque ligne, "
@@ -514,6 +514,12 @@ FONCTIONS = {
                               "calendrier, résumé du match)",
                            en="WIP Goalscorers: player tooltip when hovering their name (other matches of the day, "
                               "results, calendar, match summary)"),
+    # 2026-12-29 (le joueur, essai_contrat_match v2 validé) : Rust seulement (core, contrat_match.rs)
+    "match_contrat_joueur": dict(cat="match",
+                                 fr="Fenêtre du joueur en match : club, temps de jeu, valeur, salaire et fin de contrat "
+                                    "dans le bandeau du haut",
+                                 en="Player window during a match: club, playing time, value, wage and contract end "
+                                    "in the top banner"),
     # 2026-11-18 (le joueur) : Banc de touche coincé à sa place -> tuile à choix ; VALIDÉ en jeu 2026-11-18
     "match_tuile_banc": dict(cat="match", aide=RESET_DISPOSITIONS,
                              fr="Match en direct : Banc de touche en tuile à choix (⌄ comme les autres tuiles), "
@@ -813,6 +819,7 @@ OU = {
     "match_vitesses": ("Match en direct > Temps forts", "Live match > Highlights"),
     "match_tuile_banc": ("Match en direct (tuiles)", "Live match (tiles)"),
     "stade_match": ("Match en direct (tuiles, temps faibles)", "Live match (tiles, outside highlights)"),
+    "match_contrat_joueur": ("Match en direct > clic sur un joueur", "Live match > click on a player"),
     "buteurs_survol": ("Autres matchs du jour, résultats d'une compétition, calendrier, résumé du match",
                        "Other matches of the day, competition results, calendar, match summary"),
     "rencontres_stade_spectateurs": ("Calendrier > Rencontres", "Calendar > Fixtures"),
@@ -880,6 +887,7 @@ ORDRE_SKIN = [
     "photos_match", "match_cartons_buts", "match_camera_limites", "match_vitesses",
     "match_tuile_banc",   # seul sur DugoutTileDescription + compositions MatchExperience* (ui-tileslayouts)
     "stade_match",   # après match_haut (même modèle OverviewHeader : nos éléments ajoutés par nom) et club_page_bas
+    "match_contrat_joueur",   # Rust seulement ; seul sur PlayerReportOverviewSummaryBlock_8x1
     "buteurs_survol",   # seul sur ses 5 modèles (repart de l'original)
     "attributs_tout_cocher", "nation_drapeau_seul", "suspensions_noms_courts",
     "tuile_forme", "fiche_ordre_tuiles", "tuile_carriere", "fiche_contexte_equipe",
@@ -1117,6 +1125,9 @@ ESSAIS = ["essai_noms_installations", "essai_retour_entrainement", "essai_ids_at
           "essai_ecrans_console",     # 2026-12-17 : écrans FM Console dans les menus PC
           "essai_tuiles_cachees",   # 2026-12-17 : tuiles de FM jamais proposées, ajoutées aux choix ⌄ (4 listes)
           ]
+# (essai_repos_absents v1-v5 : devenu une partie de effectif_repos_equipe le 2026-12-29, en Rust seulement, dans archives\essais)
+# (essai_contrat_match v1-v2 : devenu la fonction match_contrat_joueur le 2026-12-29, en Rust seulement ; script rangé dans
+#  archives\essais ; mêmes noms posés, la fonction le reprend et le retire)
 # (essai_tactiques_jeunes v1 : devenu la fonction tactiques_jeunes le 2026-12-18, en Rust seulement ; script rangé
 #  dans archives\essais ; la fonction reprend et retire les entrées de l'essai)
 # (essai_retirer_selection v1-v3 : devenu la fonction selections_retirer le 2026-12-15, en Rust seulement ; script

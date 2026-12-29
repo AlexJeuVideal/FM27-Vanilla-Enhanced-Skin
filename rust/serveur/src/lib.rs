@@ -40,7 +40,7 @@ pub(crate) const LANGUES_NOMS: [(&str, &str); 12] = [
 ];
 
 /// Fonctions dont le script est porté en Rust (servies par ce serveur).
-const PORTES: [&str; 120] = [
+const PORTES: [&str; 121] = [
     "ecran_data_equipe", // skin v2.49, Rust seulement
     "ecran_data_competition",
     "popup_maj", // Rust seulement (2026-12-24)
@@ -147,6 +147,7 @@ const PORTES: [&str; 120] = [
     "club_page_bas",
     "club_histoire",
     "buteurs_survol",
+    "match_contrat_joueur",
     "club_vue_ensemble",
     "notes_installations",
     "club_bandeau_installations",
@@ -1333,6 +1334,10 @@ impl Serveur {
         if nom == "buteurs_survol" {
             use fm27_core::buteurs_survol as bs;
             return self.passe_vta(&jeu, bs::MARQUEUR, type_action == "appliquer", bs::appliquer, bs::retirer);
+        }
+        if nom == "match_contrat_joueur" {
+            use fm27_core::contrat_match as cm;
+            return self.passe_vta(&jeu, cm::MARQUEUR, type_action == "appliquer", cm::appliquer, cm::retirer);
         }
         if nom == "club_vue_ensemble" {
             return self.action_club_vue_ensemble(&jeu, type_action == "appliquer");
@@ -2971,12 +2976,21 @@ impl Serveur {
     /// `effectif_repos_equipe` (v2) : bouton repos après le calendrier ; écrit les gabarits même si les écrans
     /// n'ont pas encore les boutons calendrier (marqueur posé seulement si tout est trouvé, comme Python).
     fn action_effectif_repos(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
-        use fm27_core::{effectif_repos as er, separateur, staff::Lecture, Atelier};
+        use fm27_core::{effectif_repos as er, effectif_repos_absents as absents, separateur, staff::Lecture, Atelier};
         let outil = fm27_core::Outil::nouveau(&self.skin, jeu, er::MARQUEUR, er::MARQUEUR, &[]);
         let g = &outil.gardien;
         let tx = er::Textes {
             bouton: self.texte_skin("Reposer l'équipe", "Rest the team"),
             suffixe: self.suffixe_langue(),
+        };
+        let fonctions = |retirer: bool| -> fm27_core::typetree::Result<()> {
+            let c = jeu.join(absents::FONCTIONS_BUNDLE);
+            let mut a = Atelier::ouvrir(&c)?;
+            let o = Some(g.backup_path(&c)).filter(|p| p.is_file()).and_then(|p| Atelier::ouvrir(&p).ok());
+            if absents::fonctions(&mut a, o.as_ref(), retirer)? {
+                a.sauver_dans(&c, g)?;
+            }
+            Ok(())
         };
         let faire = || -> fm27_core::typetree::Result<Vec<String>> {
             let chemins: Vec<std::path::PathBuf> = separateur::VTA.iter().map(|b| jeu.join(b)).collect();
@@ -2987,7 +3001,11 @@ impl Serveur {
                 .map(|c| Some(g.backup_path(c)).filter(|p| p.is_file()).and_then(|p| Atelier::ouvrir(&p).ok()))
                 .collect();
             let msgs = if appliquer {
-                let (ok, msgs, ecrits) = er::appliquer(&Lecture { ateliers: &ateliers, originaux: &originaux }, &tx)?;
+                let tri = fonctions(false);
+                let (ok, mut msgs, ecrits) = er::appliquer(&Lecture { ateliers: &ateliers, originaux: &originaux }, &tx, tri.is_ok())?;
+                if let Err(e) = tri {
+                    msgs.push(format!("bouton repos sans le tri des joueurs en sélection : {e}"));
+                }
                 for (i, pid, v) in ecrits {
                     ateliers[i].poser(pid, v);
                 }
@@ -3004,6 +3022,7 @@ impl Serveur {
                 for (a, c) in ateliers.iter_mut().zip(&chemins) {
                     a.sauver_dans(c, g)?;
                 }
+                fonctions(true)?; // après les écrans qui les citent
                 msgs
             };
             Ok(msgs)
@@ -5144,7 +5163,7 @@ mod tests {
         let (base, s) = serveur_banc("etat");
         let e = s.etat();
         assert_eq!(e["langue"], "en");
-        assert_eq!(e["fonctions"].as_array().unwrap().len(), 110); // skin v2.51 (+ 1) ; skin v2.49 (+ 2) ; skin v2.43 (+ 6) ; skin v2.41 (+ 2) ; skin v2.39 (+ 3) ; skin v2.37 (+ tactiques_jeunes) ; skin v2.36 (+ ecran_prets) ; v2.35 (+ 3) ; v2.33 (+ selections_retirer) ; v2.27 (+ moneyball) ; v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
+        assert_eq!(e["fonctions"].as_array().unwrap().len(), 111); // skin v2.54 (+ 1) ; skin v2.51 (+ 1) ; skin v2.49 (+ 2) ; skin v2.43 (+ 6) ; skin v2.41 (+ 2) ; skin v2.39 (+ 3) ; skin v2.37 (+ tactiques_jeunes) ; skin v2.36 (+ ecran_prets) ; v2.35 (+ 3) ; v2.33 (+ selections_retirer) ; v2.27 (+ moneyball) ; v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
         assert_eq!(e["categories"].as_array().unwrap().len(), 22);
         // serveur.py installe() : une empreinte écrite dans backups (pas un marqueur)
         assert_eq!(e["installation"]["installe"], false);
@@ -5176,7 +5195,7 @@ mod tests {
         assert_eq!(code, 200);
         assert!(corps.contains("\"fonctions\""));
         let v: Value = serde_json::from_str(&corps).unwrap();
-        assert_eq!(v["fonctions"].as_array().unwrap().len(), 110); // skin v2.51 (+ 1) ; skin v2.49 (+ 2) ; skin v2.43 (+ 6) ; skin v2.41 (+ 2) ; skin v2.39 (+ 3) ; skin v2.37 (+ tactiques_jeunes) ; skin v2.36 (+ ecran_prets) ; v2.35 (+ 3) ; v2.33 (+ selections_retirer) ; v2.27 (+ moneyball) ; v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
+        assert_eq!(v["fonctions"].as_array().unwrap().len(), 111); // skin v2.54 (+ 1) ; skin v2.51 (+ 1) ; skin v2.49 (+ 2) ; skin v2.43 (+ 6) ; skin v2.41 (+ 2) ; skin v2.39 (+ 3) ; skin v2.37 (+ tactiques_jeunes) ; skin v2.36 (+ ecran_prets) ; v2.35 (+ 3) ; v2.33 (+ selections_retirer) ; v2.27 (+ moneyball) ; v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
         assert_eq!(v["options"].as_array().unwrap().len(), 37); // skin v2.43 (+ 2) ; skin v2.41 (+ portail_texte) ; skin v2.39 (+ 3) ; skin v2.36 (+ 5) ; skin v2.35 (+ stade_match_voile, comprehension_seances_vue) ; v2.17 (medias_entrainement retirée)
         assert!(v["fonctions"][0].get("options").is_some());
         let fmguru = v["options"]

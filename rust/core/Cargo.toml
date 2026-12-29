@@ -16,3 +16,12 @@ lz4_flex = { version = "0.13", default-features = false, features = ["std"] }
 sha2 = "0.10"
 serde_json = "1"
 png = "0.17"
+
+# Essais (scratchpad, 124) : recompile seulement ce qui change. L'app livrée reste en « release ».
+[profile.essai]
+inherits = "release"
+opt-level = 1
+incremental = true
+codegen-units = 256
+[profile.essai.package."*"]
+opt-level = 3

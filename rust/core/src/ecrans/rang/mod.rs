@@ -7,6 +7,7 @@
 //! coupée, mode Moneyball) : sautée.
 
 mod calcul;
+pub(crate) use calcul::{appelees, classe_de, rattacher, refs};
 mod data;
 mod fiche;
 mod pizza;
