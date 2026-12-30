@@ -783,6 +783,8 @@ def marker():
 
 
 def cmd_retirer():
+    global COMPETITIONS
+    COMPETITIONS = False   # plus de couleur : tous les cadres de FM, même avec l'option « competitions »
     # --dry-run respecté (2026-11-14 : il manquait, un « retirer --dry-run » a réécrit le fond du vrai jeu)
     if os.path.exists(MARKER) and not DRY_RUN:
         os.remove(MARKER)

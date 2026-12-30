@@ -189,6 +189,16 @@ ESSAI_PELOUSE = {"tactics-collapsable-pitch-grass-colour": "#FF0000",       # ro
                  "--colours-tactics-base-50": "#FF00FF"}                    # magenta
 # tuiles : variables du fond des tuiles / cartes (valeur remplacée par la couleur choisie) et du survol
 TUILES_VARIABLES = ["--layout-ui-tiles-interaction-surface-light-default", "--layout-surfaces-cards-surface"]
+# tuiles liées (2026-12-30, le joueur : « link toutes les tuiles ensemble, même opacité ») : tuiles = panneaux = fiche ->
+# ces tuiles de FM suivent aussi, et le calque de nos tuiles (opacité ENTETE_OPACITE_MAX à lui) est compensé
+TUILES_LIEES_VARIABLES = ["--layout-modules-tiles-background"]
+# aplat opaque de FM sous les 2 barres du haut : retiré quand elles sont transparentes toutes les deux (sinon presque noir)
+BARRES_CONTENEUR = [("main-navigation-overview-container",)]
+CLASSE_FOND = "layout-tile-interaction-none"
+# tuiles liées, essai 4 (2026-12-30, le joueur : « de la transparence sur des menus opaques à la base », match compris) :
+# pop-ups et vue de match opaques ; dans le calque du match, les variables des tuiles redeviennent opaques (héritées)
+FLOTTANTS_SELECTEURS = [("figma-base-popup-template-inner-frame",), ("match-viewer-vertical_4x6",)]
+CALQUE_MATCH = "main-menu-layer-match-body"
 TUILES_VARIABLES_SURVOL = ["--layout-ui-tiles-interaction-surface-light-hover"]
 # v20 (2026-11-14, le joueur : « le jeu de base ça marche ») : --layout-surfaces-cards-surface = fond des cartes
 # FigmaBaseCard (fenêtres par-dessus le jeu : options du match, Traitement, cadre de la Causerie ; essai fenêtres 2 :
@@ -634,14 +644,14 @@ def tuiles_voulues(cfg):
     return to_rgb(v), alpha(v)
 
 
-def _tuiles(tt, rgb, alpha=1.0):
+def _tuiles(tt, rgb, alpha=1.0, liees=False):
     """fond des tuiles / cartes (variables, valeur var(...) de FM remplacée par la couleur) ; renvoie le nombre"""
     n = 0
     survol = survol_tuiles(rgb)
     for rule in tt.get("m_Rules") or []:
         for p in rule["m_Properties"]:
             nom = p.get("m_Name") or p.get("m_CustomName") or ""
-            c = rgb if nom in TUILES_VARIABLES else survol if nom in TUILES_VARIABLES_SURVOL else None
+            c = rgb if nom in TUILES_VARIABLES or liees and nom in TUILES_LIEES_VARIABLES else survol if nom in TUILES_VARIABLES_SURVOL else None
             if c is not None:   # v20 : cartes (fenêtres) toujours opaques, comme FM
                 a = 1.0 if nom in TUILES_OPAQUES else alpha
                 p["m_Values"] = [{"m_ValueType": 4, "valueIndex": _rgba(tt, c, a)}]
@@ -681,12 +691,12 @@ def _boutons_menu(tt, rgb, a=1.0):
     return n
 
 
-def _entete_cartes(tt, rgb, a=1.0):
-    """« .ENTETE_CARTE { fond } » ajoutée à la fin de la feuille (spécificité SPECIFICITE : devant la règle d'une
+def _fond_classe(tt, classe, rgb, a=1.0):
+    """« .classe { fond } » ajoutée à la fin de la feuille (spécificité SPECIFICITE : devant la règle d'une
     classe d'entete_tuile)"""
     idx = len(tt["m_Rules"])
     tt["m_Rules"].append({"m_ComplexSelectors": [{"m_Specificity": SPECIFICITE, "ruleIndex": idx, "m_Selectors": [
-        {"m_Parts": [{"m_Value": ENTETE_CARTE, "m_Type": 3}], "m_PreviousRelationship": 0}]}],
+        {"m_Parts": [{"m_Value": classe, "m_Type": 3}], "m_PreviousRelationship": 0}]}],
         "line": -1, "m_Properties": [{"m_Id": FOND_ID, "m_CustomName": "", "m_Line": -1,
                                       "m_Values": [{"m_ValueType": 4, "valueIndex": _rgba(tt, rgb, a)}]}]})
 
@@ -766,8 +776,21 @@ def _couleur_essai(i):   # rouge, vert, bleu, jaune, magenta, cyan, orange, blan
     return ESSAI_PANNEAUX_COULEURS[(i - 1) % len(ESSAI_PANNEAUX_COULEURS)]
 
 
-def _panneaux(tt, rgb, a=1.0):
+def _match_opaque(tt, rgb):
+    """« .CALQUE_MATCH { variables des tuiles / panneaux : opaques } » ajoutée à la fin de la feuille"""
+    idx = len(tt["m_Rules"])
+    noms = [(n, rgb) for n in TUILES_VARIABLES + TUILES_LIEES_VARIABLES + list(PANNEAUX_VARIABLES)] + \
+        [(n, survol_tuiles(rgb)) for n in TUILES_VARIABLES_SURVOL]
+    tt["m_Rules"].append({"m_ComplexSelectors": [{"m_Specificity": SPECIFICITE, "ruleIndex": idx, "m_Selectors": [
+        {"m_Parts": [{"m_Value": CALQUE_MATCH, "m_Type": 3}], "m_PreviousRelationship": 0}]}],
+        "line": -1, "m_Properties": [{"m_Id": -1, "m_CustomName": n, "m_Line": -1,
+                                      "m_Values": [{"m_ValueType": 4, "valueIndex": _rgba(tt, c, 1.0)}]}
+                                     for n, c in noms]})
+
+
+def _panneaux(tt, rgb, a=1.0, a_voile=None):
     """fond des règles dont le fond est var(PANNEAUX_VARIABLE), sauf voiles (PANNEAUX_EXCLUS) ; renvoie le nombre"""
+    a_voile = a * TUILES_PANNEAU_ALPHA if a_voile is None else a_voile
     n = 0
     chaines = tt.get("strings") or []
 
@@ -792,7 +815,7 @@ def _panneaux(tt, rgb, a=1.0):
             if p["m_Id"] == FOND_ID and any(v["m_ValueType"] == 8 and v["valueIndex"] < len(chaines)
                                             and chaines[v["valueIndex"]] == PANNEAUX_VARIABLE for v in p["m_Values"]):
                 if voile and not _ESSAI_PANNEAUX_ON:   # plein écran : transparence de FM gardée
-                    p["m_Values"] = [{"m_ValueType": 4, "valueIndex": _rgba(tt, rgb, a * TUILES_PANNEAU_ALPHA)}]
+                    p["m_Values"] = [{"m_ValueType": 4, "valueIndex": _rgba(tt, rgb, a_voile)}]
                 else:
                     p["m_Values"] = [{"m_ValueType": 4, "valueIndex": couleur(" , ".join(
                         " ".join(map(str, s)) for s in _selecteurs(rule)))}]
@@ -1073,6 +1096,7 @@ def ecrire_styles(infobulle="marqueur", cfg=None, essai=False):
                                 if _accent_violet(rgb):
                                     durs.add(rgb)
     bilan = {p: [] for p in STYLES}
+    liees = bool(tuiles) and (tuiles, tuiles_alpha) == (panneaux, a_panneaux) == (fiche, a_fiche)
     for path, o, tt in feuilles:
         fait = []
         if infobulle is not None and _infobulle(tt, infobulle):
@@ -1086,7 +1110,8 @@ def ecrire_styles(infobulle="marqueur", cfg=None, essai=False):
             if n:
                 fait.append(f"menus {n}")
         if panneaux:
-            n = _panneaux(tt, panneaux, a_panneaux)
+            # tuiles liées : fond des Préférences à l'opacité de FM, pas moins
+            n = _panneaux(tt, panneaux, a_panneaux, TUILES_PANNEAU_ALPHA if liees else None)
             if n:
                 fait.append(f"panneaux {n}")
         # v24 (2026-11-14, le joueur : voile en match derrière les options + noir derrière les Préférences « rien à
@@ -1098,6 +1123,10 @@ def ecrire_styles(infobulle="marqueur", cfg=None, essai=False):
         n = _ombrage(tt, OMBRAGE_BASE if ombrage is None else ombrage)
         if n:
             fait.append(f"ombrage {OMBRAGE_BASE if ombrage is None else ombrage} %")
+        if alpha(cfg.get("barre")) < 1 and alpha(cfg.get("barre2")) < 1:
+            n = _fonds_selecteurs(tt, BARRES_CONTENEUR, (0, 0, 0), 0.0)
+            if n:
+                fait.append(f"fond de FM sous les barres retiré {n}")
         if fiche:
             n = _fonds_selecteurs(tt, FICHE_SELECTEURS, fiche, a_fiche)
             if n:
@@ -1121,11 +1150,20 @@ def ecrire_styles(infobulle="marqueur", cfg=None, essai=False):
             if n:
                 fait.append(f"surbrillance au glisser {n}")
         if tuiles:
-            n = _tuiles(tt, tuiles, tuiles_alpha)
+            n = _tuiles(tt, tuiles, tuiles_alpha, liees)
             if n:
                 fait.append(f"tuiles {n}")
+            if liees:
+                n = _fonds_selecteurs(tt, FLOTTANTS_SELECTEURS, tuiles, 1.0)
+                if n:
+                    fait.append(f"pop-ups opaques {n}")
+                if infobulle is None and _infobulle(tt, tuiles):
+                    fait.append("infobulle comme les tuiles")
             if tt.get("m_Name") == FEUILLE_TEXTE:
-                _entete_cartes(tt, tuiles, min(tuiles_alpha, ENTETE_OPACITE_MAX))
+                if liees:
+                    _match_opaque(tt, tuiles)
+                    _fond_classe(tt, CLASSE_FOND, tuiles, min(1.0, tuiles_alpha / ENTETE_OPACITE_MAX))
+                _fond_classe(tt, ENTETE_CARTE, tuiles, min(tuiles_alpha, ENTETE_OPACITE_MAX))
                 fait.append("cartes de l'en-tête")
         for k, cls, txt, nom in match:
             n = _fonds_classes(tt, cls, to_rgb(cfg[k]), alpha(cfg[k]), txt)

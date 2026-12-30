@@ -50,6 +50,7 @@ const TRACES_ESSAIS: &[&str] = &[
     "UIPickerEssaiRaccourcisSel",
     "UIPickerEssaiRetour",
     "UIPickerEssaiSelectionTop",
+    "UIPickerSelectionTop",
     "UIPickerEssaiValeur",
     "UIPickerSalleHonneurs",
     "UIPickerInfosCarte",
@@ -432,11 +433,12 @@ impl Serveur {
     fn devenues_de_base(&self, s: &Sortie) {
         // ecran_prets (v2.36) : écran tout neuf, le Setup passé sur une ancienne version garde les marqueurs du joueur
         // ecran_portail, ecran_medical, ecran_profil_entraineur : pareil (v2.39) ; ecran_data_hub, fiche_data (v2.41) ; les 6 derniers (v2.43)
-        const DEVENUES: [&str; 19] = [
+        const DEVENUES: [&str; 22] = [
             "fiche_stats90", "ecran_prets", "ecran_portail", "ecran_medical", "ecran_profil_entraineur", "ecran_data_hub", "fiche_data",
             "ecran_honneurs", "ecran_vision", "ecran_avant_match", "ecran_rapport_match", "ecran_comparaison", "rapport_profondeur",
             "popup_maj", "ecran_data_equipe", "ecran_data_competition", // v2.49
             "rang_stats", "fiche_alignee", "carriere_data", // v2.53
+            "nxgn_podium", "selection_transferts", "gagnants_prix", // v2.55
         ];
         if self.guru() {
             return;
@@ -909,6 +911,7 @@ impl Serveur {
                 self.si_actif(n, s);
             }
         }
+        self.mod_a_jour(s);
         if self.fin_ecriture(&aa, debut, s) { 0 } else { 1 }
     }
 

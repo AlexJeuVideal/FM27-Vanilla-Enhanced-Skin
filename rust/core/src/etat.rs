@@ -72,7 +72,7 @@ mod tests {
     #[test]
     fn catalogue_engendre() {
         assert_eq!(CATEGORIES.len(), 22); // skin v2.11 : competition ; + 1 (catalogue v2.33)
-        assert_eq!(FONCTIONS.len(), 120); // skin v2.54 (+ match_contrat_joueur) ; skin v2.53 (+ rang_stats, fiche_alignee, carriere_data) ; skin v2.47 (+ popup_maj) ; skin v2.43 (+ 8) ; skin v2.39 (+ 5 écrans modernes) ; skin v2.37 (+ tactiques_jeunes) ; skin v2.36 (+ 6 écrans modernes) ; skin v2.35 (+ stade_match, pieds_cartes_terrain, comprehension_seances) ; v2.33 (+ selections_retirer) ; v2.27 (+ moneyball) ; v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
+        assert_eq!(FONCTIONS.len(), 122); // skin v2.55 (- selection_top50, + nxgn_podium, selection_transferts, gagnants_prix) ; skin v2.54 (+ match_contrat_joueur) ; skin v2.53 (+ rang_stats, fiche_alignee, carriere_data) ; skin v2.47 (+ popup_maj) ; skin v2.43 (+ 8) ; skin v2.39 (+ 5 écrans modernes) ; skin v2.37 (+ tactiques_jeunes) ; skin v2.36 (+ 6 écrans modernes) ; skin v2.35 (+ stade_match, pieds_cartes_terrain, comprehension_seances) ; v2.33 (+ selections_retirer) ; v2.27 (+ moneyball) ; v2.24 (FM 27.2 : - notes_staff, colonnes_separateur, couleurs_staff_comme_joueurs)
         assert!(FONCTIONS.iter().all(|f| CATEGORIES.iter().any(|c| c.id == f.cat)));
     }
 

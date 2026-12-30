@@ -19,6 +19,50 @@ const MODELE_BARRE: &str = "PrimaryNavigationBarGradient";
 const MODELE_BARRE2: &str = "SecondaryNavigationBar";
 const MODELE_TEXTE: &str = "PrimaryNavigationBar";
 const MODELE_SEPARATEUR: &str = "OverviewTitleBar";
+const FOND_BARRES_NOM: &str = "UIPickerFondBarres";
+const FOND_BARRES_FILET_NOM: &str = "UIPickerFondFilet";
+const FOND_BARRES_PARENT: &str = "NavBarBindingSetter";
+const FOND_BARRES_CLASSE: &str = "uipicker-couleurs-fond-barres-v15";
+/// hauteur des images de fond de FM (toutes 16:9) en % des 2 barres : 2500 x 1406 pour des barres de 84 px (lu en jeu). La page centre l'image et
+/// en coupe une demi-barre en haut (mesuré : barre 66 px, image à 33 px).
+/// shortcut: raccord exact en 16:9 et à la taille d'interface du joueur, à revoir si quelqu'un joue autrement
+const FOND_BARRES_HAUTEUR: f64 = 1674.1;
+/// (décalage vers la droite, vers le haut) en % de la largeur, de la couche du dessous à celle du dessus. La dernière = la vraie suite de l'image,
+/// sur la moitié basse des barres. Au-dessus l'image n'existe plus : elle-même, glissée le long de ses traits (pente mesurée 0,625), les
+/// prolonge tout droit ; la première bouche le bord gauche que ce glissement découvre.
+const FOND_BARRES_COUCHES: [(f64, f64); 3] = [(0.0, -2.0), (1.25, -2.0), (0.0, 0.0)];
+/// onglets de FM : 0 Portail, 1 Effectif, 2 Tactiques, 3 Recrutement, 4 Entraînement, 5 Club, 6 à 9 causerie, presse…
+const FOND_BARRES_ONGLETS: usize = 10;
+/// Par onglet, la variable qui dit si la page ouverte est à la couleur du club ; vide = toujours (Recrutement, Club). Lu dans FM (cadre
+/// `Card-frame` de chaque page).
+const FOND_BARRES_PAGES: [&str; 6] = ["uipickerfond2", "uipickerfond1", "uipickerfond3", "", "uipickerfond1", ""];
+/// (variable, départ, 1er rang de la liste des sous-onglets à la couleur du club) ; avant ce rang : Portail accueil, messages ; Tactiques vue
+/// d'ensemble, coups de pied arrêtés, penaltys ; Effectif, Entraînement vue d'ensemble. Calculées par le BindingSetter de la barre de FM :
+/// un BindingSetter ajouté autour des images ne s'étire pas, elles disparaissent (essai 15). `SecondaryTab` = identifiant calculé, PAS un rang :
+/// la fonction du bouton « Plus » de FM le cherche dans la liste.
+const FOND_BARRES_VARIABLES: [(&str, &str, &str); 3] =
+    [("uipickerfond1", "Bool|1|", "const.One"), ("uipickerfond2", "Bool|0|", "const.Two"), ("uipickerfond3", "Bool|0|", "const.Three")];
+const FN_CONTIENT: &str = "07ff03a2df09c994ea08a2a9b510351e";
+/// couleur ajoutée sur l'image des pages sans dégradé (gauche, droite) : rend juste ce que le voile de 52 % enlève, la barre a la clarté du haut de
+/// la page (mesuré, Nantes : page #211C05 -> #121001)
+const FOND_BARRES_CLARTE: (f32, f32) = (0.11, 0.04);
+/// (relais typé de la barre de FM, couleur de l'image, couleur de l'en-tête) selon la fiche affichée (ViewedEntityTypes 1 à 7),
+/// les mêmes que celles des pages ; relais vide = fond général, en-tête vide = haut de page sans dégradé (mesuré : Nantes, Ligue 1). FM ne lit jamais CurrentViewed*.<couleur> en direct : toujours par ces relais.
+const FOND_BARRES_FICHES: [(&str, &str, &str); 7] = [
+    ("Player", "person.BackgroundColour", "reportteam.teamcontainer.TitlebarBackgroundColour"),
+    ("Comp", "comp.SecondaryColor", ""),
+    ("Club", "club.TitlebarBackgroundColour", ""),
+    ("Nation", "nation.SecondaryColor", "nation.TitlebarBackgroundColour"),
+    ("Continent", "continent.PrimaryColor", "continent.SecondaryColor"),
+    ("NationalTeam", "nationalteam.SecondaryColor", "nationalteam.TitlebarBackgroundColour"),
+    ("", "", ""),
+];
+/// dégradé de l'en-tête des fiches : `FOND_FORCE` de
+/// ecrans\fiche\entete.rs. Prévu pour le voile des tuiles par-dessus (52 %), qui garde le texte blanc lisible.
+/// shortcut: ne lit pas l'option entete_couleur_club (« bloc » / « non »), à brancher si le thème de base la change
+const FOND_BARRES_TEINTE: f32 = 0.85;
+/// filet en bas des barres = bord des tuiles de FM (`--colours-alpha-light-20`), par-dessus le voile : il prend la teinte de ce qui est dessous
+const FOND_BARRES_FILET: f64 = 0.20;
 const MODELE_AVANT_MATCH: &str = "TeamSelectionTitleBar";
 const MODELE_TACTIQUES: &str = "TacticalPlannerHeader";
 const MODELE_SCORE: &str = "Scoreboard";
@@ -198,6 +242,257 @@ fn cacher_liseret(m: &mut Modele, css: &mut Feuille) -> Result<bool> {
     css.styler(m, r, &[("display-mot-cle", Value::Int(6))])?;
     ajouter_classe(m, r, MARQUE);
     Ok(true)
+}
+
+/// Barres transparentes (Vanilla Enhanced, 2026-12-30, le joueur : « qu'on voie le fond comme sous les tuiles ») : la page
+/// commence sous la barre et la recouvre, son image ne peut pas monter. La même image, à la même couleur, est posée
+/// derrière les 2 barres : fiche affichée (joueur, club…), sinon page de l'onglet (`FOND_BARRES_PAGES`) ; rien = fond
+/// général de FM, déjà visible. Rust seulement.
+fn fond_barres(gw: &mut Atelier, original: Option<&Atelier>) -> Result<Option<String>> {
+    let Some(pid) = modele_par_nom(gw, MODELE_SEPARATEUR, FOND_BARRES_PARENT) else { return Ok(None) };
+    let (barre, image) = {
+        let src = original.unwrap_or(gw);
+        let lire = |nom: &str, repere: &str| -> Result<(Modele, Feuille, i64)> {
+            let p = modele_par_nom(src, nom, repere).ok_or_else(|| Error(format!("fond des barres : {nom} absent")))?;
+            let (m, f) = ouvrir(src, p)?;
+            let r = premier(&m, repere).unwrap();
+            Ok((m, f, r))
+        };
+        (lire(MODELE_BARRE2, "EntityGradient")?, lire("ClubScreen", "Card-frame")?)
+    };
+    let cadre = image.0.sd(image.2).and_then(|s| s.get("Binding")).cloned();
+    let cadre = cadre.ok_or_else(|| Error("fond des barres : cadre de ClubScreen sans liaison".into()))?;
+    let (mut m, mut css) = ouvrir(gw, pid)?;
+    let parent = premier(&m, FOND_BARRES_PARENT).unwrap();
+    // FM choisit l'enfant d'après un nombre (type de la fiche affichée, n° de l'onglet)
+    let choix = |m: &mut Modele, css: &mut Feuille, parent: i64, nom: &str, source: Option<&str>, rang: Option<usize>| -> Result<i64> {
+        let r = m.cloner_externe(&barre.0, barre.2, parent, rang)?;
+        for e in m.enfants(r) {
+            m.retirer(e);
+        }
+        let e = m.elem_mut(r).unwrap();
+        e.set("m_Classes", Value::List(vec![Value::from(FOND_BARRES_CLASSE)]));
+        e.set("m_RuleIndex", Value::Int(-1));
+        css.styler(m, r, &[("position", Value::from("absolute")), ("left", fl(0.0)), ("top", fl(0.0)), ("right", fl(0.0)), ("bottom", fl(0.0)), ("width", pc(100.0))])?;
+        let sd = m.sd_mut(r).unwrap();
+        sd.set("name", Value::from(nom));
+        sd.set("pickingMode", Value::Int(1));
+        sd.set("pickingMode_UxmlAttributeFlags", Value::Int(1));
+        if let Some(ch) = source {
+            let f = sd.get_mut("Binding").and_then(|b| b.get_mut("m_visualFunction"));
+            let f = f.ok_or_else(|| Error("fond des barres : choix de FM pas reconnu".into()))?;
+            let mut a = args_de(f)?;
+            a[0].1 = chemin(ch);
+            poser_args(f, &a);
+        }
+        Ok(r)
+    };
+    let ve = ve_source(gw)?;
+    let boite = |m: &mut Modele, css: &mut Feuille, parent: i64, nom: &str, regles: &[(&str, Value)]| -> Result<i64> {
+        let r = m.cloner_externe(&image.0, image.2, parent, None)?;
+        for e in m.enfants(r) {
+            m.retirer(e);
+        }
+        en_fond_fixe(m, css, r, [0; 3], &ve, 0.0)?;
+        let e = m.elem_mut(r).unwrap();
+        e.set("m_Classes", Value::List(vec![]));
+        e.set("m_RuleIndex", Value::Int(-1));
+        css.styler(m, r, &[("position", Value::from("absolute")), ("left", fl(0.0)), ("width", pc(100.0))])?;
+        css.styler(m, r, regles)?;
+        let sd = m.sd_mut(r).unwrap();
+        sd.set("name", Value::from(nom));
+        sd.set("pickingMode", Value::Int(1));
+        sd.set("pickingMode_UxmlAttributeFlags", Value::Int(1));
+        Ok(r)
+    };
+    // un seul enfant par choix ; sans image = fond général de FM
+    let poser = |m: &mut Modele, css: &mut Feuille, parent: i64, couleur: Option<&str>| -> Result<i64> {
+        let page = boite(m, css, parent, "UIPickerFondPage", &[("top", fl(0.0)), ("bottom", fl(0.0))])?;
+        let Some(ch) = couleur else { return Ok(page) };
+        for (droite, haut) in FOND_BARRES_COUCHES {
+            let r = m.cloner_externe(&image.0, image.2, page, None)?;
+            for e in m.enfants(r) {
+                m.retirer(e);
+            }
+            let e = m.elem_mut(r).unwrap();
+            e.set("m_Classes", Value::List(vec![Value::from("siimage")]));
+            e.set("m_RuleIndex", Value::Int(-1));
+            let plein = |k| (k, fl(0.0));
+            // largeur ET hauteur écrites : sans elles une SIImage garde les 20 px de .siimage, même calée sur les 4 bords (essais 5 à 7, lu en jeu)
+            let mut regles = vec![("position", Value::from("absolute")), ("left", pc(droite)), ("top", pc(50.0 + haut * FOND_BARRES_HAUTEUR / 56.25)),
+                ("width", pc(100.0)), ("height", pc(FOND_BARRES_HAUTEUR))];
+            regles.extend(["padding-left", "padding-right", "padding-top", "padding-bottom"].map(plein)); // 5 px de .siimage
+            css.styler(m, r, &regles)?;
+            let mut b = cadre.clone();
+            let f = b.get_mut("m_visualFunction").ok_or_else(|| Error("fond des barres : fonction absente".into()))?;
+            let mut a = args_de(f)?;
+            a[2].1 = chemin(ch);
+            a[3].1 = [1f32.to_le_bytes(); 4].concat();
+            poser_args(f, &a);
+            let sd = m.sd_mut(r).unwrap();
+            sd.set("name", Value::from("UIPickerFondImage"));
+            sd.set("pickingMode", Value::Int(1));
+            sd.set("pickingMode_UxmlAttributeFlags", Value::Int(1));
+            sd.set("Binding", b);
+        }
+        Ok(page)
+    };
+    let degrade = degrades(&barre.0).into_iter().next().ok_or_else(|| Error("fond des barres : dégradé de FM absent".into()))?;
+    let teinter = |m: &mut Modele, css: &mut Feuille, parent: i64, ch: &str, (gauche, droite): (f32, f32)| -> Result<()> {
+        let r = m.cloner_externe(&barre.0, degrade, parent, None)?;
+        for e in m.enfants(r) {
+            m.retirer(e);
+        }
+        let e = m.elem_mut(r).unwrap();
+        e.set("m_Classes", Value::List(vec![]));
+        e.set("m_RuleIndex", Value::Int(-1));
+        css.styler(m, r, &[("position", Value::from("absolute")), ("left", fl(0.0)), ("top", fl(0.0)), ("width", pc(100.0)), ("height", pc(103.0))])?; // déborde : à 100 % la dernière ligne restait bleue (barre coupée au bord)
+        let sd = m.sd_mut(r).unwrap();
+        sd.set("name", Value::from("UIPickerFondTeinte"));
+        sd.set("pickingMode", Value::Int(1));
+        sd.set("pickingMode_UxmlAttributeFlags", Value::Int(1));
+        sd.set("GradientDirection", Value::Int(0));
+        sd.set("GradientDirection_UxmlAttributeFlags", Value::Int(1));
+        let f = sd.get_mut("BindGradientFunc").ok_or_else(|| Error("fond des barres : dégradé sans fonction".into()))?;
+        let mut a = args_de(f)?;
+        if a.len() != 3 {
+            return Err(Error("fond des barres : dégradé de FM pas reconnu".into()));
+        }
+        a[0].1 = chemin(ch);
+        a[1].1 = gauche.to_le_bytes().to_vec();
+        a[2].1 = droite.to_le_bytes().to_vec();
+        poser_args(f, &a);
+        Ok(())
+    };
+    // dessiné en dernier : sous le voile, il virait au bleu
+    let filet = m.cloner_externe(&image.0, image.2, parent, None)?;
+    for e in m.enfants(filet) {
+        m.retirer(e);
+    }
+    en_fond_fixe(&mut m, &mut css, filet, [255; 3], &ve, FOND_BARRES_FILET)?;
+    let e = m.elem_mut(filet).unwrap();
+    e.set("m_Classes", Value::List(vec![]));
+    e.set("m_RuleIndex", Value::Int(-1));
+    css.styler(&mut m, filet, &[("position", Value::from("absolute")), ("left", fl(0.0)), ("bottom", fl(0.0)), ("width", pc(100.0)), ("height", fl(1.0)),
+        ("background-color", sur255([255; 3], FOND_BARRES_FILET))])?;
+    m.sd_mut(filet).unwrap().set("name", Value::from(FOND_BARRES_FILET_NOM));
+    m.sd_mut(filet).unwrap().set("pickingMode", Value::Int(1));
+    m.sd_mut(filet).unwrap().set("pickingMode_UxmlAttributeFlags", Value::Int(1));
+    let fiche = choix(&mut m, &mut css, parent, FOND_BARRES_NOM, None, Some(0))?;
+    let onglet = choix(&mut m, &mut css, fiche, "UIPickerFondOnglet", Some("gameworldsubtabsandbookmarks.PrimaryTab"), Some(0))?;
+    let ta_couleur = "human.BackgroundColour";
+    let oui_non = premier(&barre.0, "PlayerTeamGradient").and_then(|e| barre.0.sd(e)).and_then(|s| s.get("Binding")).cloned();
+    let oui_non = oui_non.ok_or_else(|| Error("fond des barres : PlayerTeamGradient absent".into()))?;
+    fond_barres_variables(&mut m, Some(&cadre))?;
+    for variable in FOND_BARRES_PAGES {
+        let mut ou = onglet;
+        if !variable.is_empty() {
+            // un vrai / faux choisit l'enfant 0 (faux) ou 1 (vrai)
+            ou = choix(&mut m, &mut css, onglet, "UIPickerFondSousOnglet", None, None)?;
+            let mut oui_non = oui_non.clone();
+            oui_non.get_mut("m_direct").and_then(|d| d.get_mut("Path")).ok_or_else(|| Error("fond des barres : PlayerTeamGradient pas reconnu".into()))?
+                .set("m_path", Value::from(variable));
+            m.sd_mut(ou).unwrap().set("Binding", oui_non);
+            poser(&mut m, &mut css, ou, None)?;
+        }
+        let page = poser(&mut m, &mut css, ou, Some(ta_couleur))?;
+        teinter(&mut m, &mut css, page, ta_couleur, FOND_BARRES_CLARTE)?;
+    }
+    for _ in FOND_BARRES_PAGES.len()..FOND_BARRES_ONGLETS {
+        poser(&mut m, &mut css, onglet, None)?;
+    }
+    for (relais, couleur, entete) in FOND_BARRES_FICHES {
+        if relais.is_empty() {
+            poser(&mut m, &mut css, fiche, None)?;
+            continue;
+        }
+        let source = barre.0.enfants(barre.2).into_iter().find(|&e| barre.0.nom(e) == relais);
+        let source = source.ok_or_else(|| Error(format!("fond des barres : relais {relais} absent")))?;
+        let r = m.cloner_externe(&barre.0, source, fiche, None)?;
+        for e in m.enfants(r) {
+            m.retirer(e);
+        }
+        let e = m.elem_mut(r).unwrap();
+        e.set("m_Classes", Value::List(vec![]));
+        e.set("m_RuleIndex", Value::Int(-1));
+        css.styler(&mut m, r, &[("position", Value::from("absolute")), ("left", fl(0.0)), ("top", fl(0.0)), ("right", fl(0.0)), ("bottom", fl(0.0))])?;
+        let page = poser(&mut m, &mut css, r, Some(couleur))?;
+        if entete.is_empty() {
+            teinter(&mut m, &mut css, page, couleur, FOND_BARRES_CLARTE)?;
+        } else {
+            teinter(&mut m, &mut css, r, entete, (FOND_BARRES_TEINTE, FOND_BARRES_TEINTE))?;
+        }
+    }
+    enregistrer(gw, pid, m, css);
+    Ok(Some("fond de la page derrière les barres".into()))
+}
+
+/// Variables des sous-onglets dans le BindingSetter de la barre : retirées, puis remises si `cadre` (une liaison de FM, pour sa forme) est donné.
+fn fond_barres_variables(m: &mut Modele, cadre: Option<&Value>) -> Result<()> {
+    let r = premier(m, FOND_BARRES_PARENT).ok_or_else(|| Error("fond des barres : réglage de la barre absent".into()))?;
+    let sd = m.sd_mut(r).ok_or_else(|| Error("fond des barres : réglage de la barre illisible".into()))?;
+    let liste = |sd: &Value, k: &str| sd.get(k).and_then(Value::as_list).map(|l| l.to_vec()).unwrap_or_default();
+    let a_nous = |v: &Value| v.get("m_name").and_then(Value::as_str).is_some_and(|n| FOND_BARRES_VARIABLES.iter().any(|x| x.0 == n));
+    let mut variables = liste(sd, "ValueVariables");
+    let mut fonctions = liste(sd, "BindFunction");
+    variables.retain(|v| !a_nous(v));
+    fonctions.retain(|f| guid(f) != FN_CONTIENT);
+    if let Some(cadre) = cadre {
+        let modele = variables.first().cloned().ok_or_else(|| Error("fond des barres : variables de la barre absentes".into()))?;
+        let fm = cadre.get("m_visualFunction").ok_or_else(|| Error("fond des barres : fonction absente".into()))?;
+        let t_chemin = args_de(fm)?[0].0.clone();
+        for (nom, depart, rang) in FOND_BARRES_VARIABLES {
+            let mut v = modele.clone();
+            v.set("m_name", Value::from(nom));
+            v.get_mut("m_scopeValue").ok_or_else(|| Error("fond des barres : variable pas reconnue".into()))?.set("m_serializedData", Value::from(depart));
+            variables.push(v);
+            let mut f = fm.clone();
+            let mut args: Vec<_> = ["const.True", "const.False", nom, "gameworldsubtabsandbookmarks.CurrentSecondaryTabsList", rang,
+                "gameworldsubtabsandbookmarks.SecondaryTab"].map(|c| (t_chemin.clone(), chemin(c))).into();
+            args.push((b"SI.VisualScripting.BooleanVisualArg".to_vec(), vec![0]));
+            poser_args(&mut f, &args);
+            f.get_mut("m_target").ok_or_else(|| Error("fond des barres : fonction sans cible".into()))?.set("m_guid", Value::from(FN_CONTIENT));
+            fonctions.push(f);
+        }
+    }
+    sd.set("ValueVariables", Value::List(variables));
+    sd.set("BindFunction_UxmlAttributeFlags", Value::Int(!fonctions.is_empty() as i64));
+    sd.set("BindFunction", Value::List(fonctions));
+    Ok(())
+}
+
+/// Posé si les 2 barres sont transparentes et que les pages gardent le fond de FM, retiré sinon.
+fn fond_barres_accorder(gw: &mut Atelier, original: Option<&Atelier>, cfg: &Reglages, fond_de_fm: bool) -> Result<Option<String>> {
+    let voulu = fond_de_fm && alpha(cfg.get("barre")) < 1.0 && alpha(cfg.get("barre2")) < 1.0;
+    match (voulu, modele_par_nom(gw, MODELE_SEPARATEUR, FOND_BARRES_NOM)) {
+        (true, None) => fond_barres(gw, original),
+        (_, Some(pid)) => {
+            let (mut m, css) = ouvrir(gw, pid)?;
+            let r = premier(&m, FOND_BARRES_NOM).unwrap();
+            if voulu && m.classes(r).iter().any(|c| c == FOND_BARRES_CLASSE) {
+                return Ok(None);
+            }
+            m.retirer(r);
+            if let Some(filet) = premier(&m, FOND_BARRES_FILET_NOM) {
+                m.retirer(filet);
+            }
+            fond_barres_variables(&mut m, None)?;
+            enregistrer(gw, pid, m, css);
+            if voulu { fond_barres(gw, original) } else { Ok(None) } // autre version : refaite
+        }
+        _ => Ok(None),
+    }
+}
+
+/// Même accord, après un changement du fond des pages (theme_fond : un thème pose les couleurs AVANT le fond).
+pub fn fond_barres_au_jeu(jeu: &std::path::Path, gardien: &crate::gardien::Gardien, cfg: &Reglages, fond_de_fm: bool) -> Result<()> {
+    if alpha(cfg.get("barre")) >= 1.0 || alpha(cfg.get("barre2")) >= 1.0 {
+        return Ok(());   // barres opaques : déjà retiré par les couleurs
+    }
+    let (mut gw, original) = ouvrir_bundle(jeu, gardien, GAMEWORLD)?;
+    fond_barres_accorder(&mut gw, original.as_ref(), cfg, fond_de_fm)?;
+    gw.sauver_dans(&jeu.join(GAMEWORLD), gardien)?;
+    Ok(())
 }
 
 fn degrades(m: &Modele) -> Vec<i64> {
@@ -1031,6 +1326,9 @@ pub fn appliquer_au_jeu(skin: &std::path::Path, jeu: &std::path::Path, cfg: Opti
     let score_a_refaire = cfg.get("score_fond").is_some() || cfg.get("score_bande").is_some();
     depuis_original(&mut ma, ma_o.as_ref(), &[MODELE_SCORE, MODELE_COMMENTAIRE], if score_a_refaire { &[MODELE_SCORE] } else { &[] })?;
     let mut msgs = modeles_appliquer_orig(&mut gw, &mut gl, &mut ma, cfg, gw_o.as_ref())?;
+    // jeu neuf, pas encore de sauvegarde : le fichier sur le disque est l'original (`gw` a déjà ses barres changées, sans leurs dégradés)
+    let neuf = if gw_o.is_none() { Some(Atelier::ouvrir(&jeu.join(GAMEWORLD))?) } else { None };
+    msgs.extend(fond_barres_accorder(&mut gw, gw_o.as_ref().or(neuf.as_ref()), cfg, crate::theme_fond::fond_actif(skin).is_none())?);
     if backups.join("match_haut.actif").is_file() {
         if let Some(pid) = modele_par_nom(&ma, MODELE_SCORE, "scorebar") {
             crate::outils::match_scoreboard_base_appliquer(&mut ma, pid, cfg.get("score_fond"))?;

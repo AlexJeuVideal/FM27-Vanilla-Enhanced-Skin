@@ -1,5 +1,5 @@
-//! Page « BepInEx + mod » : installe BepInEx (zip téléchargé par le joueur, jamais redistribué) et notre mod
-//! StatsSaisons, puis repose `rang_stats` (percentile avec le mod, rang sans lui).
+//! Page « BepInEx + mods » : installe BepInEx (zip téléchargé par le joueur, jamais redistribué), puis active ou coupe
+//! chacun de nos mods. Aucun mod ne se pose sans BepInEx. StatsSaisons repose `rang_stats` (percentile avec lui, rang sans).
 //!
 //! Un BepInEx déjà dans le jeu n'est jamais écrasé ; on ne retire que ce que l'app a posé.
 
@@ -16,7 +16,27 @@ use crate::{Serveur, noms_reels, systeme};
 
 /// fichiers du zip officiel « BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.788 » : « sha256  chemin », rien d'autre n'est copié
 const MANIFESTE: &str = include_str!("bepinex_788.txt");
-const MOD: &str = "StatsSaisons.dll";
+
+/// Un de nos mods, livré dans `outils/<dossier>/<dll>`.
+struct Mod {
+    nom: &'static str,
+    dll: &'static str,
+    dossier: &'static str,
+    /// dans BepInEx, écrit quand c'est l'app qui l'a activé
+    actif: &'static str,
+    titre: &'static str,
+    /// phrase de son `Plugin.cs` dans le journal quand il marche
+    marche: &'static str,
+}
+
+const MODS: [Mod; 2] = [
+    Mod { nom: "stats", dll: "StatsSaisons.dll", dossier: "mod_stats", actif: MOD_STATS_ACTIF, titre: "Stats Saisons", marche: "limite de 100 lev" },
+    Mod { nom: "nxgn", dll: "NxgnTous.dll", dossier: "mod_nxgn", actif: "NxgnTous.actif", titre: "NxGn", marche: "NxGn Tous 0" },
+];
+
+fn par_nom(nom: &str) -> Option<&'static Mod> {
+    MODS.iter().find(|m| m.nom == nom)
+}
 /// écrit dans BepInEx quand c'est l'app qui l'a installé : elle peut alors aussi le retirer
 const MARQUE: &str = "installe_par_le_skin.txt";
 const COEUR: &str = "BepInEx.Unity.IL2CPP.dll";
@@ -34,13 +54,13 @@ fn sha(octets: &[u8]) -> String {
     Sha256::digest(octets).iter().map(|x| format!("{x:02x}")).collect()
 }
 
-fn dll(jeu: &Path) -> PathBuf {
-    jeu.join("BepInEx").join("plugins").join(MOD)
+fn dll(jeu: &Path, m: &Mod) -> PathBuf {
+    jeu.join("BepInEx").join("plugins").join(m.dll)
 }
 
-/// Activé depuis l'app. Une dll posée à la main ne compte pas : le skin garde le rang et l'app n'y touche pas.
-fn actif(jeu: &Path) -> bool {
-    dll(jeu).is_file() && jeu.join("BepInEx").join(MOD_STATS_ACTIF).is_file()
+/// Activé depuis l'app. Une dll posée à la main ne compte pas : l'app n'y touche pas.
+fn actif(jeu: &Path, m: &Mod) -> bool {
+    dll(jeu, m).is_file() && jeu.join("BepInEx").join(m.actif).is_file()
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -135,10 +155,10 @@ fn retirer_chargeur(jeu: &Path) -> std::io::Result<bool> {
 }
 
 /// Ce que le mod a écrit au dernier lancement de FM : "ok", "version" (FM trop récent pour lui) ou "pas_lance".
-fn dernier_lancement(jeu: &Path) -> &'static str {
+fn dernier_lancement(jeu: &Path, m: &Mod) -> &'static str {
     let journal = jeu.join("BepInEx").join("LogOutput.log");
     let date = |p: &Path| p.metadata().and_then(|m| m.modified()).ok();
-    if date(&journal) < date(&dll(jeu)) {
+    if date(&journal) < date(&dll(jeu, m)) {
         return "pas_lance";
     }
     let mut o = Vec::new();
@@ -146,9 +166,9 @@ fn dernier_lancement(jeu: &Path) -> &'static str {
         let _ = f.take(JOURNAL_LU).read_to_end(&mut o);
     }
     let t = String::from_utf8_lossy(&o);
-    if t.contains("limite de 100 lev") {
+    if t.contains(m.marche) {
         "ok"
-    } else if t.contains("Version de FM non reconnue") || t.contains("pas celui attendu") {
+    } else if m.nom == "stats" && (t.contains("Version de FM non reconnue") || t.contains("pas celui attendu")) {
         "version"
     } else {
         "pas_lance"
@@ -156,14 +176,23 @@ fn dernier_lancement(jeu: &Path) -> &'static str {
 }
 
 impl Serveur {
-    fn mod_livre(&self) -> Option<Vec<u8>> {
-        std::fs::read(self.skin.join("outils").join("mod_stats").join(MOD)).ok()
+    fn mod_livre(&self, m: &Mod) -> Option<Vec<u8>> {
+        std::fs::read(self.skin.join("outils").join(m.dossier).join(m.dll)).ok()
     }
 
     /// `bepinex` de `/api/etat` ; nul : pas possible ici (Mac : le mod lit la mémoire du FM de Windows)
     pub(crate) fn etat_bepinex(&self) -> Value {
         let Some(jeu) = self.racine_jeu().filter(|_| !crate::chemin_jeu::MAC) else { return Value::Null };
-        let pose = if actif(&jeu) { std::fs::read(dll(&jeu)).ok() } else { None };
+        let mods: Vec<Value> = MODS.iter().filter_map(|m| {
+            let livre = self.mod_livre(m);
+            let pose = if actif(&jeu, m) { std::fs::read(dll(&jeu, m)).ok() } else { None };
+            // pas livré et pas posé : rien à proposer
+            (livre.is_some() || pose.is_some()).then(|| json!({
+                "nom": m.nom,
+                "etat": match &pose { None => "absent", Some(_) if pose == livre => "ok", _ => "ancien" },
+                "lancement": pose.is_some().then(|| dernier_lancement(&jeu, m)),
+            }))
+        }).collect();
         json!({
             "linux": cfg!(target_os = "linux"),
             "chargeur": match chargeur(&jeu) {
@@ -173,8 +202,8 @@ impl Serveur {
                 Chargeur::Etranger => "etranger",
             },
             "zip": zips().first().map(|p| p.file_name().unwrap_or_default().to_string_lossy().into_owned()),
-            "mod": match &pose { None => "absent", Some(o) if Some(o) == self.mod_livre().as_ref() => "ok", _ => "ancien" },
-            "lancement": pose.is_some().then(|| dernier_lancement(&jeu)),
+            "retirable": jeu.join("BepInEx").join(MARQUE).is_file() || MODS.iter().any(|m| actif(&jeu, m)),
+            "mods": mods,
         })
     }
 
@@ -190,7 +219,7 @@ impl Serveur {
     /// percentile ou rang selon le mod : la fonction regarde elle-même s'il est là
     fn reposer_rang(&self, s: &Sortie) -> i32 {
         if !self.skin_installe() {
-            if self.racine_jeu().is_some_and(|j| actif(&j)) {
+            if self.racine_jeu().is_some_and(|j| actif(&j, &MODS[0])) {
                 s.ligne(self.tr("Le skin n'est pas encore installé : installe-le pour voir le percentile.", "The skin is not installed yet: install it to see the percentile."));
             }
             return 0;
@@ -225,46 +254,82 @@ impl Serveur {
                 s.ligne(self.tr("BepInEx installé.", "BepInEx installed."));
             }
         }
-        if !self.mod_copier(&jeu, s) {
-            return 1;
-        }
-        if let Err(e) = std::fs::write(jeu.join("BepInEx").join(MOD_STATS_ACTIF), "") {
-            s.ligne(self.tr(&format!("Mod pas activé : {e}"), &format!("Mod not enabled: {e}")));
-            return 1;
-        }
-        self.reposer_rang(s)
+        0
     }
 
-    fn mod_copier(&self, jeu: &Path, s: &Sortie) -> bool {
-        let r = match self.mod_livre() {
-            Some(o) => std::fs::create_dir_all(jeu.join("BepInEx").join("plugins")).and_then(|_| std::fs::write(dll(jeu), o)),
-            None => Err(std::io::Error::new(std::io::ErrorKind::NotFound, format!("outils/mod_stats/{MOD}"))),
+    /// Un mod, activé ou coupé. Sans BepInEx dans le jeu : refusé, rien n'est écrit.
+    pub(crate) fn mod_basculer(&self, nom: &str, activer: bool, s: &Sortie) -> i32 {
+        let Some(jeu) = self.racine_jeu() else { return self.sans_jeu(s) };
+        let Some(m) = par_nom(nom) else { return 1 };
+        if activer {
+            if !matches!(chargeur(&jeu), Chargeur::Present(_)) {
+                s.ligne(self.tr("BepInEx n'est pas dans le jeu : installe-le d'abord, les mods ne marchent pas sans lui.", "BepInEx is not in the game: install it first, mods do not work without it."));
+                return 1;
+            }
+            if !self.mod_copier(&jeu, m, s) {
+                return 1;
+            }
+            if let Err(e) = std::fs::write(jeu.join("BepInEx").join(m.actif), self.langue()) {
+                s.ligne(self.tr(&format!("Mod pas activé : {e}"), &format!("Mod not enabled: {e}")));
+                return 1;
+            }
+        } else if !self.mod_couper(&jeu, m, s) {
+            return 1;
+        }
+        // FM mis à jour sans le skin : le mod se coupe quand même, les fichiers du jeu ne sont pas touchés
+        if m.nom != "stats" || (!activer && self.autre_maj_bloque()) { 0 } else { self.reposer_rang(s) }
+    }
+
+    fn mod_copier(&self, jeu: &Path, m: &Mod, s: &Sortie) -> bool {
+        let r = match self.mod_livre(m) {
+            Some(o) => std::fs::create_dir_all(jeu.join("BepInEx").join("plugins")).and_then(|_| std::fs::write(dll(jeu, m), o)),
+            None => Err(std::io::Error::new(std::io::ErrorKind::NotFound, format!("outils/{}/{}", m.dossier, m.dll))),
         };
         s.ligne(match &r {
-            Ok(()) => self.tr("Mod Stats Saisons installé.", "Stats Saisons mod installed."),
+            Ok(()) => self.tr(&format!("Mod {} installé.", m.titre), &format!("{} mod installed.", m.titre)),
             Err(e) => self.tr(&format!("Mod pas copié (antivirus ?) : {e}"), &format!("Mod not copied (antivirus?): {e}")),
         });
         r.is_ok()
     }
 
-    /// installation du skin : le mod déjà posé suit la version livrée avec l'app
+    /// ce qu'il a déjà enregistré (stats copiées) reste
+    fn mod_couper(&self, jeu: &Path, m: &Mod, s: &Sortie) -> bool {
+        if !actif(jeu, m) {
+            return true;
+        }
+        let r = std::fs::remove_file(dll(jeu, m)).and_then(|_| std::fs::remove_file(jeu.join("BepInEx").join(m.actif)));
+        s.ligne(match &r {
+            Ok(()) => self.tr(&format!("Mod {} retiré.", m.titre), &format!("{} mod removed.", m.titre)),
+            Err(e) => self.tr(&format!("Retrait incomplet : {e}"), &format!("Removal incomplete: {e}")),
+        });
+        r.is_ok()
+    }
+
+    /// installation du skin, changement de langue : les mods déjà activés suivent la version livrée avec l'app et sa langue
     pub(crate) fn mod_a_jour(&self, s: &Sortie) {
         let Some(jeu) = self.racine_jeu() else { return };
-        if actif(&jeu) && std::fs::read(dll(&jeu)).is_ok_and(|o| self.mod_livre().is_some_and(|l| l != o)) {
-            self.mod_copier(&jeu, s);
+        for m in &MODS {
+            if !actif(&jeu, m) {
+                continue;
+            }
+            let repere = jeu.join("BepInEx").join(m.actif);
+            if std::fs::read_to_string(&repere).is_ok_and(|l| l != self.langue()) {
+                let _ = std::fs::write(&repere, self.langue()); // seul NxGn la lit ; sinon l'ancienne langue reste
+            }
+            if std::fs::read(dll(&jeu, m)).is_ok_and(|o| self.mod_livre(m).is_some_and(|l| l != o)) {
+                self.mod_copier(&jeu, m, s);
+            }
         }
     }
 
-    /// le mod, et BepInEx si c'est l'app qui l'a mis ; les stats déjà copiées restent
+    /// tous nos mods, et BepInEx si c'est l'app qui l'a mis
     pub(crate) fn mod_enlever(&self, s: &Sortie) -> i32 {
         let Some(jeu) = self.racine_jeu() else { return self.sans_jeu(s) };
-        if !actif(&jeu) {
-            return 0;
+        if MODS.iter().any(|m| !self.mod_couper(&jeu, m, s)) {
+            return 1;
         }
-        let retrait = std::fs::remove_file(dll(&jeu)).and_then(|_| std::fs::remove_file(jeu.join("BepInEx").join(MOD_STATS_ACTIF)));
-        match retrait.and_then(|_| retirer_chargeur(&jeu)) {
+        match retirer_chargeur(&jeu) {
             Ok(tout) => {
-                s.ligne(self.tr("Mod Stats Saisons retiré.", "Stats Saisons mod removed."));
                 if tout {
                     s.ligne(self.tr("BepInEx retiré aussi (posé par l'app, aucun autre mod).", "BepInEx removed too (installed by the app, no other mod)."));
                 }
@@ -287,6 +352,8 @@ impl Serveur {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const MOD: &str = MODS[0].dll;
     use std::io::Write as _;
 
     fn sortie(f: impl FnOnce(&Sortie) -> i32) -> (i32, String) {
@@ -304,6 +371,8 @@ mod tests {
         std::fs::create_dir_all(skin.join("backups")).unwrap();
         std::fs::create_dir_all(jeu.join(crate::chemin_jeu::donnees_jeu())).unwrap();
         std::fs::write(skin.join("outils/mod_stats").join(MOD), "mod 2").unwrap();
+        std::fs::create_dir_all(skin.join("outils/mod_nxgn")).unwrap();
+        std::fs::write(skin.join("outils/mod_nxgn/NxgnTous.dll"), "nxgn").unwrap();
         let s = Serveur::nouveau(&skin, Some(jeu.clone()), "jeton");
         (jeu, s)
     }
@@ -322,12 +391,14 @@ mod tests {
         let aa = srv.jeu_aa().unwrap();
         std::fs::write(plugins.join(MOD), "à la main").unwrap();
         assert!(!fm27_core::ecrans::mod_stats(&aa));
-        assert_eq!(srv.etat_bepinex()["mod"], "absent");
+        assert_eq!(srv.etat_bepinex()["mods"][0]["etat"], "absent");
         sortie(|s| { srv.mod_a_jour(s); srv.mod_enlever(s) });
         assert_eq!(std::fs::read(plugins.join(MOD)).unwrap(), "à la main".as_bytes());
         assert_eq!(sortie(|s| srv.bepinex_installer(s)).0, 0);
+        assert_eq!(std::fs::read(plugins.join(MOD)).unwrap(), "à la main".as_bytes()); // BepInEx seul : aucun mod posé
+        assert_eq!(sortie(|s| srv.mod_basculer("stats", true, s)).0, 0);
         assert_eq!(std::fs::read(plugins.join(MOD)).unwrap(), b"mod 2");
-        assert_eq!(srv.etat_bepinex()["mod"], "ok");
+        assert_eq!(srv.etat_bepinex()["mods"][0]["etat"], "ok");
         assert!(fm27_core::ecrans::mod_stats(&aa));
         // BepInEx coupé : le mod ne tourne pas, donc le rang
         std::fs::rename(jeu.join("winhttp.dll"), jeu.join("w")).unwrap();
@@ -335,7 +406,7 @@ mod tests {
         std::fs::rename(jeu.join("w"), jeu.join("winhttp.dll")).unwrap();
         // mise à jour du mod à l'installation du skin
         std::fs::write(plugins.join(MOD), "mod 1").unwrap();
-        assert_eq!(srv.etat_bepinex()["mod"], "ancien");
+        assert_eq!(srv.etat_bepinex()["mods"][0]["etat"], "ancien");
         sortie(|s| { srv.mod_a_jour(s); 0 });
         assert_eq!(std::fs::read(plugins.join(MOD)).unwrap(), b"mod 2");
         // retrait : le nôtre seulement
@@ -346,6 +417,33 @@ mod tests {
         // jamais posé : rien à mettre à jour
         sortie(|s| { srv.mod_a_jour(s); 0 });
         assert!(!plugins.join(MOD).exists());
+        std::fs::remove_dir_all(jeu.parent().unwrap()).ok();
+    }
+
+    #[test]
+    fn un_mod_a_la_fois_et_jamais_sans_bepinex() {
+        let (jeu, srv) = banc("bascule");
+        let nxgn = jeu.join("BepInEx/plugins/NxgnTous.dll");
+        assert_eq!(sortie(|s| srv.mod_basculer("nxgn", true, s)).0, 1);
+        assert!(!jeu.join("BepInEx").exists());
+        copier_chargeur(&jeu, &[("winhttp.dll", b"x".to_vec()), ("BepInEx/core/BepInEx.Unity.IL2CPP.dll", b"x".to_vec())]).unwrap();
+        assert_eq!(sortie(|s| srv.mod_basculer("nxgn", true, s)).0, 0);
+        // le mod lit sa langue dans son repère
+        let repere = jeu.join("BepInEx/NxgnTous.actif");
+        assert_eq!(std::fs::read_to_string(&repere).unwrap(), srv.langue());
+        std::fs::write(&repere, "xx").unwrap();
+        sortie(|s| { srv.mod_a_jour(s); 0 });
+        assert_eq!(std::fs::read_to_string(&repere).unwrap(), srv.langue());
+        assert_eq!(sortie(|s| srv.mod_basculer("stats", true, s)).0, 0);
+        assert_eq!(sortie(|s| srv.mod_basculer("nxgn", false, s)).0, 0);
+        let e = srv.etat_bepinex();
+        assert_eq!((&e["mods"][0]["etat"], &e["mods"][1]["etat"]), (&json!("ok"), &json!("absent")));
+        assert!(!nxgn.exists() && jeu.join("winhttp.dll").is_file());
+        assert_eq!(sortie(|s| srv.mod_basculer("inconnu", true, s)).0, 1);
+        // tout retirer : les deux mods, puis BepInEx (posé par l'app)
+        sortie(|s| srv.mod_basculer("nxgn", true, s));
+        assert_eq!(sortie(|s| srv.bepinex_retirer(s)).0, 0);
+        assert!(!nxgn.exists() && !jeu.join("BepInEx/plugins").join(MOD).exists());
         std::fs::remove_dir_all(jeu.parent().unwrap()).ok();
     }
 

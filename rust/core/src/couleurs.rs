@@ -56,6 +56,13 @@ const SURBRILLANCE_CLASSE: &str = "tactics-row-highlight-highlighted";
 const SURBRILLANCE_ALPHA: f64 = 0.6;
 const SURBRILLANCE_CONTRASTE: f64 = 2.5;
 const TUILES_VARIABLES: &[&str] = &["--layout-ui-tiles-interaction-surface-light-default", "--layout-surfaces-cards-surface"];
+/// tuiles liées (2026-12-30, « link toutes les tuiles ensemble ») : tuiles = panneaux = fiche -> ces tuiles de FM suivent aussi
+const TUILES_LIEES_VARIABLES: &[&str] = &["--layout-modules-tiles-background"];
+/// aplat opaque de FM sous les 2 barres du haut : retiré quand elles sont transparentes toutes les deux
+const BARRES_CONTENEUR: &[&[&str]] = &[&["main-navigation-overview-container"]];
+/// tuiles liées, essai 4 : pop-ups et vue de match opaques ; dans le calque du match, variables des tuiles opaques
+const FLOTTANTS_SELECTEURS: &[&[&str]] = &[&["figma-base-popup-template-inner-frame"], &["match-viewer-vertical_4x6"]];
+const CALQUE_MATCH: &str = "main-menu-layer-match-body";
 const TUILES_VARIABLES_SURVOL: &[&str] = &["--layout-ui-tiles-interaction-surface-light-hover"];
 /// v20 : fond des cartes FigmaBaseCard (fenêtres par-dessus le jeu) : couleur des tuiles sans leur transparence
 const TUILES_OPAQUES: &[&str] = &["--layout-surfaces-cards-surface"];
@@ -773,7 +780,23 @@ fn menus(f: &mut Feuille, rgb: Rgb, a: f64) -> usize {
     variables(f, &[(MENUS_VARIABLES, rgb)], a) + fonds_selecteurs(f, MENUS_SELECTEURS, rgb, a)
 }
 
-fn panneaux(f: &mut Feuille, rgb: Rgb, a: f64) -> usize {
+/// « .CALQUE_MATCH { variables des tuiles / panneaux : opaques } » ajoutée à la fin de la feuille
+fn match_opaque(f: &mut Feuille, rgb: Rgb) {
+    let survol = survol_tuiles(rgb);
+    let noms = [TUILES_VARIABLES, TUILES_LIEES_VARIABLES, PANNEAUX_VARIABLES].concat();
+    let mut ps = Vec::new();
+    for (n, c) in noms.into_iter().map(|n| (n, rgb)).chain(TUILES_VARIABLES_SURVOL.iter().map(|n| (*n, survol))) {
+        let mut p = prop_couleur(f, -1, c, 1.0);
+        p.set("m_CustomName", Value::from(n));
+        ps.push(p);
+    }
+    let cs = complexe(f.regles.len(), vec![selecteur(vec![partie(CALQUE_MATCH, 3)], 0)]);
+    let mut r = regle(vec![cs], Value::map());
+    r.set("m_Properties", Value::List(ps));
+    f.regles.push(r);
+}
+
+fn panneaux(f: &mut Feuille, rgb: Rgb, a: f64, a_voiles: f64) -> usize {
     let mut n = 0;
     for ri in 0..f.regles.len() {
         for pi in 0..props(&f.regles[ri]).len() {
@@ -787,7 +810,7 @@ fn panneaux(f: &mut Feuille, rgb: Rgb, a: f64) -> usize {
             continue;
         }
         // plein écran : transparence de FM gardée
-        let a_voile = if selecteurs_contiennent(&sels, PANNEAUX_VOILES) { a * TUILES_PANNEAU_ALPHA } else { a };
+        let a_voile = if selecteurs_contiennent(&sels, PANNEAUX_VOILES) { a_voiles } else { a };
         for pi in 0..props(&f.regles[ri]).len() {
             if fond_lit_variable(f, &props(&f.regles[ri])[pi]) {
                 remplacer_valeurs(f, ri, pi, rgb, a_voile);
@@ -880,6 +903,7 @@ pub struct Styles {
     terrain: Option<Rgb>,
     a_panneau: f64,
     a_terrain: f64,
+    barres_transparentes: bool,
     tuiles: Option<(Rgb, f64)>,
     match_: Vec<(&'static [&'static str], Rgb, f64, bool)>,
     menus: Option<(Rgb, f64)>,
@@ -917,6 +941,7 @@ impl Styles {
             terrain: cfg.rgb("tac_terrain")?,
             a_panneau: cfg.alpha("tac_panneau"),
             a_terrain: cfg.alpha("tac_terrain"),
+            barres_transparentes: cfg.alpha("barre") < 1.0 && cfg.alpha("barre2") < 1.0,
             tuiles: tuiles_voulues(cfg)?,
             match_,
             menus: paire("menus")?,
@@ -954,6 +979,7 @@ impl Styles {
 
     fn appliquer(&self, f: &mut Feuille, durs: &[Rgb]) -> Result<bool> {
         let mut fait = false;
+        let liees = self.tuiles.is_some() && self.panneaux == self.tuiles && self.fiche == self.tuiles;
         if let Some((c, a)) = self.infobulle {
             fait |= infobulle(f, c, a);
         }
@@ -964,10 +990,14 @@ impl Styles {
             fait |= menus(f, c, a) > 0;
         }
         if let Some((c, a)) = self.panneaux {
-            fait |= panneaux(f, c, a) > 0;
+            // tuiles liées : fond des Préférences à l'opacité de FM, pas moins
+            fait |= panneaux(f, c, a, if liees { TUILES_PANNEAU_ALPHA } else { a * TUILES_PANNEAU_ALPHA }) > 0;
         }
         // v26 : de base (rien choisi), plein écran derrière les fenêtres transparent ; sinon le % choisi
         fait |= ombrage(f, self.ombrage.unwrap_or(OMBRAGE_BASE)) > 0;
+        if self.barres_transparentes {
+            fait |= fonds_selecteurs(f, BARRES_CONTENEUR, [0; 3], 0.0) > 0;
+        }
         if let Some((c, a)) = self.fiche {
             fait |= fonds_selecteurs(f, FICHE_SELECTEURS, c, a) > 0;
         }
@@ -986,7 +1016,19 @@ impl Styles {
         }
         if let Some((c, a)) = self.tuiles {
             fait |= tuiles(f, c, a) > 0;
+            if liees {
+                fait |= variables(f, &[(TUILES_LIEES_VARIABLES, c)], a) > 0;
+                fait |= fonds_selecteurs(f, FLOTTANTS_SELECTEURS, c, 1.0) > 0;
+                if self.infobulle.is_none() {
+                    fait |= infobulle(f, c, 1.0); // couleur des tuiles, opaque
+                }
+            }
             if f.nom == FEUILLE_TEXTE {
+                if liees {
+                    match_opaque(f, c);
+                    // le calque de nos tuiles a déjà sa propre opacité : compensée, sinon plus transparentes que celles de FM
+                    ajouter_regle_simple(f, crate::ecrans::CLASSE_FOND, FOND_ID, c, (a / crate::ecrans::TUILE_OPACITE).min(1.0));
+                }
                 ajouter_regle_simple(f, ENTETE_CARTE, FOND_ID, c, a.min(crate::ecrans::TUILE_OPACITE));
                 fait = true;
             }

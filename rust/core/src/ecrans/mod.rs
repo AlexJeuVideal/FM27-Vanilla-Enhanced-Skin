@@ -48,11 +48,13 @@ pub mod dynamique;
 pub mod etat_esprit;
 pub mod fiche;
 pub mod finances;
+pub mod gagnants_prix;
 pub mod hierarchie;
 pub mod histoire;
 pub mod honneurs;
 pub(crate) mod match_commun;
 pub mod medical;
+pub mod nxgn;
 pub mod portail;
 pub mod prets;
 pub mod profil_entraineur;
@@ -61,6 +63,7 @@ pub mod rang;
 pub mod rapport_grille;
 pub mod rapport_match;
 pub mod staff;
+pub mod transferts;
 pub mod vision;
 
 /// Option de chaque écran : « moderne » (de base) ou « classique » (l'écran d'avant la v2.36)
@@ -110,6 +113,9 @@ pub const ECRANS: &[Ecran] = &[
     carriere::ECRAN,
     fiche::ECRAN,
     rang::ECRAN,
+    nxgn::ECRAN,
+    transferts::ECRAN,
+    gagnants_prix::ECRAN,
 ];
 
 pub fn ecran(nom: &str) -> Option<&'static Ecran> {

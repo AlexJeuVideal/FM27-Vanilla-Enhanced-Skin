@@ -1371,7 +1371,7 @@ impl P<'_> {
     }
 
     /// le format des notes de FM (2 décimales, virgule de la langue)
-    fn dt_en_note(&mut self, texte: i64, chemin: &str) -> Result<()> {
+    pub(super) fn dt_en_note(&mut self, texte: i64, chemin: &str) -> Result<()> {
         let s = self.source(CELLULE_NOTE.0)?;
         const CIBLE: [&str; 3] = ["m_visualFunction", "m_target", "m_guid"];
         let mut b = s

@@ -6,6 +6,39 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 
 ## Français
 
+### v2.55 (30 décembre 2026)
+
+**Le thème Vanilla Enhanced, refait à neuf (fortement conseillé par AlexJeuVideal)**
+C'est le thème que j'utilise dans ma propre partie, et celui que je te conseille fortement d'essayer. Il garde l'esprit de FM, avec une interface plus sombre et transparente qui laisse voir la couleur de ton club.
+- **La barre du haut prolonge le fond de la page** : dorée chez Nantes, violette sur le Portail, à la couleur du joueur sur sa fiche. Elle suit chaque écran, sans gros bloc de couleur.
+- **Tuiles, panneaux, fiche joueur et barre du haut** ont la même transparence.
+- **Tout ce qui s'ouvre par-dessus** (menus, fenêtres, infobulle du joueur) reste opaque, pour bien lire. En match aussi.
+- **Polygone de la fiche joueur** à la couleur du club.
+- **Première installation** : il est déjà choisi. Tu peux en prendre un autre à cette étape.
+- **Tu as déjà le skin ?** Tes couleurs sont gardées. Pour l'essayer : page Couleurs, puis le thème « Vanilla Enhanced ».
+- **À savoir** : la barre est réglée pour un écran 16:9. Sur un autre format ou une autre taille d'interface, le raccord avec la page peut être décalé.
+
+**Messages**
+- **NXGN et les 50 meilleurs joueurs du monde** : nouvelle présentation. Un podium or, argent et bronze pour les trois premiers, avec leur photo, leurs matchs, buts, passes décisives et note moyenne. Les autres joueurs sont en petites cartes, 5 par ligne, avec leur club et leurs matchs.
+
+**Transferts**
+- **Transferts d'un pays** (par exemple « Arrivées jeunes ») : des cases à cocher pour sélectionner plusieurs joueurs, avec Ctrl + clic ou Ctrl + A.
+
+**Gagnants de prix**
+- **Nouvelle présentation pour tous les prix** (monde, continent, nation, compétition) : un podium or, argent et bronze, puis toutes les saisons en cartes. Un clic sur une saison change le podium.
+- **Onze de l'année et équipe-type de la semaine** : un grand terrain avec la photo des joueurs, et la liste à côté.
+- **But de l'année** : une carte par saison, avec le match et la description du but.
+- **Fond de la compétition** derrière ses prix, quand FM en a un (Premier League, Ligue des champions, Bundesliga…). Visible si l'option « Fond des pages » montre les fonds des compétitions sous licence.
+
+**Nouveau mod facultatif : NxGn (BepInEx)**
+- Deux boutons en bas de ces deux messages : **Superviser tous** et **Ajouter tous à la sélection**. Tu choisis la durée ou la sélection, le mod s'occupe des 50 joueurs.
+- Un joueur qui n'a pas la durée choisie prend l'autre durée proposée par FM. Les joueurs déjà supervisés sont laissés tels quels.
+- Il remplace le bouton « Ajouter à la sélection » que le skin mettait sous chaque joueur.
+- Windows seulement. Linux pas essayé, pas de version Mac.
+
+**App**
+- **Page « BepInEx + mods »** : un interrupteur par mod. Tu actives seulement ceux que tu veux, une fois BepInEx installé.
+
 ### v2.54 (29 décembre 2026)
 
 **Match**
@@ -1794,6 +1827,39 @@ Six écrans du jeu refaits à neuf, dans un même style : des cartes aux couleur
 ---
 
 ## English
+
+### v2.55 (30 December 2026)
+
+**The Vanilla Enhanced theme, fully reworked (strongly recommended by AlexJeuVideal)**
+This is the theme I use in my own save, and the one I strongly recommend you try. It keeps the FM spirit, with a darker, see-through interface that lets your club's colour show.
+- **The top bar continues the page background**: gold at Nantes, purple on the Portal, the player's colour on their profile. It follows every screen, with no big block of colour.
+- **Tiles, panels, player profile and top bar** share the same transparency.
+- **Everything that opens on top** (menus, windows, player tooltip) stays solid, so it is easy to read. In matches too.
+- **Player profile polygon** in the club colour.
+- **First installation**: it is already selected. You can pick another one at that step.
+- **Already have the skin?** Your colours are kept. To try it: Colours page, then the "Vanilla Enhanced" theme.
+- **Good to know**: the bar is set up for a 16:9 screen. With another format or interface size, the join with the page may be slightly off.
+
+**Messages**
+- **NXGN and the 50 best players in the world**: new layout. A gold, silver and bronze podium for the top three, with their photo, appearances, goals, assists and average rating. The other players are shown as small cards, 5 per row, with their club and appearances.
+
+**Transfers**
+- **Transfers of a nation** (for example youth arrivals): checkboxes to select several players, with Ctrl + click or Ctrl + A.
+
+**Award winners**
+- **New layout for every award** (world, continent, nation, competition): a gold, silver and bronze podium, then every season as a card. Click a season to change the podium.
+- **Team of the year and team of the week**: a large pitch with the players' photos, and the list next to it.
+- **Goal of the season**: one card per season, with the match and the description of the goal.
+- **Competition background** behind its awards, when FM has one (Premier League, Champions League, Bundesliga…). Visible if the "Page background" option shows the licensed competitions' backgrounds.
+
+**New optional mod: NxGn (BepInEx)**
+- Two buttons at the bottom of these two messages: **Scout all** and **Add all to shortlist**. You choose the duration or the shortlist, the mod takes care of the 50 players.
+- A player who doesn't have the chosen duration gets the other one FM offers. Players already being scouted are left as they are.
+- It replaces the "Add to shortlist" button the skin used to put under each player.
+- Windows only. Not tested on Linux, no Mac version.
+
+**App**
+- **"BepInEx + mods" page**: one switch per mod. Turn on only the ones you want, once BepInEx is installed.
 
 ### v2.54 (29 December 2026)
 

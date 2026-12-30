@@ -1647,7 +1647,7 @@ def action(d):
         if any(vals.values()) or d.get("continuer") in CONTINUER[1:]:   # theme / club   # texte des barres auto, trait auto (caché)
             cmds.append(_python(lancer.chemin_script("couleurs_interface"), "appliquer",
                                 *(f"{k}={v or 'fm'}" for k, v in vals.items()), "texte=fm", "liseret=auto",
-                                *continuer_arg(d)))
+                                *continuer_arg(d), *touche_arg(d), *polygone_arg(d)))
         if couleur:
             cmds.append(_python(lancer.chemin_script("theme_fond"), "appliquer", couleur,
                                 *([infobulle] if infobulle else []),

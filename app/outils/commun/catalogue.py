@@ -271,6 +271,11 @@ FONCTIONS = {
                                "équipe de la semaine, récompenses, transferts ; coupes : tableau final et phases",
                             en="A competition's page: header with the trophy and the holder, table, matches, stars, team of "
                                "the week, awards, transfers; cups: final bracket and stages"),
+    "gagnants_prix": dict(cat="competition", textes=True,   # v2.55, Rust seulement ; seul sur ses 9 modèles
+                          fr="Gagnants de prix : podium, toutes les saisons en cartes, onze sur un grand terrain, buts de "
+                             "l'année, fond de la compétition derrière",
+                          en="Award winners: podium, every season as a card, team of the year on a large pitch, goals of the "
+                             "season, competition background behind"),
     # --- Finances ---
     "graphes_finances": dict(cat="finances",
                              fr="Graphiques : un point par mois + valeur au survol",
@@ -594,18 +599,18 @@ FONCTIONS = {
                                    "staff dans Insérer colonne), largeur et ordre des colonnes réglables",
                                 en="Assigned Scout / Analyst: custom views (all staff info in Insert column), "
                                    "resizable and movable columns"),
+    "nxgn_podium": dict(cat="recrutement", textes=True,   # v2.55, Rust seulement ; TopPlayerRow gardé pour le mod NxGn
+                        fr="Messages NXGN et 50 meilleurs joueurs du monde : podium des 3 premiers, puis une petite carte par joueur",
+                        en="NXGN and world's 50 best players messages: podium for the top 3, then a small card per player"),
+    "selection_transferts": dict(cat="recrutement",   # v2.55, Rust seulement
+                                 fr="Transferts d'un pays : sélectionner plusieurs joueurs (cases à cocher, Ctrl + clic), comme l'effectif",
+                                 en="A nation's transfers: select several players (checkboxes, Ctrl + click), like the squad"),
     # 2026-11-10, le joueur (à la place d'une carte du monde) ; styles écrits par couleurs_interface (son marqueur)
     "connaissance_couleurs": dict(cat="recrutement",   # de base le 2026-11-14 (le joueur ; tuile encore WIP)
                                   fr="WIP Niveaux de connaissance en couleurs, du rouge (basique) au vert (inégalée) : "
                                      "pays et régions de « Connaissance du monde », recruteurs",
                                   en="WIP Knowledge levels in colour, from red (basic) to green (peerless): "
                                      "« World Knowledge » nations and regions, scouts"),
-    # 2026-11-13, le joueur (né de essai_selection_top50) ; v2 2026-11-14 : un bouton par carte (WIP tant que pas vu)
-    "selection_top50": dict(cat="recrutement",
-                            fr="WIP Messages NXGN et 50 meilleurs joueurs du monde : bouton « Ajouter à la "
-                               "sélection » sous chaque joueur",
-                            en="WIP NXGN and world's 50 best players messages: « Add to shortlist » "
-                               "button under each player"),
     # --- Vues d'AlexJeuVideal (hors_jeu : fichiers hors du jeu, retirés aussi par « Désinstaller tout ») ---
     "vues_alexjeuvideal": dict(cat="vues", hors_jeu=True,   # 2026-11-12, le joueur ; de base 2026-10-31
                                fr="Vues d'AlexJeuVideal, optimisées pour l'affichage Small : Effectif, Tactiques "
@@ -759,6 +764,8 @@ OU = {
     "infobulle_pour_contre": _SURVOL, "infobulle_pieds": _SURVOL,
     "staff_fm24": ("Club > Staff", "Club > Staff"),
     "staff_fiche": ("Fiche staff, survol d'un membre du staff", "Staff profile, hovering a staff member"),
+    "nxgn_podium": ("Messages / Actualités (NXGN, 50 meilleurs joueurs du monde)", "Messages / News (NXGN, world's 50 best players)"),
+    "selection_transferts": ("Page d'un pays ou d'un continent > Transferts", "A nation's or continent's page > Transfers"),
     "etoiles_staff": ("Recrutement > Recrutement du staff (menu des vues, ou clic droit > Insérer colonne)",
                       "Scouting > Staff Recruitment (views menu, or right click > Insert column)"),
     "club_bandeau_installations": ("Club > Vue d'ensemble", "Club > Overview"),
@@ -769,6 +776,8 @@ OU = {
                         "Club > Club History, honours of the club page"),
     "club_vue_ensemble": ("Club > Vue d'ensemble", "Club > Overview"),
     "competition_vue": ("Page d'une compétition > Vue d'ensemble", "A competition's page > Overview"),
+    "gagnants_prix": ("Gagnants de prix (monde, continent, pays, compétition), équipe de la semaine",
+                      "Award winners (world, continent, nation, competition), team of the week"),
     "notes_installations": ("Club > Installations", "Club > Facilities"),
     "club_infobulle_offres": ("Offres de transfert / prêt reçues, colonne Club des tableaux",
                               "Transfer / loan offers received, tables' Club column"),
@@ -828,8 +837,6 @@ OU = {
                             "Scouting > Recruitment Focuses > Assigned Scout / Analyst"),
     "connaissance_couleurs": ("Recrutement > Recrutement > tuile Connaissance du monde",
                               "Scouting > Scouting > World Knowledge tile"),
-    "selection_top50": ("Boîte de réception / Actualités (messages NXGN, top 50 mondial)",
-                        "Inbox / News (NXGN, world top 50 messages)"),
     "rencontres_place_championnat": ("Portail > Calendrier > Rencontres", "Portal > Calendar > Fixtures"),
     "colonne_personnalite": _TABLEAUX, "colonne_temperament": _TABLEAUX, "nation_drapeau_seul": _TABLEAUX, "moral_icone_seule": _TABLEAUX,
     "prochain_match_domicile": ("Barre du haut", "Top bar"),
@@ -907,7 +914,6 @@ ORDRE_SKIN = [
     "connaissance_couleurs",   # passe par couleurs_interface.ecrire_styles (même bundles de styles)
     "club_infobulle_offres", "jeunes_candidats_fm24", "club_amical",
     "rapport_profondeur",   # après club_amical (mêmes menus ClubEntitySubtabs)
-    "selection_top50",   # seul sur TopPlayersInTheWorldNewsStoryBlock : n'importe où
     # seul écrivain de CompetitionSiteBlock(_Cup), CompPlayerStatRow / CompTeamStatRow, modèle de position du 11
     "competition_vue",
     # Kinito : après toutes les fonctions du skin (kinito_vue_equipes après entrainement_equipes)
@@ -936,6 +942,7 @@ ORDRE_SKIN = [
     "ecran_data_hub", "ecran_histoire", "ecran_honneurs", "ecran_club_ensemble", "ecran_vision", "ecran_avant_match",
     "ecran_rapport_match",
     "ecran_data_equipe", "ecran_data_competition",   # après moral_icone_seule, club_amical, rapport_profondeur (SUIVANTS)
+    "nxgn_podium", "selection_transferts", "gagnants_prix",   # seuls sur leurs modèles : n'importe où
     "popup_maj",   # Rust seulement, 2026-12-24 : seul à écrire le bundle du menu principal : n'importe où
     "graphes_finances",   # après les écrans des Finances (FinanceOverviewGraphsBlock) et ecran_club_ensemble (sa courbe)
     # 2026-12-12 : choix Attributs / Polygone / Stats /90 de la fiche, après tout ce qui écrit PlayerAttributesLargeBlock
@@ -1095,7 +1102,9 @@ BLOQUES_MONEYBALL = {"temperament_infos": _RAISON_MB, "colonne_temperament": _RA
                      "kinito_entete_large": _RAISON_MB}   # 2026-12-12 : fiche imposée (sa bande a un polygone)
 
 # zones d'essai : jamais dans le choix 1, retirées au début du choix 1
-ESSAIS = ["essai_noms_installations", "essai_retour_entrainement", "essai_ids_attributs",
+ESSAIS = [  # 2026-12-30 : essai_nxgn_podium, essai_selection_transferts, essai_gagnants_prix : devenus nxgn_podium,
+          # selection_transferts, gagnants_prix (Rust, v2.55)
+          "essai_noms_installations", "essai_retour_entrainement", "essai_ids_attributs",
           # 2026-12-22 : écrans modernes, pizza et Portail devenus ecran_* / pizza_style (Rust, v2.39) ; scripts dans
           # archives\essais (essai_portail_messages : refusé)
           # 2026-12-26 : essai_data_equipe, essai_data_competition, essai_competition, essai_maillot_flocage, essai_popup_maj :
@@ -1111,7 +1120,7 @@ ESSAIS = ["essai_noms_installations", "essai_retour_entrainement", "essai_ids_at
           "essai_salle_trophees",     # 2026-11-09 : bandeau des trophées à la place des Actualités de la page club
           "essai_carte_monde",        # 2026-11-10 : carte de la connaissance du monde, étape 1 (image par sélection féminine)
           "essai_continuer_club",     # 2026-11-11 : bouton Continuer à la couleur du club (comme FM24)
-          "essai_selection_top50",    # 2026-11-13 : devenu recrutement\selection_top50 ; gardé pour retirer l'essai
+          "essai_selection_top50",    # 2026-11-13 : devenu recrutement\selection_top50 (abandonnée) ; gardé pour retirer l'essai
           "essai_salle_honneurs",     # 2026-11-15 : Honneurs du club = salle des trophées (fond IA + étagères)
           "essai_moneyball_sonde",    # 2026-12-09 : sonde du mode Moneyball (poste / type du radar du rapport)
           "essai_comprehension_seances",   # 2026-12-17 : devenu entrainement\comprehension_seances (v11 validé)
@@ -1167,7 +1176,9 @@ ABANDONNES = {"tactiques_stats_saison": "tactiques",   # 2026-11-12 : bloc Saiso
               # MAJ de FM 27.2.0 : FM affiche lui-même les attributs du staff en chiffres et a ses séparateurs
               # de tableaux ; retrait par lancer.abandonnes_marques (RETIRES_PAR_ORIGINE), pas par le script
               "notes_staff": "staff", "colonnes_separateur": "separateur",
-              "couleurs_staff_comme_joueurs": "staff"}
+              "couleurs_staff_comme_joueurs": "staff",
+              # 2026-12-30 (le joueur) : bouton « Ajouter à la sélection » sous chaque joueur NXGN, remplacé par le mod NxGn
+              "selection_top50": "recrutement"}
 
 # rangement du 2026-11-12 : ancien marqueur -> nouveaux (les scripts découpés), fait une fois (lancer.py migrer)
 MIGRATION = {

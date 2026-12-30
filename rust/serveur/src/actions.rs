@@ -11,7 +11,7 @@ use crate::taches::{Sortie, lignes_reponse};
 /// Actions qui écrivent dans le jeu (FM doit être fermé ; `serveur.ECRIT`).
 pub const ECRIT: &[&str] = &[
     "skin", "desinstaller", "appliquer", "reinstaller", "retirer", "option", "fond", "fond_retirer", "couleurs",
-    "couleurs_retirer", "theme", "langue", "joueur_lot", "ecrans", "bepinex_installer", "bepinex_retirer",
+    "couleurs_retirer", "theme", "langue", "joueur_lot", "ecrans", "bepinex_installer", "bepinex_retirer", "mod_activer", "mod_couper",
 ];
 
 /// Couleurs de l'assistant (`serveur.py` : barre, barre2, accent, Tactiques, autres).
@@ -70,7 +70,7 @@ impl Serveur {
                 }
             }
             "statut" if self.travaux.lock().unwrap().is_none() => return None,
-            "reinstaller" | "sauvegarde" | "skin" | "desinstaller" | "statut" | "langue" | "bepinex_installer" | "bepinex_retirer" => {
+            "reinstaller" | "sauvegarde" | "skin" | "desinstaller" | "statut" | "langue" | "bepinex_installer" | "bepinex_retirer" | "mod_activer" | "mod_couper" => {
                 if typ == "reinstaller" && fonction(nom).is_none() && nom != "fiche_fmguru" {
                     return Some((400, json!({"message": "fonction inconnue"})));
                 }
@@ -96,7 +96,7 @@ impl Serveur {
         // appelé directement (tests, outils), l'action est faite telle quelle
         let gardes = self.travaux.lock().unwrap().is_some();
         // le mod doit pouvoir s'enlever même quand le skin est en retard sur FM
-        if gardes && ecrit && typ != "bepinex_retirer" && self.autre_maj_bloque() {
+        if gardes && ecrit && !matches!(typ, "bepinex_retirer" | "mod_couper") && self.autre_maj_bloque() {
             return Some((409, json!({"message": self.tr_app(
                 "Ton FM a été mis à jour mais pas encore le skin : mets le skin à jour, ou accepte le risque sur l'Accueil.",
                 "Your FM was updated but the skin not yet: update the skin, or accept the risk on the Home page.")})));
@@ -137,15 +137,20 @@ impl Serveur {
                 }))
             }
             "bepinex_installer" => self.lancer_tache(
-                &self.tr_app("BepInEx + mod : installation", "BepInEx + mod: installing"),
+                &self.tr_app("BepInEx : installation", "BepInEx: installing"),
                 typ,
                 Box::new(|srv: &Serveur, s: &Sortie| srv.bepinex_installer(s)),
             ),
             "bepinex_retirer" => self.lancer_tache(
-                &self.tr_app("BepInEx + mod : retrait", "BepInEx + mod: removing"),
+                &self.tr_app("BepInEx + mods : retrait", "BepInEx + mods: removing"),
                 typ,
                 Box::new(|srv: &Serveur, s: &Sortie| srv.bepinex_retirer(s)),
             ),
+            "mod_activer" | "mod_couper" => {
+                let activer = typ == "mod_activer";
+                let titre = if activer { self.tr_app("Mod : activation", "Mod: turning on") } else { self.tr_app("Mod : retrait", "Mod: removing") };
+                self.lancer_tache(&titre, typ, Box::new(move |srv: &Serveur, s: &Sortie| srv.mod_basculer(&nom, activer, s)))
+            }
             "sauvegarde" => self.lancer_tache(
                 &self.tr_app("Sauvegarde des fichiers d'origine du jeu", "Backing up the game's original files"),
                 typ,
@@ -314,11 +319,18 @@ impl Serveur {
         }
         let continuer = d["continuer"].as_str().unwrap_or("");
         let choisi = vals.values().any(|v| v.as_str().is_some_and(|x| !x.is_empty())) || matches!(continuer, "theme" | "club");
-        if choisi {
+        // skin déjà coloré : le thème choisi remplace tout (« couleur » absente = pas de thème choisi, rien ne change)
+        let remplace = d.get("couleur").is_some();
+        if choisi || (remplace && self.actif("couleurs_interface")) {
             vals.insert("texte".into(), json!("fm"));
             vals.insert("liseret".into(), json!("auto"));
             if d.get("continuer").is_some() {
                 vals.insert("continuer".into(), json!(if matches!(continuer, "fm" | "theme" | "club") { continuer } else { "auto" }));
+            }
+            for k in ["touche", "touche_long", "touche_force", "polygone"] {
+                if let Some(v) = d.get(k) {
+                    vals.insert(k.into(), v.clone());
+                }
             }
             s.ligne(format!("=== {} ===", self.tr("Couleurs de l'interface", "Interface colours")));
             let (_, rep) = self.action_couleurs(&Value::Object(vals), false);
@@ -336,6 +348,12 @@ impl Serveur {
             }
             s.ligne(format!("=== {} ===", self.tr("Couleur du fond", "Background colour")));
             let (_, rep) = self.action_fond(&f, None);
+            for l in lignes_reponse(&rep) {
+                s.ligne(l);
+            }
+        } else if remplace && self.actif("theme_fond") {
+            s.ligne(format!("=== {} ===", self.tr("Couleur du fond", "Background colour")));
+            let (_, rep) = self.action_fond(&json!({}), None);
             for l in lignes_reponse(&rep) {
                 s.ligne(l);
             }

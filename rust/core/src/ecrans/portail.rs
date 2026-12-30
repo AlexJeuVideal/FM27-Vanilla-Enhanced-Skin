@@ -21,7 +21,7 @@ mod style;
 pub(crate) use infos::NOMBRES;
 pub(crate) use joueurs::{Taille, Top, CLUB_CELLULE};
 pub(crate) use rencontre::texte_inclus;
-pub(crate) use style::{ALTERNEE, CHOISIE};
+pub(crate) use style::{ALTERNEE, CHOISIE, SURVOL};
 mod tuiles;
 
 const VERSION: i64 = 19;

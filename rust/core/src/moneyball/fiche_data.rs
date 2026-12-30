@@ -263,12 +263,16 @@ fn par_nom(t: &Modele, nom: &str, dans: i64) -> Result<i64> {
 }
 
 // ---------------------------------------------------------------- variables et aiguillages
-struct Outils {
+pub(crate) struct Outils {
     var: Value,
     element: Value,
 }
 
 fn outils(a: &Atl) -> Result<Outils> {
+    outils_de(&|m| a.source(m))
+}
+
+pub(crate) fn outils_de(source: &dyn Fn(&str) -> Result<Rc<Ouvert>>) -> Result<Outils> {
     let data = |o: &Ouvert, cle: &str, ok: &dyn Fn(&Value) -> bool| {
         o.t.toutes_refs()
             .filter_map(|q| q.get("data")?.get(cle)?.as_list())
@@ -276,15 +280,15 @@ fn outils(a: &Atl) -> Result<Outils> {
             .find(|v| ok(v))
             .cloned()
     };
-    let var = data(&*a.source("DataHubCheckBoxDropdownRow")?, "ReferenceVariables", &|_| true);
-    let element = data(&*a.source("PortalNewsTimedTile_6x4")?, "BindFunction", &|f| {
+    let var = data(&*source("DataHubCheckBoxDropdownRow")?, "ReferenceVariables", &|_| true);
+    let element = data(&*source("PortalNewsTimedTile_6x4")?, "BindFunction", &|f| {
         f.get("m_target").and_then(|t| t.get("m_guid")).and_then(Value::as_str) == Some(FN_ELEMENT)
     });
     Ok(Outils { var: var.ok_or_else(|| absent("ReferenceVariable"))?, element: element.ok_or_else(|| absent("élément de liste"))? })
 }
 
 impl Outils {
-    fn variable(&self, nom: &str, ty: i64) -> Value {
+    pub(crate) fn variable(&self, nom: &str, ty: i64) -> Value {
         let mut v = self.var.clone();
         v.set("m_type", mapv(&[("id", Value::Int(ty))]));
         v.set("m_initToNull", Value::Int(1));
@@ -293,7 +297,7 @@ impl Outils {
     }
 
     /// « élément n° rang de la liste -> variable »
-    fn element_n(&self, liste: &str, dest: &str, rang: usize) -> Result<Value> {
+    pub(crate) fn element_n(&self, liste: &str, dest: &str, rang: usize) -> Result<Value> {
         let mut f = self.element.clone();
         let mut args = args_fn(&f)?;
         if args.len() < 3 {

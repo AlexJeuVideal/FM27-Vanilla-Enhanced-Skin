@@ -810,6 +810,7 @@ pub fn appliquer_au_jeu(skin: &Path, jeu: &Path, choix: Option<(&str, Option<&st
                 if lueur { ", \"lueur\": true" } else { "" },
             );
             std::fs::write(&marqueur, texte).map_err(|e| Error(format!("marqueur : {e}")))?;
+            crate::couleurs_modeles::fond_barres_au_jeu(jeu, &g, &cfg, false)?;
             msgs.insert(0, format!("fond {couleur}{}{}", if lisse { " (lisse)" } else { "" }, if lueur { " (lueur)" } else { "" }));
             Ok(msgs)
         }
@@ -817,11 +818,11 @@ pub fn appliquer_au_jeu(skin: &Path, jeu: &Path, choix: Option<(&str, Option<&st
             if marqueur.is_file() {
                 std::fs::remove_file(&marqueur).map_err(|e| Error(format!("marqueur : {e}")))?;
             }
-            // comme Python : l'option « competitions » vaut aussi au retrait (écrans à cadre propre)
-            let competitions = crate::options::get(skin, "fond_pages").as_deref() == Some("competitions");
-            cadres_au_jeu(jeu, &g, "origine", competitions)?;
+            // plus de couleur : tous les cadres de FM, même avec l'option « competitions »
+            cadres_au_jeu(jeu, &g, "origine", false)?;
             crate::couleurs_modeles::styles_au_jeu(skin, jeu, &g, &cfg, None)?;
             fonds_ecrire(skin, jeu, &g, None)?;
+            crate::couleurs_modeles::fond_barres_au_jeu(jeu, &g, &cfg, true)?;
             Ok(vec!["fond d'origine".into()])
         }
     }

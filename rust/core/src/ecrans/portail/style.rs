@@ -5,7 +5,7 @@ use super::*;
 /// lignes de liste : nos classes, couleurs des tableaux de FM (suivent le thème)
 pub(crate) const ALTERNEE: &str = "uipicker-portail-fm-v2-alternee";
 pub(crate) const CHOISIE: &str = "uipicker-portail-fm-v2-choisie";
-const SURVOL: &str = "uipicker-portail-fm-v2-survol";
+pub(crate) const SURVOL: &str = "uipicker-portail-fm-v2-survol";
 const MENU: &str = "uipicker-portail-fm-v2-menu";
 /// px, nom de compétition ; au-delà « … »
 const NOM_MAX: f64 = 260.0;
