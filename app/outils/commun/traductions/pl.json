@@ -188,7 +188,6 @@
 "1079": "FM nie przekazuje numeru stadionu do strony klubu: aplikacja tworzy link do każdego zdjęcia, klub po klubie, w « FMVE Stadium Links » (odtwarzane przy każdym sprawdzeniu, bez kopii, nie ruszaj). Każdy link zajmuje miejsce logo rozgrywek o tym samym numerze co klub: numery rozgrywek FM 27 są więc pomijane, żeby nigdy nie zastąpić logo. Jedyne prawdziwe kluby, których to dotyczy: numery 106–122 (azjatyckie reprezentacje, bez strony klubu).",
 "108": "WSZYSTKO WŁĄCZONE I AKTUALNE: wszystko działa tak, jak jest, nic do zrobienia.",
 "1080": "Chcę użyć paczki stadionów z innej strony",
-"1081": "Chcę użyć paczki trofeów z innej strony",
 "1082": "Brak zdjęć stadionów w twoich paczkach (kroki 2–4)",
 "1083": "Brak obrazków trofeów w twoich paczkach (kroki 2–4)",
 "1084": "Jedno zdjęcie = STADIUM + numer stadionu w FM, w .jpg (lub .png), 16:9, najlepiej 1280 x 720, w FMVE Stadium. Przykład: STADIUM5114336.jpg dla Emirates Stadium (Arsenal). Potem « Sprawdź moją instalację » i uruchom ponownie FM: dostanie je każdy klub grający na tym stadionie.",
@@ -215,7 +214,6 @@
 "1103": "W podfolderze FMVE Stadium został 2. config.xml (stara kopia?). Aplikacja go zostawia: usuń go sam, jeśli zdjęcia się nie pokazują.",
 "1104": "Czy aplikacja usuwa moje pliki?",
 "1105": "Rozpakuj go do graphics, do WŁASNEGO folderu (obok FMVE Stadium, nigdy do środka: aplikacja przepisuje config.xml FMVE Stadium), razem z jego config.xml (pakiety sortitoutsi, FM Scout, FM 24…). Nic więcej: aplikacja sama go znajdzie (FM zamknięty, najwyżej 2 minuty, albo od razu przez „Sprawdź moją instalację”) i przypisze każde zdjęcie klubom tego stadionu. Stadion w dwóch pakietach: ten z innej strony ma pierwszeństwo przed FMVE Stadium.",
-"1106": "Rozpakuj go do graphics, do WŁASNEGO folderu (obok FMVE Trophies, nigdy do środka: aplikacja przepisuje config.xml FMVE Trophies), razem z jego config.xml (sortitoutsi, FM Scout…). Nic więcej: aplikacja sama go znajdzie (FM zamknięty, najwyżej 2 minuty, albo od razu przez „Sprawdź moją instalację”). Trofeum w dwóch pakietach: to z innej strony ma pierwszeństwo przed FMVE Trophies.",
 "1107": "TRYB FM GURU: funkcje poza profilem zawodnika wciąż włączone (gra musi pozostać jak w FM) -> „Zainstaluj ponownie” na karcie FM Guru (FM zamknięty):",
 "1108": "Tryb FM Guru (wybrany w Dodatkowych funkcjach): tylko profil zawodnika, reszta gry zostaje jak w FM. Wyłączone, dopóki jest wybrany.",
 "1109": "FM nie przekazuje numeru stadionu stronie klubu: aplikacja przepisuje config.xml FMVE Stadium z jednym wierszem na klub (to samo zdjęcie dla każdego klubu stadionu). Pakiety z innych stron idą przez linki, klub po klubie, w „FMVE Stadium Links” (odtwarzane przy każdym sprawdzeniu, bez kopii, nie ruszaj). Każdy link zajmuje miejsce logo rozgrywek o tym samym numerze co klub: dlatego numery rozgrywek FM 27 są pomijane, więc żadne logo nie zostaje zastąpione. Dotyczy tylko prawdziwych klubów: numery od 106 do 122 (azjatyckie reprezentacje, bez strony klubu).",
@@ -242,11 +240,9 @@
 "1128": "Zastąp je w FMVE Stadium obrazem o tym samym numerze (ta sama nazwa pliku). Zostanie wykryty sam (FM zamknięty, najwyżej 2 minuty, albo od razu przez „Sprawdź moją instalację”), potem uruchom ponownie FM.",
 "1129": "Najbezpieczniej: własny folder w graphics, BEZ „FMVE” w nazwie (np. „Moje stadiony”), z twoimi zdjęciami i plikiem config.xml: jeden wiersz na zdjęcie, from=„nazwa zdjęcia bez rozszerzenia”, to=„graphics/pictures/stadium/<numer stadionu>/background” (ten sam format co pakiety z internetu). Aplikacja nigdy nie zmienia tego folderu, ma on pierwszeństwo przed FMVE Stadium i zostaje bez zmian, gdy aktualizujesz nasz pakiet. W przeciwnym razie: wrzuć STADIUM<numer stadionu>.jpg do FMVE Stadium. Zostanie wykryte samo (FM zamknięty, najwyżej 2 minuty, albo od razu przez „Sprawdź moją instalację”), potem uruchom ponownie FM.",
 "113": "English",
-"1130": "Najbezpieczniej: własny folder w graphics, BEZ „FMVE” w nazwie (np. „Moje trofea”), z twoimi obrazami i plikiem config.xml: jeden wiersz na obraz, from=„nazwa obrazu bez rozszerzenia”, to=„graphics/pictures/comp/<numer>/trophy” (ten sam format co pakiety z internetu). Aplikacja nigdy nie zmienia tego folderu, ma on pierwszeństwo przed FMVE Trophies i zostaje bez zmian, gdy aktualizujesz nasz pakiet. W przeciwnym razie: wrzuć TROPHY<numer>.png do FMVE Trophies. Zostanie wykryty sam (FM zamknięty, najwyżej 2 minuty, albo od razu przez „Sprawdź moją instalację”), potem uruchom ponownie FM.",
 "1131": "Skauting > Skauting > kafelek Wiedza o świecie",
 "1132": "Ustawianie linków dla każdego klubu… (do minuty, nie zamykaj aplikacji)",
 "1133": "Przycisk otwiera MEGA w przeglądarce: pobierz pakiet (plik .rar, którego nazwa zaczyna się od FMVE Stadium; duży plik, to normalne, że trwa). Możesz też użyć pakietu stadionów z innej strony (sortitoutsi, FM Scout…): działa każdy pakiet, którego config.xml ma wiersze to=\"graphics/pictures/stadium/<numer>/background\", obok naszego albo zamiast niego: rozpakuj go do własnego folderu w graphics, nigdy do folderu FMVE.",
-"1134": "Przycisk otwiera MEGA w przeglądarce: pobierz pakiet (plik, którego nazwa zaczyna się od FMVE Trophies). Możesz też użyć pakietu trofeów z innej strony (sortitoutsi, FM Scout…): działa każdy pakiet, którego config.xml ma wiersze to=\"graphics/pictures/comp/<numer>/trophy\", obok naszego albo zamiast niego: rozpakuj go do własnego folderu w graphics, nigdy do folderu FMVE.",
 "1135": "Górny nagłówek: nowa tablica wyników po lewej (herby, kolory strojów), pasek i przyciski wyrównane",
 "1136": "WIP Poziomy wiedzy w kolorze, od czerwonego (podstawowy) do zielonego (niezrównany): kraje i regiony „Wiedzy o świecie”, skauci",
 "1137": "Twoje pakiety nie mają wszystkich trofeów. Bez obrazu FM pokazałby zamiast niego logo rozgrywek: skórka wstawia tam pusty obraz, więc karta zachowuje tylko nazwę i liczbę zwycięstw. Aby dodać swoje trofeum: obraz TROPHY<numer rozgrywek>.png w FMVE Trophies (numer to numer rozgrywek w edytorze FM). Zostanie wykryty sam (FM zamknięty, najwyżej 2 minuty, albo od razu przez „Sprawdź moją instalację”), potem uruchom ponownie FM.",
@@ -2328,5 +2324,9 @@
 "2368": "Zdobywcy nagród (świat, kontynent, kraj, rozgrywki), drużyna tygodnia",
 "2369": "Zdobywcy nagród: podium, każdy sezon na osobnej karcie, drużyna roku na dużym boisku, gole sezonu, tło rozgrywek z tyłu",
 "2370": "Nie przyznano",
-"2371": "lat"
+"2371": "lat",
+"2373": "Chcę użyć paczki trofeów z innej strony (albo: trofeum zastępuje logo rozgrywek)",
+"2372": "Nie zostawiaj tego pakietu w graphics z jego config.xml: FM sam czyta wiersze „comp/<numer>/trophy” i pokazuje trofeum zamiast logo rozgrywek. Zamiast tego, przy zamkniętym FM: 1) wyjmij obrazy TROPHY….png z FMVE Trophies i zachowaj je poza graphics; 2) skopiuj obrazy z pakietu bezpośrednio do FMVE Trophies, bez zmiany nazw (<numer>.png) i BEZ jego config.xml; 3) jeśli folder pakietu jest w graphics, wyjmij go; 4) kliknij „Sprawdź moją instalację”, potem uruchom ponownie FM. Jeśli w tym pakiecie brakuje jakichś rozgrywek: włóż z powrotem ich obraz TROPHY<numer>.png.",
+"2375": "Przycisk otwiera MEGA w przeglądarce: pobierz pakiet (plik, którego nazwa zaczyna się od FMVE Trophies). Wolisz pakiet z innej strony (sortitoutsi, FM Scout…)? Nie wrzucaj go bez zmian do graphics: instrukcja jest w pytaniach na dole strony.",
+"2374": "Wrzuć TROPHY<numer>.png do FMVE Trophies (numer rozgrywek), zastępując obraz o tej samej nazwie, jeśli jest. Trzymaj kopię swoich obrazów gdzie indziej: aktualizacja naszego pakietu może je zastąpić. Zostanie wykryty sam (FM zamknięty, najwyżej 2 minuty, albo od razu przez „Sprawdź moją instalację”), potem uruchom ponownie FM."
 }

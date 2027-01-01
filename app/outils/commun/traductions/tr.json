@@ -188,7 +188,6 @@
 "1079": "FM, stadyum numarasını kulüp sayfasına vermez: uygulama her fotoğrafa kulüp kulüp bir bağlantıyı « FMVE Stadium Links » içine koyar (her kontrolde yeniden oluşturulur, kopya yok, dokunma). Her bağlantı, kulüple aynı numaraya sahip turnuvanın logosunun yerini alır: bu yüzden FM 27 turnuva numaraları yok sayılır, böylece hiçbir logo değiştirilmez. Etkilenen tek gerçek kulüpler: 106 ile 122 arası numaralar (Asya milli takımları, kulüp sayfası yok).",
 "108": "HER ŞEY ETKİN VE GÜNCEL: her şey olduğu gibi çalışıyor, yapılacak bir şey yok.",
 "1080": "Başka bir sitenin stadyum paketini kullanmak istiyorum",
-"1081": "Başka bir sitenin kupa paketini kullanmak istiyorum",
 "1082": "Paketlerinde hiç stadyum fotoğrafı yok (adım 2 ila 4)",
 "1083": "Paketlerinde hiç kupa görseli yok (adım 2 ila 4)",
 "1084": "Bir fotoğraf = STADIUM + FM'deki stadyum numarası, .jpg (veya .png), 16:9, ideal olarak 1280 x 720, FMVE Stadium içinde. Örnek: Emirates Stadium (Arsenal) için STADIUM5114336.jpg. Sonra « Kurulumumu kontrol et » ve FM'yi yeniden başlat: o stadyumda oynayan her kulüp onu alır.",
@@ -215,7 +214,6 @@
 "1103": "FMVE Stadium'un bir alt klasöründe 2. bir config.xml kalmış (eski kopya mı?). Uygulama ona dokunmaz: fotoğraflar görünmüyorsa kendin kaldır.",
 "1104": "Uygulama dosyalarımı siler mi?",
 "1105": "graphics içine, KENDİ klasörüne çıkar (FMVE Stadium'un yanına, asla içine değil: uygulama FMVE Stadium'un config.xml dosyasını yeniden yazar), config.xml dosyasıyla birlikte (sortitoutsi, FM Scout, FM 24 paketleri…). Başka bir şey yapma: uygulama kendisi bulur (FM kapalı, en fazla 2 dakika ya da \"Kurulumumu kontrol et\" ile hemen) ve her fotoğrafı o stadyumun kulüplerine atar. İki pakette olan bir stadyum: diğer sitenin olanı FMVE Stadium'dan önce gelir.",
-"1106": "graphics içine, KENDİ klasörüne çıkar (FMVE Trophies'in yanına, asla içine değil: uygulama FMVE Trophies'in config.xml dosyasını yeniden yazar), config.xml dosyasıyla birlikte (sortitoutsi, FM Scout…). Başka bir şey yapma: uygulama kendisi bulur (FM kapalı, en fazla 2 dakika ya da \"Kurulumumu kontrol et\" ile hemen). İki pakette olan bir kupa: diğer sitenin olanı FMVE Trophies'ten önce gelir.",
 "1107": "FM GURU MODU: oyuncu profili dışındaki özellikler hâlâ etkin (oyun FM'nin kendisi kalmalı) -> FM Guru kartında \"Yeniden kur\" (FM kapalı):",
 "1108": "FM Guru modu (Ek özellikler'de seçili): yalnızca oyuncu profili, oyunun geri kalanı FM'deki gibi kalır. Seçili olduğu sürece devre dışı.",
 "1109": "FM stadyum numarasını kulüp sayfasına vermez: uygulama FMVE Stadium'un config.xml dosyasını kulüp başına bir satırla yeniden yazar (stadyumdaki her kulüp için aynı fotoğraf). Diğer sitelerin paketleri \"FMVE Stadium Links\" içinde kulüp kulüp bağlantılarla geçer (her kontrolde yeniden kurulur, kopya değildir, dokunma). Her bağlantı, kulüple aynı numaraya sahip turnuvanın logosunun yerini alır: bu yüzden FM 27 turnuva numaraları atlanır ve hiçbir logo değişmez. Yalnızca gerçek kulüpler etkilenir: 106 ile 122 arası numaralar (Asya milli takımları, kulüp sayfası yok).",
@@ -242,11 +240,9 @@
 "1128": "FMVE Stadium içinde aynı numaralı (aynı dosya adlı) bir görselle değiştir. Kendiliğinden alınır (FM kapalı, en fazla 2 dakika ya da \"Kurulumumu kontrol et\" ile hemen), sonra FM'yi yeniden başlat.",
 "1129": "En güvenlisi: graphics içinde adında \"FMVE\" OLMAYAN kendi klasörün (ör. \"Stadyumlarım\"), fotoğrafların ve bir config.xml ile: fotoğraf başına bir satır, from=\"uzantısız fotoğraf adı\", to=\"graphics/pictures/stadium/<stadyum numarası>/background\" (internet paketleriyle aynı biçim). Uygulama bu klasörü asla değiştirmez, FMVE Stadium'dan önce gelir ve paketimizi güncellediğinde olduğu gibi kalır. Yoksa: STADIUM<stadyum numarası>.jpg dosyasını FMVE Stadium'a koy. Kendiliğinden alınır (FM kapalı, en fazla 2 dakika ya da \"Kurulumumu kontrol et\" ile hemen), sonra FM'yi yeniden başlat.",
 "113": "English",
-"1130": "En güvenlisi: graphics içinde adında \"FMVE\" OLMAYAN kendi klasörün (ör. \"Kupalarım\"), görsellerin ve bir config.xml ile: görsel başına bir satır, from=\"uzantısız görsel adı\", to=\"graphics/pictures/comp/<numara>/trophy\" (internet paketleriyle aynı biçim). Uygulama bu klasörü asla değiştirmez, FMVE Trophies'ten önce gelir ve paketimizi güncellediğinde olduğu gibi kalır. Yoksa: TROPHY<numara>.png dosyasını FMVE Trophies'e koy. Kendiliğinden alınır (FM kapalı, en fazla 2 dakika ya da \"Kurulumumu kontrol et\" ile hemen), sonra FM'yi yeniden başlat.",
 "1131": "Gözlemcilik > Gözlemcilik > Dünya Bilgisi kutucuğu",
 "1132": "Her kulüp için bağlantılar kuruluyor… (bir dakikaya kadar, uygulamayı kapatma)",
 "1133": "Düğme MEGA'yı tarayıcında açar: paketi indir (adı FMVE Stadium ile başlayan .rar dosyası; büyük dosya, uzun sürmesi normal). Başka bir sitenin stadyum paketini de kullanabilirsin (sortitoutsi, FM Scout…): config.xml dosyasında to=\"graphics/pictures/stadium/<numara>/background\" satırları olan her paket, bizimkinin üstüne ya da yerine çalışır: graphics içinde kendi klasörüne çıkar, asla FMVE klasörünün içine değil.",
-"1134": "Düğme MEGA'yı tarayıcında açar: paketi indir (adı FMVE Trophies ile başlayan dosya). Başka bir sitenin kupa paketini de kullanabilirsin (sortitoutsi, FM Scout…): config.xml dosyasında to=\"graphics/pictures/comp/<numara>/trophy\" satırları olan her paket, bizimkinin üstüne ya da yerine çalışır: graphics içinde kendi klasörüne çıkar, asla FMVE klasörünün içine değil.",
 "1135": "Üst başlık: solda yeni skor tabelası (logolar, forma renkleri), çubuk ve butonlar hizalı",
 "1136": "WIP Bilgi seviyeleri renkli, kırmızıdan (temel) yeşile (eşsiz): \"Dünya Bilgisi\" ülkeleri ve bölgeleri, gözlemciler",
 "1137": "Paketlerinde her kupa yok. Görsel olmadığında FM onun yerine turnuvanın logosunu gösterirdi: skin oraya boş bir görsel koyar, böylece kart yalnızca adını ve kazanma sayısını korur. Kupanı eklemek için: FMVE Trophies içine TROPHY<turnuva numarası>.png görseli (numara, turnuvanın FM editöründeki numarasıdır). Kendiliğinden alınır (FM kapalı, en fazla 2 dakika ya da \"Kurulumumu kontrol et\" ile hemen), sonra FM'yi yeniden başlat.",
@@ -2328,5 +2324,9 @@
 "2368": "Ödül kazananlar (dünya, kıta, ülke, turnuva), haftanın takımı",
 "2369": "Ödül kazananlar: podyum, her sezon bir kartta, büyük sahada yılın takımı, sezonun golleri, arkada turnuvanın arka planı",
 "2370": "Verilmedi",
-"2371": "yaşında"
+"2371": "yaşında",
+"2373": "Başka bir sitenin kupa paketini kullanmak istiyorum (ya da: kupa, turnuva logosunun yerine geçiyor)",
+"2372": "O paketi config.xml dosyasıyla birlikte graphics içinde bırakma: FM \"comp/<numara>/trophy\" satırlarını kendisi okur ve turnuva logosu yerine kupayı gösterir. Bunun yerine, FM kapalıyken: 1) TROPHY….png görsellerini FMVE Trophies'ten çıkar ve graphics dışında sakla; 2) paketin görsellerini, adlarını değiştirmeden (<numara>.png) ve config.xml dosyası OLMADAN doğrudan FMVE Trophies'e kopyala; 3) paketin klasörü graphics içindeyse dışarı çıkar; 4) \"Kurulumumu kontrol et\"e tıkla, sonra FM'yi yeniden başlat. O pakette olmayan bir turnuva için TROPHY<numara>.png görselini geri koy.",
+"2375": "Düğme MEGA'yı tarayıcında açar: paketi indir (adı FMVE Trophies ile başlayan dosya). Başka bir sitenin paketini mi istiyorsun (sortitoutsi, FM Scout…)? Onu olduğu gibi graphics'e koyma: adımlar sayfanın altındaki sorularda.",
+"2374": "TROPHY<numara>.png dosyasını (turnuvanın numarası) FMVE Trophies'e koy; aynı adlı bir görsel varsa onun yerine geçsin. Görsellerinin bir kopyasını başka yerde sakla: paketimizin bir güncellemesi onları değiştirebilir. Kendiliğinden alınır (FM kapalı, en fazla 2 dakika ya da \"Kurulumumu kontrol et\" ile hemen), sonra FM'yi yeniden başlat."
 }

@@ -23,7 +23,7 @@ use crate::value::Value;
 mod donnees;
 
 pub const MARQUEUR: &str = "kinito_cartes_jeunes";
-pub const VERSION: i64 = 38;
+pub const VERSION: i64 = 40;
 pub const BUNDLE_FONCTIONS: &str = "ui-visualfunctions_assets_all.bundle";
 
 // ---------------------------------------------------------------------------------------------- langue de l'app
@@ -245,6 +245,7 @@ const SOURCE_FORMAT: (&str, &str) = ("BoardMemberAtClubSinceCell", "request-name
 const FONCTION_FORMAT: &str = "aeb3536b8c3b6e64b8690d740a14587c";
 const ARG_TEXTE_LIBRE: &str = "SI.VisualScripting.StringVisualArg";
 const TEXTE_PRENOM: &str = "[%person#1-first-no_nick_name]";
+const TEXTE_NOM: &str = "[%person#1-surname-no_nick_name]";
 const NOM_CACHE: &str = "binding.Surname";
 const CL_ICONE_PLACE: &str = "kinito-icone-place";
 const CL_NATION: &str = "kinito-nation";
@@ -268,6 +269,13 @@ const FN_MODELE: &str = "BindSIImage";
 const FN_CONCAT: &str = "BindManagerIconFromSettingsByName";
 const PREFIXE_FN: &str = "UIPickerKinitoCartesDrapeau";
 const NOM_FN: &str = "UIPickerKinitoCartesDrapeau-v1";
+// une fonction de FM citée par rien reçoit le graphe de FN_TEXTE : prénom vide s'il est égal au nom (joueur à nom unique)
+const FN_PRENOM: &str = "10a606aa6815101418303e45de87ae65";
+const NOM_PRENOM_FM: &str = "BindDateSelectorFromLimitedListStaticData";
+const FN_TEXTE: &str = "FormatTextWithArguments";
+const FN_EGAL: &str = "BindStringToVisible";
+const PREFIXE_PRENOM: &str = "UIPickerKinitoCartesPrenom";
+const NOM_PRENOM: &str = "UIPickerKinitoCartesPrenom-v1";
 const DEBUT_DRAPEAU: &str = "nation_flag_";
 const SOURCE_ARGS: (&str, &str) = ("PlayerReportHeaderScoutSection", "ScoutReport");
 const CHEMIN_UNIQUE: &str = "nation.UniqueId";
@@ -283,6 +291,10 @@ const CL_BARRE: &str = "kinito-cartes-barre";
 const CL_CARTE: &str = "kinito-carte";
 const CL_DOS: &str = "kinito-carte-dos";
 const CL_FACE: &str = "kinito-carte-face";
+const CL_PORTE: &str = "kinito-carte-porte";
+/// largeur d'une face qui attend ; jamais 0 : le moteur aplatit un contenu dessiné à l'échelle nulle (seuil 0,001)
+pub(crate) const ECHELLE_FERMEE: f64 = 0.01;
+const GLISSE_FERMEE: f64 = -16.0;
 const CL_ECLAIR: &str = "kinito-eclair";
 const CL_ECLAIR_IN: &str = "kinito-eclair-in";
 const CL_LEV: &str = "kinito-levage";
@@ -1017,6 +1029,8 @@ pub(crate) struct Src {
     pub vrai_drapeau: Option<Value>,
     pub contrat_bouton: Option<P>,
     pub liaison_drapeau: Option<Value>,
+    /// notre fonction du prénom est dans le jeu
+    pub prenom: bool,
     pub nom_bouton: Option<P>,
     pub cat_visible: Option<P>,
     pub cat_texte: Option<P>,
@@ -1734,14 +1748,6 @@ fn texte_ligne(a: &mut Arbre, x: i64, couleur: C4, taille: f64, css: Css, gras: 
     Ok(x)
 }
 
-const OCTETS_NOM_ID: [u8; 6] = [0x58, 0x3d, 0x00, 0x00, 0x01, 0x13];
-
-fn octets_nom() -> Vec<u8> {
-    let mut v = OCTETS_NOM_ID.to_vec();
-    v.extend_from_slice(b"[%person#1-surname]");
-    v
-}
-
 fn octets_personne() -> Vec<u8> {
     let mut v = vec![1, 1, 6];
     v.extend_from_slice(b"person");
@@ -1749,22 +1755,7 @@ fn octets_personne() -> Vec<u8> {
     v
 }
 
-fn texte_balise(a: &mut Arbre, k: &K, parent: i64, octets_id: &[u8], octets_args: &[u8], couleur: C4, taille: f64, css: Css) -> Result<i64> {
-    let p = k.src.role.ok_or_else(|| Error("role".into()))?;
-    let x = seul(a, k.src.tt(p), p.1, parent, None, &[], None)?;
-    let mut tb = a.t().sd(x).and_then(|d| d.get("TextBinding")).cloned().unwrap_or(Value::map());
-    if let Some(vf) = tb.get_mut("m_visualFunction") {
-        let mut args = args_vf(vf);
-        args[0] = valeur(&args[0], octets_id)?;
-        args[1] = valeur(&args[1], octets_args)?;
-        poser_arguments(vf, &args);
-    }
-    a.sd_set(x, "TextBinding", tb);
-    a.sd_set(x, "TextBinding_UxmlAttributeFlags", Value::Int(1));
-    texte_ligne(a, x, couleur, taille, css, true, 7.0)
-}
-
-fn texte_libre(a: &mut Arbre, k: &K, parent: i64, texte: &str, octets_args: &[u8], couleur: C4, taille: f64, css: Css, gras: bool) -> Result<i64> {
+fn texte_libre(a: &mut Arbre, k: &K, parent: i64, texte: &str, octets_args: &[u8], couleur: C4, taille: f64, css: Css, gras: bool, fonction: Option<&str>) -> Result<i64> {
     let p = k.src.role.ok_or_else(|| Error("role".into()))?;
     let x = seul(a, k.src.tt(p), p.1, parent, None, &[], None)?;
     let mut tb = k.src.format.clone().ok_or_else(|| Error("format".into()))?;
@@ -1773,6 +1764,9 @@ fn texte_libre(a: &mut Arbre, k: &K, parent: i64, texte: &str, octets_args: &[u8
         args[0] = valeur(&args[0], &texte_arg(texte))?;
         args[1] = valeur(&args[1], octets_args)?;
         poser_arguments(vf, &args);
+        if let Some(f) = fonction {
+            vf.set("m_target", mapv(vec![("m_guid", s(f))]));
+        }
     }
     a.sd_set(x, "TextBinding", tb);
     a.sd_set(x, "TextBinding_UxmlAttributeFlags", Value::Int(1));
@@ -1782,6 +1776,7 @@ fn texte_libre(a: &mut Arbre, k: &K, parent: i64, texte: &str, octets_args: &[u8
 /// prénom et nom sur deux lignes ; lien = la carte retournée (nom cliquable, souligné au survol)
 pub(crate) fn noms(a: &mut Arbre, k: &K, parent: i64, couleur: C4, css: Css, lien: bool) -> Result<i64> {
     let src = k.src;
+    let fonction = src.prenom.then_some(FN_PRENOM);
     if !lien {
         let base = vec![
             ("flex-direction", s("column")),
@@ -1791,8 +1786,8 @@ pub(crate) fn noms(a: &mut Arbre, k: &K, parent: i64, couleur: C4, css: Css, lie
             ("flex-shrink", n(0.0)),
         ];
         let b = bx(a, src, parent, fus(base, css))?;
-        texte_libre(a, k, b, TEXTE_PRENOM, &octets_personne(), couleur, 12.0, Vec::new(), false)?;
-        texte_balise(a, k, b, &octets_nom(), &octets_personne(), couleur, 13.0, Vec::new())?;
+        texte_libre(a, k, b, TEXTE_PRENOM, &octets_personne(), couleur, 12.0, Vec::new(), false, fonction)?;
+        texte_libre(a, k, b, TEXTE_NOM, &octets_personne(), couleur, 13.0, Vec::new(), true, None)?;
         return Ok(b);
     }
     let base = vec![
@@ -1805,8 +1800,8 @@ pub(crate) fn noms(a: &mut Arbre, k: &K, parent: i64, couleur: C4, css: Css, lie
     ];
     let b = boite(a, src, parent, fus(base, css), &[CL_NOMS], false)?;
     let ligne = || -> Css { vec![("align-self", s("center")), ("max-width", dim(2, 100.0)), ("border-bottom-color", c(couleur))] };
-    let x1 = texte_libre(a, k, b, TEXTE_PRENOM, &octets_personne(), couleur, 12.0, ligne(), false)?;
-    let x2 = texte_balise(a, k, b, &octets_nom(), &octets_personne(), couleur, 13.0, ligne())?;
+    let x1 = texte_libre(a, k, b, TEXTE_PRENOM, &octets_personne(), couleur, 12.0, ligne(), false, fonction)?;
+    let x2 = texte_libre(a, k, b, TEXTE_NOM, &octets_personne(), couleur, 13.0, ligne(), true, None)?;
     for x in [x1, x2] {
         a.ajouter_classe(x, CL_NOM_LIGNE);
     }
@@ -3898,7 +3893,8 @@ fn carte_poser(a: &mut Arbre, src: &Src, lg: &Langue, s0: &Ouvert, style: &str) 
             &[],
             true,
         )?;
-        let face = boite(a, src, corps, fus(plein(), vec![("flex-direction", s("column")), ("align-items", s("center"))]), &[CL_FACE], true)?;
+        let porte = boite(a, src, corps, plein(), &[CL_PORTE], false)?;
+        let face = boite(a, src, porte, fus(plein(), vec![("flex-direction", s("column")), ("align-items", s("center"))]), &[CL_FACE], true)?;
         let msgs = (st.face)(a, &k, face, pal)?;
         if !msgs.is_empty() {
             return Ok(msgs);
@@ -3966,8 +3962,11 @@ fn carte_poser(a: &mut Arbre, src: &Src, lg: &Langue, s0: &Ouvert, style: &str) 
     rs(a, regles_ret(CL_LEV2), vec![pr(ID_SCALE, ech(inv))])?;
     rs(a, one(CL_DOS), with(vec![pr(ID_SCALE, vec![fl(1.0), fl(1.0)])], tr("scale", an.fermer, an.fermer_a, "ease-in")))?;
     rs(a, regles_ret(CL_DOS), vec![pr(ID_SCALE, vec![fl(0.0), fl(1.0)])])?;
-    rs(a, one(CL_FACE), with(vec![pr(ID_SCALE, vec![fl(0.0), fl(1.0)])], tr("scale", an.ouvrir, an.ouvrir_a, "ease-out-back")))?;
+    rs(a, one(CL_FACE), with(vec![pr(ID_SCALE, vec![fl(ECHELLE_FERMEE), fl(1.0)])], tr("scale", an.ouvrir, an.ouvrir_a, "ease-out-back")))?;
     rs(a, regles_ret(CL_FACE), vec![pr(ID_SCALE, vec![fl(1.0), fl(1.0)])])?;
+    // la face revient à sa place d'un coup, juste avant de s'ouvrir
+    rs(a, one(CL_PORTE), with(vec![pr(ID_TRANSLATE, vec![px(GLISSE_FERMEE), px(0.0)])], tr("translate", 0.01, an.ouvrir_a - 0.02, "linear")))?;
+    rs(a, regles_ret(CL_PORTE), vec![pr(ID_TRANSLATE, vec![px(0.0), px(0.0)])])?;
     rs(a, one(CL_ECLAIR), with(vec![pr(ID_OPACITY, vec![fl(0.0)])], tr("opacity", 0.05, an.eclair_a, "linear")))?;
     rs(a, regles_ret(CL_ECLAIR), vec![pr(ID_OPACITY, vec![fl(1.0)])])?;
     rs(a, one(CL_ECLAIR_IN), with(vec![pr(ID_OPACITY, vec![fl(0.85)])], tr("opacity", 0.40, an.eclair_a + 0.05, "linear")))?;
@@ -3983,6 +3982,7 @@ fn carte_poser(a: &mut Arbre, src: &Src, lg: &Langue, s0: &Ouvert, style: &str) 
     let sans = || vec![pr(ID_T_DUREE, vec![sec(0.01)]), pr(ID_T_DELAI, vec![sec(DELAI_DEJA)])];
     rs(a, regles_deja(CL_DOS), with(vec![pr(ID_SCALE, vec![fl(0.0), fl(1.0)])], sans()))?;
     rs(a, regles_deja(CL_FACE), with(vec![pr(ID_SCALE, vec![fl(1.0), fl(1.0)])], sans()))?;
+    rs(a, regles_deja(CL_PORTE), with(vec![pr(ID_TRANSLATE, vec![px(0.0), px(0.0)])], sans()))?;
     regle_pseudo(a, CL_ICONE_CONTRAT, "disabled", vec![pr(ID_OPACITY, vec![fl(0.30)])])?;
     rs(a, one(CL_NOM_LIGNE), vec![pr(ID_PADDING_BAS, vec![px(1.0)]), pr(ID_BORD_BAS, vec![px(0.0)])])?;
     regle_survol(a, CL_NOMS, CL_NOM_LIGNE, vec![pr(ID_PADDING_BAS, vec![px(0.0)]), pr(ID_BORD_BAS, vec![px(1.0)])])?;
@@ -4495,17 +4495,133 @@ fn poser_drapeau(fn_a: &mut Atelier, fn_orig: Option<&Atelier>, donneurs: &[&Ate
     Ok((true, vec![format!("fonction de FM inutilisée {NOM_CIBLE} réécrite : « {DEBUT_DRAPEAU} » + n° du pays -> image")]))
 }
 
-fn retirer_drapeau(fn_a: &mut Atelier, fn_orig: Option<&Atelier>) -> Result<(bool, Vec<String>)> {
+// ---------------------------------------------------------------------------------------------- le prénom (v40)
+
+/// `graphe_prenom` : le graphe de FormatTextWithArguments, qui n'écrit rien quand le texte obtenu est égal au nom
+fn graphe_prenom(modele: &Value, g_egal: &Value, cible: &Value) -> Option<Value> {
+    use crate::kinito_entete_large::{id_neuf, noeuds_classe, rattacher, zero_id};
+    let id = |x: &Value, prise: &str| x.get("data")?.get(prise)?.get("m_id").cloned();
+    let lien = |x: &Value, prise: &str, champ: &str| x.get("data")?.get(prise)?.get(champ).cloned();
+    let twa = noeuds_classe(modele, "BindableWidgetUtils_Text_With_Arguments");
+    let sets = noeuds_classe(modele, "ITextElement_SetText");
+    let brs = noeuds_classe(modele, "GeneralVisualFunction_Branch");
+    let eg = noeuds_classe(g_egal, "GeneralVisualFunction_StringEquals_bool_string_string");
+    if twa.len() != 1 || sets.len() != 2 || brs.len() != 1 || eg.len() != 1 {
+        return None;
+    }
+    let a = twa[0];
+    let sortie = id(a, "m_dataOutString")?;
+    let ecrit: Vec<&Value> = sets.into_iter().filter(|x| lien(x, "m_dataInText", "m_sourceID").as_ref() == Some(&sortie)).collect();
+    if ecrit.len() != 1 || lien(a, "m_execOutExecOutput", "m_destinationID") != id(ecrit[0], "m_execInExecInput") {
+        return None;
+    }
+    let ecrit = ecrit[0];
+    let mut rid = modele.get("references")?.get("RefIds")?.as_list()?.iter().filter_map(|r| r.get("rid").and_then(Value::as_i64)).max()?;
+    let mut seed = 0x2F0B_6E1D_93A7_C458u64;
+    let (parent, pos) = (a.get("data")?.get("m_parentID")?, a.get("data")?.get("m_position")?);
+    let (px_, py) = (pos.get("x")?.as_f64()?, pos.get("y")?.as_f64()?);
+    let mut copier = |x: &Value, dy: f64| -> Option<Value> {
+        rid += 1;
+        let mut c_ = x.clone();
+        c_.set("rid", Value::Int(rid));
+        let d = c_.get_mut("data")?;
+        if let Value::Map(champs) = d {
+            for (_, v) in champs.iter_mut() {
+                if v.get("m_id").is_some() {
+                    v.set("m_id", id_neuf(&mut seed));
+                }
+            }
+        }
+        d.set("m_id", id_neuf(&mut seed));
+        d.set("m_parentID", parent.clone());
+        d.set("m_position", mapv(vec![("x", Value::Float(px_ + 200.0)), ("y", Value::Float(py + dy))]));
+        Some(c_)
+    };
+    let mut nom = copier(a, 200.0)?;
+    let mut egal = copier(eg[0], 400.0)?;
+    let mut br = copier(brs[0], 600.0)?;
+    let mut vide = copier(ecrit, 800.0)?;
+    let poser = |x: &mut Value, prise: &str, champ: &str, v: Value| -> Option<()> {
+        x.get_mut("data")?.get_mut(prise)?.set(champ, v);
+        Some(())
+    };
+    for (x, texte) in [(&mut nom, TEXTE_NOM), (&mut vide, "")] {
+        poser(x, "m_dataInText", "m_sourceID", zero_id())?;
+        poser(x, "m_dataInText", "m_defaultSocketValue", mapv(vec![("m_value", s(texte))]))?;
+    }
+    poser(&mut egal, "m_dataInA", "m_sourceID", sortie)?;
+    poser(&mut egal, "m_dataInB", "m_sourceID", id(&nom, "m_dataOutString")?)?;
+    poser(&mut br, "m_dataInCondition", "m_sourceID", id(&egal, "m_dataOutBoolean")?)?;
+    poser(&mut nom, "m_execOutExecOutput", "m_destinationID", id(&br, "m_execInExecInput")?)?;
+    poser(&mut br, "m_execOutTrue", "m_destinationID", id(&vide, "m_execInExecInput")?)?;
+    poser(&mut br, "m_execOutFalse", "m_destinationID", id(ecrit, "m_execInExecInput")?)?;
+    let mut g = modele.clone();
+    let (rid_a, entree_nom) = (a.get("rid")?.as_i64()?, id(&nom, "m_execInExecInput")?);
+    let neufs = [nom, egal, br, vide];
+    let rids: Vec<Value> = neufs.iter().map(|x| mapv(vec![("rid", x.get("rid").cloned().unwrap_or(Value::None))])).collect();
+    let refs = g.get_mut("references")?.get_mut("RefIds")?.as_list_mut()?;
+    poser(refs.iter_mut().find(|r| r.get("rid").and_then(Value::as_i64) == Some(rid_a))?, "m_execOutExecOutput", "m_destinationID", entree_nom)?;
+    refs.extend(neufs);
+    g.get_mut("m_nodes")?.as_list_mut()?.extend(rids);
+    let ids = |x: &Value| x.get("m_id").and_then(|i| i.get("m_idBytes")).and_then(Value::as_list).map(|l| l.to_vec());
+    rattacher(&mut g, &ids(modele)?, &ids(cible)?);
+    for c_ in ["m_GameObject", "m_Enabled", "m_Script", "m_id"] {
+        g.set(c_, cible.get(c_)?.clone());
+    }
+    g.set("m_Name", s(NOM_PRENOM));
+    g.set("m_name", s(NOM_PRENOM));
+    Some(g)
+}
+
+/// `etat_prenom() == "à jour"` : 26.22 le demande aussi
+pub fn prenom_pose(fn_a: &Atelier) -> Result<bool> {
+    Ok(match crate::kinito_entete_large::container_guid(fn_a, FN_PRENOM)? {
+        Some(pid) => gstr(&fn_a.lire(pid)?, &["m_Name"]) == NOM_PRENOM,
+        None => false,
+    })
+}
+
+/// `poser_prenom` ; false = le prénom reste écrit par la fonction de FM (répété pour un nom unique)
+fn poser_prenom(fn_a: &mut Atelier, fn_orig: Option<&Atelier>, donneurs: &[&Atelier]) -> Result<(bool, Vec<String>)> {
+    use crate::kinito_entete_large::{container_guid, fn_par_nom};
+    let Some(pid) = container_guid(fn_a, FN_PRENOM)? else {
+        return Ok((false, vec![format!("{NOM_PRENOM_FM} absente ; un nom unique restera écrit deux fois")]));
+    };
+    let actuel = fn_a.lire(pid)?;
+    let nm = gstr(&actuel, &["m_Name"]).to_string();
+    if nm == NOM_PRENOM {
+        return Ok((true, vec![]));
+    }
+    if nm != NOM_PRENOM_FM && !nm.starts_with(PREFIXE_PRENOM) {
+        return Ok((false, vec![format!("{NOM_PRENOM_FM} réécrite par une autre fonction ({nm}) ; un nom unique restera écrit deux fois")]));
+    }
+    let cible = fn_orig.and_then(|o| o.lire(pid).ok()).unwrap_or(actuel);
+    let g = match (fn_par_nom(fn_a, FN_TEXTE)?, fn_par_nom(fn_a, FN_EGAL)?) {
+        (Some(modele), Some(egal)) if gstr(&cible, &["m_Name"]) == NOM_PRENOM_FM && cible.get("m_Script") == modele.get("m_Script") => {
+            graphe_prenom(&modele, &egal, &cible)
+        }
+        _ => None,
+    };
+    let Some(g) = g else {
+        return Ok((false, vec![format!("graphe de {FN_TEXTE} ou {FN_EGAL} inattendu ; un nom unique restera écrit deux fois")]));
+    };
+    let _ = fn_a.types_ref_manquants(pid, &g, donneurs);
+    fn_a.poser(pid, g);
+    Ok((true, vec![format!("fonction de FM inutilisée {NOM_PRENOM_FM} réécrite : prénom vide s'il est égal au nom")]))
+}
+
+/// remet d'origine une fonction de FM réécrite par nous (drapeau, prénom)
+fn retirer_fonction(fn_a: &mut Atelier, fn_orig: Option<&Atelier>, guid: &str, prefixe: &str, nom_fm: &str) -> Result<Vec<String>> {
     use crate::kinito_entete_large::container_guid;
-    let Some(pid) = container_guid(fn_a, FN_CIBLE)? else { return Ok((false, vec![])) };
-    if !gstr(&fn_a.lire(pid)?, &["m_Name"]).starts_with(PREFIXE_FN) {
-        return Ok((false, vec![]));
+    let Some(pid) = container_guid(fn_a, guid)? else { return Ok(vec![]) };
+    if !gstr(&fn_a.lire(pid)?, &["m_Name"]).starts_with(prefixe) {
+        return Ok(vec![]);
     }
     let Some(orig) = fn_orig.and_then(|o| o.lire(pid).ok()) else {
-        return Ok((false, vec![format!("{NOM_CIBLE} : pas de sauvegarde d'origine, laissée (vérification des fichiers Steam)")]));
+        return Ok(vec![format!("{nom_fm} : pas de sauvegarde d'origine, laissée (vérification des fichiers Steam)")]);
     };
     fn_a.poser(pid, orig);
-    Ok((true, vec![format!("{NOM_CIBLE} : remise d'origine")]))
+    Ok(vec![format!("{nom_fm} : remise d'origine")])
 }
 
 // ---------------------------------------------------------------------------------------------- commandes
@@ -4568,6 +4684,9 @@ pub fn appliquer(l: &Lecture, fn_a: &mut Atelier, fn_orig: Option<&Atelier>, don
         msgs.push("drapeau : impossible, le logo de la nation est gardé".into());
     }
     let drapeau = src.liaison_drapeau.is_some();
+    let (ok, m_) = poser_prenom(fn_a, fn_orig, donneurs)?;
+    src.prenom = ok;
+    msgs.extend(m_.into_iter().map(|x| format!("prénom : {x}")));
     if carte_a_jour(&o.t, "styles", drapeau) {
         msgs.push(format!("{MODELE_CARTE} : déjà appliqué (les {} styles)", STYLES.len()));
     } else {
@@ -4650,8 +4769,10 @@ pub fn retirer(l: &Lecture, fn_a: &mut Atelier, fn_orig: Option<&Atelier>) -> Re
             }
         }
     }
-    let (_, m_) = retirer_drapeau(fn_a, fn_orig)?;
+    let m_ = retirer_fonction(fn_a, fn_orig, FN_CIBLE, PREFIXE_FN, NOM_CIBLE)?;
     msgs.extend(m_.into_iter().map(|x| format!("drapeau : {x}")));
+    let m_ = retirer_fonction(fn_a, fn_orig, FN_PRENOM, PREFIXE_PRENOM, NOM_PRENOM_FM)?;
+    msgs.extend(m_.into_iter().map(|x| format!("prénom : {x}")));
     if msgs.is_empty() {
         msgs.push("rien à retirer".into());
     }

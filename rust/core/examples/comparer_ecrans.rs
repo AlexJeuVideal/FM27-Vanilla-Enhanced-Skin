@@ -1,6 +1,7 @@
 //! Banc : modèles dont l'arbre (type, nom, classes, style de chaque élément) change entre deux états du jeu, p. ex. 1re pose et
 //! réinstallation (doivent être pareils). <dossier A> <dossier B> [nombre de lignes montrées par modèle]
 use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use fm27_core::{modele::Modele, separateur, styles::Feuille, value::Value, Atelier};
 
 /// Un modèle : (nom, une ligne par élément)
@@ -27,17 +28,25 @@ fn modele(a: &Atelier, p: i64) -> Option<(String, Vec<String>)> {
     Some((nom, l))
 }
 
-fn lire(d: &str) -> BTreeMap<String, Vec<String>> {
+fn lire(d: &str, bundles: &[&str]) -> BTreeMap<String, Vec<String>> {
     let mut out = BTreeMap::new();
-    for b in separateur::VTA {
+    for b in bundles {
         let a = Atelier::ouvrir(&std::path::Path::new(d).join(b)).unwrap();
         let ids = a.paths();
-        // 8 fils par jeu : 14 s -> quelques secondes (2026-12-29) ; morceaux dans l'ordre = même résultat qu'à la suite
-        std::thread::scope(|s| {
-            let fils: Vec<_> = ids.chunks(ids.len().div_ceil(8).max(1))
-                .map(|c| { let a = &a; s.spawn(move || c.iter().filter_map(|p| modele(a, *p)).collect::<Vec<_>>()) }).collect();
-            for f in fils { out.extend(f.join().unwrap()); }
+        // 8 fils par jeu, chacun prend le modèle suivant (les gros ne bloquent pas un morceau) ; remis dans l'ordre = même résultat qu'à la suite
+        let suivant = AtomicUsize::new(0);
+        let mut lus: Vec<(usize, (String, Vec<String>))> = std::thread::scope(|s| {
+            let fils: Vec<_> = (0..8).map(|_| s.spawn(|| {
+                let mut l = vec![];
+                while let Some(p) = { let i = suivant.fetch_add(1, Ordering::Relaxed); ids.get(i).map(|p| (i, *p)) } {
+                    if let Some(m) = modele(&a, p.1) { l.push((p.0, m)) }
+                }
+                l
+            })).collect();
+            fils.into_iter().flat_map(|f| f.join().unwrap()).collect()
         });
+        lus.sort_by_key(|x| x.0);
+        out.extend(lus.into_iter().map(|x| x.1));
     }
     out
 }
@@ -45,7 +54,10 @@ fn lire(d: &str) -> BTreeMap<String, Vec<String>> {
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
     let montre: usize = a.get(2).and_then(|x| x.parse().ok()).unwrap_or(3);
-    let (x, y) = std::thread::scope(|s| { let h = s.spawn(|| lire(&a[0])); (h.join().unwrap(), lire(&a[1])) });
+    // fichier identique des deux côtés = aucun écran changé : pas relu
+    let octets = |d: &str, b: &str| std::fs::read(std::path::Path::new(d).join(b)).unwrap();
+    let bundles: Vec<&str> = separateur::VTA.iter().copied().filter(|b| octets(&a[0], b) != octets(&a[1], b)).collect();
+    let (x, y) = std::thread::scope(|s| { let h = s.spawn(|| lire(&a[0], &bundles)); let y = lire(&a[1], &bundles); (h.join().unwrap(), y) });
     let mut n = 0;
     for (nom, lx) in &x {
         let vide = vec![];
@@ -58,5 +70,5 @@ fn main() {
         for l in ly { *compte.entry(l).or_default() += 1; }
         for (l, k) in compte.iter().filter(|(_, k)| **k != 0).take(montre) { println!("  {k:+} {}", l.chars().take(260).collect::<String>()); }
     }
-    println!("{} modèles, {n} différent(s)", x.len());
+    println!("{} modèles relus dans {} fichier(s) changé(s) sur {}, {n} différent(s)", x.len(), bundles.len(), separateur::VTA.len());
 }

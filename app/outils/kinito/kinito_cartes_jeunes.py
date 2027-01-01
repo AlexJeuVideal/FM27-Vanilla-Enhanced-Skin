@@ -252,7 +252,18 @@ def L(fr, en):
     return m
 
 
-VERSION = 38  # v38 (19/11, Kinito, capture de l'écran de la fiche : « on ne voit pas sa seconde nationalité ») : les
+VERSION = 40  # v40 (30/12, Kinito, v39 vue en jeu « c'est bon », mais « les joueurs qui n'ont qu'un nom l'affichent deux
+#               fois » : Adrián Adrián) : le moteur de texte de FM rend le même mot pour « first » et « surname » quand le
+#               joueur n'a qu'un nom. La ligne du prénom passe par une fonction de FM inutilisée réécrite (FN_PRENOM :
+#               le graphe de FormatTextWithArguments, qui compare le prénom au nom) : rien n'est écrit s'ils sont égaux
+# v39 (30/12, Kinito, capture : des cartes retournées grises, sans papier, bandeau, poste, cadre ni nom) :
+#               la face attendait à une largeur de ZÉRO (scale 0 1). Lu dans le code du jeu : le moteur met à part
+#               l'échelle nulle (|x * y| < 0,001, RenderEvents.UpdateZeroScaling) ; un contenu dessiné avant qu'il l'ait
+#               notée est ramené par l'inverse d'une matrice nulle (aplati), et retourner la carte ne redessine pas ce
+#               contenu. Déduit, pas reproduit. La face attend donc à ECHELLE_FERMEE (1 %), jamais 0, et glissée sous
+#               l'onglet de J (le dos y est transparent à droite de l'onglet : le trait de 1 px s'y verrait).
+#               Et la ligne du NOM sans surnom, comme le prénom depuis la v20 (même capture : « lipe Tíscar "Pezl »)
+# v38 (19/11, Kinito, capture de l'écran de la fiche : « on ne voit pas sa seconde nationalité ») : les
 #               deux chemins de « élément n d'une liste » (nationalites) étaient écrits par chaine() (longueur +
 #               texte : un texte), sans l'octet 1 qui ouvre un chemin de FM (BindingPath : 1, longueur, texte ;
 #               celui de TransferBlockMainFrame, de 26.20 et des projets de 26.22) : FM lisait un chemin illisible,
@@ -483,6 +494,7 @@ SOURCE_FORMAT = ("BoardMemberAtClubSinceCell", "request-name")
 FONCTION_FORMAT = "aeb3536b8c3b6e64b8690d740a14587c"   # FormatTextWithArguments : [texte, arguments]
 ARG_TEXTE_LIBRE = "SI.VisualScripting.StringVisualArg"
 TEXTE_PRENOM = "[%person#1-first-no_nick_name]"   # v20 : le prénom, JAMAIS le surnom (Kinito)
+TEXTE_NOM = "[%person#1-surname-no_nick_name]"     # v39 : la ligne du nom aussi
 NOM_CACHE = "binding.Surname"   # v21 : le texte caché du lien (son infobulle), au lieu de binding.Name (le surnom)
 TYPE_IMAGE_NATION, TYPE_IMAGE_DRAPEAU = 3, 15   # v7 : FM.Graphics.GraphicsUtils.ResourceType : Nation (logo), Flag
 CL_ICONE_PLACE = "kinito-icone-place"
@@ -509,6 +521,14 @@ FN_CONCAT = "BindManagerIconFromSettingsByName"  # un graphe de FM qui a un nœu
 VERSION_FN = 1                                  # la fonction a son numéro à elle (une nouvelle carte ne la refait pas)
 PREFIXE_FN = "UIPickerKinitoCartesDrapeau"
 NOM_FN = f"{PREFIXE_FN}-v{VERSION_FN}"
+# v40 : le prénom, vide quand il est égal au nom. Même recette que le drapeau : une fonction de FM citée par rien (tous
+# les bundles, scènes comprises, fm27-serveur.exe, scripts d'Alex et de Kinito : 30/12) reçoit le graphe d'une autre.
+FN_PRENOM = "10a606aa6815101418303e45de87ae65"  # BindDateSelectorFromLimitedListStaticData
+NOM_PRENOM_FM = "BindDateSelectorFromLimitedListStaticData"
+FN_TEXTE = "FormatTextWithArguments"            # son graphe recopié (celui de texte_libre)
+FN_EGAL = "BindStringToVisible"                 # un graphe de FM qui a un nœud StringEquals (recopié)
+PREFIXE_PRENOM = "UIPickerKinitoCartesPrenom"
+NOM_PRENOM = f"{PREFIXE_PRENOM}-v1"
 DEBUT_DRAPEAU = "nation_flag_"                  # GraphicsUtils.ResolveResourceID, ResourceType.Flag (15)
 SOURCE_ARGS = ("PlayerReportHeaderScoutSection", "ScoutReport")   # un SIText à BindSIText : (clé, chemin), 26.20
 CHEMIN_UNIQUE = "nation.UniqueId"
@@ -522,6 +542,9 @@ PARAM = "person"                   # le jeune, dans la carte (paramètre du mod�
 CL_ZONE, CL_TABLEAU = "kinito-cartes-jeunes", "kinito-tableau-fm"
 CL_BARRE = "kinito-cartes-barre"   # v29 : la barre (« Style », « Tout retourner ») : sa place par une règle de classe
 CL_CARTE, CL_DOS, CL_FACE = "kinito-carte", "kinito-carte-dos", "kinito-carte-face"
+CL_PORTE = "kinito-carte-porte"   # v39 : la boîte qui tient la face (glissée tant que la carte est cachée)
+ECHELLE_FERMEE = 0.01             # v39 : largeur d'une face qui attend ; jamais 0 (seuil du moteur : 0,001)
+GLISSE_FERMEE = -16               # v39 : px, la face qui attend passe sous l'onglet de J (62 px, à gauche)
 CL_ECLAIR, CL_ECLAIR_IN = "kinito-eclair", "kinito-eclair-in"
 CL_LEV, CL_LEV2, CL_REFLET = "kinito-levage", "kinito-levage2", "kinito-reflet"
 CL_HALO, CL_HALO_TAILLE, CL_HALO_IN = "kinito-halo", "kinito-halo-taille", "kinito-halo-in"
@@ -1539,6 +1562,114 @@ def retirer_drapeau():
     return True, [f"{NOM_CIBLE} : remise d'origine"]
 
 
+def graphe_prenom(modele, g_egal, cible):
+    """v40 : typetree de cible refait avec le graphe de FormatTextWithArguments, où le texte obtenu est comparé au nom
+    de famille (un 2e « Text With Arguments » de FM, même argument, texte TEXTE_NOM) : égaux -> SetText(""), sinon
+    SetText(texte), comme FM ; None si un graphe n'a pas la forme attendue"""
+    g = copy.deepcopy(modele)
+    twa = _noeuds(g, "BindableWidgetUtils_Text_With_Arguments")
+    sets, brs = _noeuds(g, "ITextElement_SetText"), _noeuds(g, "GeneralVisualFunction_Branch")
+    eg = _noeuds(g_egal, "GeneralVisualFunction_StringEquals_bool_string_string")
+    if len(twa) != 1 or len(sets) != 2 or len(brs) != 1 or len(eg) != 1:
+        return None
+    a = twa[0]["data"]
+    ecrit = [x for x in sets if x["data"]["m_dataInText"]["m_sourceID"] == a["m_dataOutString"]["m_id"]]
+    if len(ecrit) != 1 or a["m_execOutExecOutput"]["m_destinationID"] != ecrit[0]["data"]["m_execInExecInput"]["m_id"]:
+        return None
+    ecrit = ecrit[0]["data"]
+    rid = max(x["rid"] for x in g["references"]["RefIds"])
+
+    def ajouter(noeud, dy):
+        nonlocal rid
+        rid += 1
+        n = copy.deepcopy(noeud)
+        n["rid"], n["data"]["m_id"] = rid, _id_neuf()
+        for v in n["data"].values():
+            if isinstance(v, dict) and "m_id" in v:
+                v["m_id"] = _id_neuf()
+        n["data"]["m_parentID"] = copy.deepcopy(a["m_parentID"])
+        n["data"]["m_position"] = {"x": a["m_position"]["x"] + 200, "y": a["m_position"]["y"] + dy}
+        g["m_nodes"].append({"rid": rid})
+        g["references"]["RefIds"].append(n)
+        return n["data"]
+
+    def vers(sortie, entree):
+        sortie["m_destinationID"] = copy.deepcopy(entree["m_id"])
+
+    def fixe(entree, texte):
+        entree["m_sourceID"], entree["m_defaultSocketValue"] = copy.deepcopy(ZERO), {"m_value": texte}
+    nom, egal = ajouter(twa[0], 200), ajouter(eg[0], 400)
+    br = ajouter(brs[0], 600)
+    vide = ajouter([x for x in sets if x["data"] is ecrit][0], 800)
+    fixe(nom["m_dataInText"], TEXTE_NOM)
+    egal["m_dataInA"]["m_sourceID"] = copy.deepcopy(a["m_dataOutString"]["m_id"])
+    egal["m_dataInB"]["m_sourceID"] = copy.deepcopy(nom["m_dataOutString"]["m_id"])
+    br["m_dataInCondition"]["m_sourceID"] = copy.deepcopy(egal["m_dataOutBoolean"]["m_id"])
+    fixe(vide["m_dataInText"], "")
+    vers(a["m_execOutExecOutput"], nom["m_execInExecInput"])
+    vers(nom["m_execOutExecOutput"], br["m_execInExecInput"])
+    vers(br["m_execOutTrue"], vide["m_execInExecInput"])
+    vers(br["m_execOutFalse"], ecrit["m_execInExecInput"])
+    ancien, nouveau = modele["m_id"]["m_idBytes"], cible["m_id"]["m_idBytes"]
+
+    def rattacher(x):   # comme graphe_drapeau : tout ce qui est rattaché au modèle l'est à la cible
+        for c, v in (x.items() if isinstance(x, dict) else enumerate(x) if isinstance(x, list) else ()):
+            if c == "m_parentID" and isinstance(v, dict) and v.get("m_idBytes") == ancien:
+                x[c] = {"m_idBytes": list(nouveau)}
+            else:
+                rattacher(v)
+    rattacher(g)
+    for c in ("m_GameObject", "m_Enabled", "m_Script", "m_id"):
+        g[c] = copy.deepcopy(cible[c])
+    g["m_Name"] = g["m_name"] = NOM_PRENOM
+    return g
+
+
+def etat_prenom():
+    fns = _objets(FONCTIONS)
+    obj = fns and fns.get(FN_PRENOM)
+    n = str(obj.read_typetree().get("m_Name", "")) if obj is not None else ""
+    return "introuvable" if not n else "à jour" if n == NOM_PRENOM else \
+        f"ANCIENNE version ({n})" if n.startswith(PREFIXE_PRENOM) else \
+        "d'origine" if n == NOM_PRENOM_FM else f"réécrite par une autre fonction ({n})"
+
+
+def poser_prenom():
+    """v40 : (ok, messages) ; ok faux = le prénom reste écrit par la fonction de FM (répété pour un nom unique)"""
+    e = etat_prenom()
+    if e == "à jour":
+        return True, []
+    if e == "introuvable" or e.startswith("réécrite"):
+        return False, [f"{NOM_PRENOM_FM} : {e} ; un nom unique restera écrit deux fois"]
+    fns = _objets(FONCTIONS)
+    obj = fns[FN_PRENOM]
+    cible = hp.original(FONCTIONS, obj) or obj.read_typetree()
+    modele, egal = _par_nom(fns, FN_TEXTE), _par_nom(fns, FN_EGAL)
+    g = graphe_prenom(modele, egal, cible) if (cible.get("m_Name") == NOM_PRENOM_FM and modele is not None and egal
+                                               is not None and cible["m_Script"] == modele["m_Script"]) else None
+    if g is None:
+        return False, [f"graphe de {FN_TEXTE} ou {FN_EGAL} inattendu ; un nom unique restera écrit deux fois"]
+    for n in types_ref_manquants(obj, g):
+        print(f"{NOM_PRENOM} : type {n} déclaré dans le bundle (recopié)")
+    obj.save_typetree(g)
+    nb._dirty.add(FONCTIONS)
+    return True, [f"fonction de FM inutilisée {NOM_PRENOM_FM} réécrite : prénom vide s'il est égal au nom"]
+
+
+def retirer_prenom():
+    """(changé, messages) : notre fonction du prénom remise d'origine"""
+    fns = _objets(FONCTIONS)
+    obj = fns and fns.get(FN_PRENOM)
+    if obj is None or not str(obj.read_typetree().get("m_Name", "")).startswith(PREFIXE_PRENOM):
+        return False, []
+    orig = hp.original(FONCTIONS, obj)
+    if orig is None:
+        return False, [f"{NOM_PRENOM_FM} : pas de sauvegarde d'origine, laissée (vérification des fichiers Steam)"]
+    obj.save_typetree(orig)
+    nb._dirty.add(FONCTIONS)
+    return True, [f"{NOM_PRENOM_FM} : remise d'origine"]
+
+
 def etat_drapeau():
     fns = _objets(FONCTIONS)
     obj = fns and fns.get(FN_CIBLE)
@@ -1665,6 +1796,7 @@ def sources():
     tkb, _ = out["contrat"] if out.get("contrat") else (None, None)   # v6 : le bouton seul (SIEnabled + SIButton)
     rkb = tkb and first(tkb, lambda r: tkb.name(r) == "CanOfferContract" and typ(tkb, r).endswith("SIEnabled"))
     out["contrat_bouton"] = (tkb, rkb) if rkb is not None else None
+    out["prenom"] = etat_prenom() == "à jour"   # v40 : notre fonction du prénom est dans le jeu (26.22 la lit ici)
     out["liaison_drapeau"] = liaison_drapeau(out)   # v9 : False si un morceau manque (logo de FM gardé, pas bloquant)
     tpn = arbre("PlayerNameWNationalityCell")   # v8 : le BindingRemapper du bouton de nom (ouvre la fiche)
     rpn = tpn and first(tpn, lambda r: typ(tpn, r) == "BindingRemapper" and any(
@@ -1833,7 +1965,8 @@ def texte_balise(k, parent, octets_id, octets_args, couleur, taille, css=None, g
     return _texte_ligne(t, x, couleur, taille, css, gras, mini)
 
 
-def texte_libre(k, parent, texte, octets_args, couleur, taille, css=None, gras=True, mini=7):
+def texte_libre(k, parent, texte, octets_args, couleur, taille, css=None, gras=True, mini=7,
+                fonction=None):
     """v20 : comme texte_balise, mais la liaison de texte est celle d'un texte de FM à FormatTextWithArguments
     (relevée dans sources : BoardMemberAtClubSinceCell), qui passe un TEXTE LIBRE dans le moteur de texte de FM :
     on y met notre texte à balise (ex. « [%person#1-first-no_nick_name] ») et l'argument « person » ; la fonction de
@@ -1847,6 +1980,8 @@ def texte_libre(k, parent, texte, octets_args, couleur, taille, css=None, gras=T
     args = decode_args(vf["m_argumentBytes"])
     args[0][1], args[1][1] = texte_arg(texte), octets_args
     vf["m_argumentBytes"] = encode_args(args)
+    if fonction:   # v40 : mêmes arguments, notre fonction (poser_prenom)
+        tb["m_visualFunction"]["m_target"] = {"m_guid": fonction}
     sd["TextBinding"], sd["TextBinding_UxmlAttributeFlags"] = tb, 1
     return _texte_ligne(t, x, couleur, taille, css, gras, mini)
 
@@ -1877,19 +2012,20 @@ def noms(k, parent, couleur, css=None, lien=False):
     t, src = k.t, k.src
 
     def prenom(bloc, css_ligne=None):
-        return texte_libre(k, bloc, TEXTE_PRENOM, OCTETS_PERSONNE, couleur, 12, css_ligne, gras=False)
+        return texte_libre(k, bloc, TEXTE_PRENOM, OCTETS_PERSONNE, couleur, 12, css_ligne, gras=False,
+                           fonction=FN_PRENOM if src["prenom"] else None)
 
     if not lien:
         bloc = boite(t, src, parent, {"flex-direction": "column", "align-items": "center", "align-self": "stretch",
                                       "height": HAUTEUR_NOMS, "flex-shrink": 0, **(css or {})})
         prenom(bloc)
-        texte_balise(k, bloc, OCTETS_NOM, OCTETS_PERSONNE, couleur, 13)
+        texte_libre(k, bloc, TEXTE_NOM, OCTETS_PERSONNE, couleur, 13)
         return bloc
     bloc = boite(t, src, parent, {"flex-direction": "column", "align-items": "center", "align-self": "center",
                                   "max-width": LARGEUR_NOMS, "height": HAUTEUR_NOMS, "flex-shrink": 0, **(css or {})},
                  [CL_NOMS])
     ligne = {"align-self": "center", "max-width": {"unit": 2, "value": 100.0}, "border-bottom-color": rgba(couleur)}
-    for x in (prenom(bloc, ligne), texte_balise(k, bloc, OCTETS_NOM, OCTETS_PERSONNE, couleur, 13, ligne)):
+    for x in (prenom(bloc, ligne), texte_libre(k, bloc, TEXTE_NOM, OCTETS_PERSONNE, couleur, 13, ligne)):
         t.elem(x)["m_Classes"] = list(t.elem(x).get("m_Classes") or []) + [CL_NOM_LIGNE]
     # v8 (Kinito) : le nom ouvre la fiche du joueur, comme avant : le bouton de nom de FM (PlayerNameButton, dans le
     # BindingRemapper de PlayerNameWNationalityCell), invisible (opacité 0 : il reçoit quand même le clic), posé sur
@@ -3307,7 +3443,8 @@ def carte_poser(o, src, style):
                                      "border-top-right-radius": coin, "border-bottom-left-radius": coin,
                                      "border-bottom-right-radius": coin}, clic=True)
         # 1. la face, dessinée par le style
-        face = boite(t, src, corps, {**PLEIN, "flex-direction": "column", "align-items": "center"}, [CL_FACE],
+        porte = boite(t, src, corps, PLEIN, [CL_PORTE])   # v39
+        face = boite(t, src, porte, {**PLEIN, "flex-direction": "column", "align-items": "center"}, [CL_FACE],
                      clic=True)
         msgs = st["face"](k, face, pal)
         if msgs:
@@ -3352,10 +3489,14 @@ def carte_poser(o, src, style):
     regle_selecteurs(t, [[(".", CL_DOS)]], [(ID_SCALE, "", [(2, 1.0), (2, 1.0)])] + tr("scale", A["fermer"],
                                                                                        A["fermer_a"], "ease-in"))
     regle_selecteurs(t, ret(CL_DOS), [(ID_SCALE, "", [(2, 0.0), (2, 1.0)])])
-    regle_selecteurs(t, [[(".", CL_FACE)]], [(ID_SCALE, "", [(2, 0.0), (2, 1.0)])] + tr("scale", A["ouvrir"],
+    regle_selecteurs(t, [[(".", CL_FACE)]], [(ID_SCALE, "", [(2, ECHELLE_FERMEE), (2, 1.0)])] + tr("scale", A["ouvrir"],
                                                                                         A["ouvrir_a"],
                                                                                         "ease-out-back"))
     regle_selecteurs(t, ret(CL_FACE), [(ID_SCALE, "", [(2, 1.0), (2, 1.0)])])
+    # v39 : la face revient à sa place d'un coup, juste avant de s'ouvrir (elle fait encore 1 px de large)
+    regle_selecteurs(t, [[(".", CL_PORTE)]], [(ID_TRANSLATE, "", [px(GLISSE_FERMEE), px(0)])] + tr(
+        "translate", 0.01, A["ouvrir_a"] - 0.02, "linear"))
+    regle_selecteurs(t, ret(CL_PORTE), [(ID_TRANSLATE, "", [px(0), px(0)])])
     regle_selecteurs(t, [[(".", CL_ECLAIR)]], [(ID_OPACITY, "", [(2, 0.0)])] + tr("opacity", 0.05, A["eclair_a"],
                                                                                   "linear"))
     regle_selecteurs(t, ret(CL_ECLAIR), [(ID_OPACITY, "", [(2, 1.0)])])
@@ -3381,6 +3522,7 @@ def carte_poser(o, src, style):
     sans = [(ID_T_DUREE, "", [s(0.01)]), (ID_T_DELAI, "", [s(DELAI_DEJA)])]
     regle_selecteurs(t, deja(CL_DOS), [(ID_SCALE, "", [(2, 0.0), (2, 1.0)])] + sans)
     regle_selecteurs(t, deja(CL_FACE), [(ID_SCALE, "", [(2, 1.0), (2, 1.0)])] + sans)
+    regle_selecteurs(t, deja(CL_PORTE), [(ID_TRANSLATE, "", [px(0), px(0)])] + sans)   # v39
     # v6 : l'icône de contrat grisée une fois l'offre faite (SIEnabled de FM : désactivée, donc :disabled)
     regle_pseudo(t, CL_ICONE_CONTRAT, "disabled", [(ID_OPACITY, "", [(2, 0.30)])])
     # v10 : le trait sous le nom (comme FM : bordure du bas) : au repos 0 et 1 px de marge, au survol 1 px et 0 de
@@ -3765,6 +3907,9 @@ def cmd_appliquer():
         src["liaison_drapeau"] = False
         print("drapeau : impossible, le logo de la nation est gardé")
     drapeau = bool(src["liaison_drapeau"])
+    src["prenom"], msgs = poser_prenom()   # v40 : avant la carte et 26.22, qui la citent
+    for x in msgs:
+        print(f"prénom : {x}")
     # 1. la carte (la catégorie la cite)
     carte_ok = carte_a_jour(o[3], "styles", drapeau)   # v25 : les 8 styles, quel que soit le style de départ
     if carte_ok:
@@ -3843,6 +3988,10 @@ def cmd_retirer():
     for x in msgs:
         print(f"drapeau : {x}")
     rien = rien and not change
+    change, msgs = retirer_prenom()   # v40
+    for x in msgs:
+        print(f"prénom : {x}")
+    rien = rien and not change
     if rien:
         print("rien à retirer")
         return
@@ -3866,6 +4015,7 @@ def cmd_etat():
     print(f"{MODELE_BLOC} : " + ("introuvable" if ob is None else f"style et révélation déclarés (à jour, v{VERSION})"
                                  if bloc_a_jour(ob[3], style) else "style et révélation PAS déclarés"))
     print(f"fonction du drapeau ({NOM_CIBLE}) : {etat_drapeau()}")
+    print(f"fonction du prénom ({NOM_PRENOM_FM}) : {etat_prenom()}")
     print("réapplication automatique (choix 1) :", "oui" if os.path.exists(MARKER) else "non")
     revelation("etat")   # v30
 

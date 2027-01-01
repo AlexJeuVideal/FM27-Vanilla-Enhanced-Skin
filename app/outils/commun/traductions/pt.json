@@ -188,7 +188,6 @@
 "1079": "O FM não dá o número do estádio para a página do clube: o app coloca um link para cada foto, clube por clube, em « FMVE Stadium Links » (refeito a cada verificação, sem cópia, não mexa). Cada link ocupa o lugar do logo da competição que tem o mesmo número do clube: os números das competições do FM 27 são ignorados, para nunca substituir um logo. Únicos clubes reais afetados: números 106 a 122 (seleções asiáticas, sem página de clube).",
 "108": "TUDO ATIVADO E ATUALIZADO: tudo funciona como está, nada a fazer.",
 "1080": "Quero usar um pack de estádios de outro site",
-"1081": "Quero usar um pack de troféus de outro site",
 "1082": "Nenhuma foto de estádio nos seus packs (passos 2 a 4)",
 "1083": "Nenhuma imagem de troféu nos seus packs (passos 2 a 4)",
 "1084": "Uma foto = STADIUM + número do estádio no FM, em .jpg (ou .png), 16:9, de preferência 1280 x 720, em FMVE Stadium. Exemplo: STADIUM5114336.jpg para o Emirates Stadium (Arsenal). Depois « Verificar minha instalação » e reinicie o FM: todos os clubes que jogam nesse estádio a terão.",
@@ -215,7 +214,6 @@
 "1103": "Sobrou um 2º config.xml numa subpasta de FMVE Stadium (cópia antiga?). O app o deixa lá: remova você mesmo se as fotos não aparecerem.",
 "1104": "O app apaga meus arquivos?",
 "1105": "Extraia em graphics, numa pasta SÓ DELE (ao lado de FMVE Stadium, nunca dentro: o app reescreve o config.xml de FMVE Stadium), com o config.xml dele (pacotes sortitoutsi, FM Scout, FM 24…). Mais nada a fazer: o app encontra sozinho (FM fechado, no máximo 2 minutos, ou na hora com \"Verificar minha instalação\") e associa cada foto aos clubes daquele estádio. Estádio em dois pacotes: o do outro site vem antes de FMVE Stadium.",
-"1106": "Extraia em graphics, numa pasta SÓ DELE (ao lado de FMVE Trophies, nunca dentro: o app reescreve o config.xml de FMVE Trophies), com o config.xml dele (sortitoutsi, FM Scout…). Mais nada a fazer: o app encontra sozinho (FM fechado, no máximo 2 minutos, ou na hora com \"Verificar minha instalação\"). Troféu em dois pacotes: o do outro site vem antes de FMVE Trophies.",
 "1107": "MODO FM GURU: funções fora da ficha do jogador ainda ativadas (o jogo precisa continuar o do FM) -> \"Reinstalar\" no cartão FM Guru (FM fechado):",
 "1108": "Modo FM Guru (escolhido em Funções adicionais): só a ficha do jogador, o resto do jogo continua o do FM. Desativado enquanto ele estiver escolhido.",
 "1109": "O FM não passa o número do estádio para a página do clube: o app reescreve o config.xml de FMVE Stadium com uma linha por clube (a mesma foto para todos os clubes do estádio). Pacotes de outros sites passam por links, clube por clube, em \"FMVE Stadium Links\" (refeito a cada verificação, sem cópia, não mexa). Cada link ocupa o lugar do logo da competição que tem o mesmo número do clube: por isso os números de competição do FM 27 são pulados, assim nenhum logo é substituído. Só afeta clubes reais: números 106 a 122 (seleções asiáticas, sem página de clube).",
@@ -242,11 +240,9 @@
 "1128": "Substitua em FMVE Stadium por uma imagem com o mesmo número (mesmo nome de arquivo). Ela é detectada sozinha (FM fechado, no máximo 2 minutos, ou na hora com \"Verificar minha instalação\"), depois reinicie o FM.",
 "1129": "O mais seguro: uma pasta sua em graphics, SEM \"FMVE\" no nome (ex.: \"Meus estádios\"), com suas fotos e um config.xml: uma linha por foto, from=\"nome da foto sem extensão\", to=\"graphics/pictures/stadium/<número do estádio>/background\" (mesmo formato dos pacotes da internet). O app nunca muda essa pasta, ela vem antes de FMVE Stadium e fica como está quando você atualiza nosso pacote. Senão: coloque STADIUM<número do estádio>.jpg em FMVE Stadium. Ela é detectada sozinha (FM fechado, no máximo 2 minutos, ou na hora com \"Verificar minha instalação\"), depois reinicie o FM.",
 "113": "English",
-"1130": "O mais seguro: uma pasta sua em graphics, SEM \"FMVE\" no nome (ex.: \"Meus troféus\"), com suas imagens e um config.xml: uma linha por imagem, from=\"nome da imagem sem extensão\", to=\"graphics/pictures/comp/<número>/trophy\" (mesmo formato dos pacotes da internet). O app nunca muda essa pasta, ela vem antes de FMVE Trophies e fica como está quando você atualiza nosso pacote. Senão: coloque TROPHY<número>.png em FMVE Trophies. Ela é detectada sozinha (FM fechado, no máximo 2 minutos, ou na hora com \"Verificar minha instalação\"), depois reinicie o FM.",
 "1131": "Observação > Observação > bloco Conhecimento do mundo",
 "1132": "Preparando os links de cada clube… (até um minuto, não feche o app)",
 "1133": "O botão abre o MEGA no seu navegador: baixe o pacote (arquivo .rar cujo nome começa com FMVE Stadium; arquivo grande, é normal demorar). Você também pode usar um pacote de estádios de outro site (sortitoutsi, FM Scout…): qualquer pacote cujo config.xml tenha linhas to=\"graphics/pictures/stadium/<número>/background\" funciona, junto com o nosso ou no lugar dele: extraia numa pasta própria em graphics, nunca dentro da pasta FMVE.",
-"1134": "O botão abre o MEGA no seu navegador: baixe o pacote (arquivo cujo nome começa com FMVE Trophies). Você também pode usar um pacote de troféus de outro site (sortitoutsi, FM Scout…): qualquer pacote cujo config.xml tenha linhas to=\"graphics/pictures/comp/<número>/trophy\" funciona, junto com o nosso ou no lugar dele: extraia numa pasta própria em graphics, nunca dentro da pasta FMVE.",
 "1135": "Cabeçalho superior: novo placar à esquerda (escudos, cores do uniforme), barra e botões alinhados",
 "1136": "WIP Níveis de conhecimento em cores, do vermelho (básico) ao verde (inigualável): países e regiões do \"Conhecimento do mundo\", olheiros",
 "1137": "Seus pacotes não têm todos os troféus. Sem imagem, o FM mostraria no lugar o logo da competição: a skin coloca ali uma imagem vazia, então o cartão só mantém o nome e o número de títulos. Para adicionar seu troféu: uma imagem TROPHY<número da competição>.png em FMVE Trophies (o número é o da competição no editor do FM). Ela é detectada sozinha (FM fechado, no máximo 2 minutos, ou na hora com \"Verificar minha instalação\"), depois reinicie o FM.",
@@ -2328,5 +2324,9 @@
 "2368": "Vencedores de prémios (mundo, continente, país, competição), equipa da semana",
 "2369": "Vencedores de prémios: pódio, cada época num cartão, onze do ano num campo grande, golos do ano, fundo da competição atrás",
 "2370": "Não atribuído",
-"2371": "anos"
+"2371": "anos",
+"2373": "Quero usar um pack de troféus de outro site (ou: o troféu substitui o logo da competição)",
+"2372": "Não deixe esse pacote em graphics com o config.xml dele: o próprio FM lê as linhas \"comp/<número>/trophy\" e mostra o troféu no lugar do logo da competição. Em vez disso, com o FM fechado: 1) tire as imagens TROPHY….png de FMVE Trophies e guarde-as fora de graphics; 2) copie as imagens do pacote diretamente para FMVE Trophies, sem mudar os nomes (<número>.png) e SEM o config.xml dele; 3) se a pasta do pacote estiver em graphics, tire-a de lá; 4) clique em \"Verificar minha instalação\" e reinicie o FM. Se faltar uma competição nesse pacote: coloque de volta a imagem TROPHY<número>.png dela.",
+"2375": "O botão abre o MEGA no seu navegador: baixe o pacote (arquivo cujo nome começa com FMVE Trophies). Prefere um pacote de outro site (sortitoutsi, FM Scout…)? Não o coloque como está em graphics: os passos estão nas perguntas, no fim da página.",
+"2374": "Coloque TROPHY<número>.png em FMVE Trophies (o número da competição), no lugar da imagem com o mesmo nome, se houver. Guarde uma cópia das suas imagens em outro lugar: uma atualização do nosso pacote pode substituí-las. Ela é detectada sozinha (FM fechado, no máximo 2 minutos, ou na hora com \"Verificar minha instalação\"), depois reinicie o FM."
 }

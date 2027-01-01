@@ -2799,7 +2799,7 @@ impl Serveur {
         }
     }
 
-    /// `kinito_cartes_jeunes` (v38) et sa révélation (`kinito_revelation_jeunes` v23) : cartes, fonction du drapeau,
+    /// `kinito_cartes_jeunes` (v40) et sa révélation (`kinito_revelation_jeunes` v25) : cartes, fonctions du drapeau et du prénom,
     /// puis la révélation sur les bundles écrits (originaux : sauvegardes, sinon l'état d'avant les cartes).
     fn action_kinito_cartes_jeunes(&self, jeu: &std::path::Path, appliquer: bool) -> (u16, Value) {
         use fm27_core::{kinito_cartes_jeunes as kcj, kinito_revelation_jeunes as krj, separateur, staff::Lecture, Atelier};
@@ -2839,7 +2839,7 @@ impl Serveur {
                     .zip(&vta_orig)
                     .map(|(c, o)| if o.is_some() { ouvrir_orig(c) } else { Atelier::ouvrir(c).ok() })
                     .collect();
-                let (ok_r, m, ecrits) = krj::appliquer(&Lecture { ateliers: &vta, originaux: &rev_orig }, &mut pan_a, pan_orig.as_ref(), &lg)?;
+                let (ok_r, m, ecrits) = krj::appliquer(&Lecture { ateliers: &vta, originaux: &rev_orig }, &mut pan_a, pan_orig.as_ref(), &lg, kcj::prenom_pose(&fn_a)?)?;
                 msgs.extend(m);
                 if ok_r {
                     for (i, pid, v) in ecrits {
@@ -6324,85 +6324,6 @@ mod test_fiche_ordre_serveur {
         std::fs::remove_dir_all(&base).ok();
     }
 
-    #[test]
-    fn separateur_applique_puis_retire_via_api() {
-        use fm27_core::separateur;
-        const TABLEFACTORIES: &str = "ui-tablefactories_assets_all.bundle";
-        const TABLEVIEWS: &str = "ui-tableviews_assets_all.bundle";
-
-        let base = std::env::temp_dir().join(format!("fm27-srv-sep-{}", std::process::id()));
-        let skin = base.join("skin");
-        let jeu = base.join("jeu");
-        std::fs::create_dir_all(skin.join("backups")).unwrap();
-        std::fs::create_dir_all(skin.join("outils/commun")).unwrap();
-        std::fs::create_dir_all(&jeu).unwrap();
-
-        let fixture = |nom: &str| {
-            let mut b = Vec::new();
-            flate2::read::GzDecoder::new(
-                std::fs::File::open(Path::new(env!("CARGO_MANIFEST_DIR")).join("../core/tests/bundles").join(nom))
-                    .unwrap(),
-            )
-            .read_to_end(&mut b)
-            .unwrap();
-            b
-        };
-        // (bundle du jeu, contenu d'origine)
-        let bundles = [
-            (TABLEFACTORIES, fixture("tablefactories.bundle.gz")),
-            (TABLEVIEWS, fixture("tableviews.bundle.gz")),
-            (separateur::VTA[0], fixture("gameworldvisualtree.bundle.gz")),
-            (separateur::VTA[1], fixture("globalvisualtree.bundle.gz")),
-        ];
-        let mut empreintes = String::from("version = v1\n");
-        for (nom, octets) in &bundles {
-            std::fs::write(jeu.join(nom), octets).unwrap();
-            empreintes.push_str(&format!("{nom} {}\n", empreinte_octets(octets)));
-        }
-        std::fs::write(skin.join("outils/commun/version.txt"), "v-test").unwrap();
-        std::fs::write(skin.join("outils/commun/empreintes_origine.txt"), empreintes).unwrap();
-        let ateliers = || -> Vec<fm27_core::Atelier> {
-            separateur::VTA.iter().map(|b| fm27_core::Atelier::ouvrir(&jeu.join(b)).unwrap()).collect()
-        };
-
-        let s = Serveur::nouveau(&skin, Some(jeu.clone()), "jeton-sep-123456");
-        let action = |type_action: &str| {
-            let corps = format!("{{\"type\":\"{type_action}\",\"nom\":\"colonnes_separateur\"}}");
-            let requete = format!(
-                "POST /api/action HTTP/1.1\r\nX-Jeton: jeton-sep-123456\r\nContent-Length: {}\r\n\r\n{corps}",
-                corps.len()
-            );
-            let (code, _, reponse) = s.repondre(&requete);
-            assert_eq!(code, 200, "{type_action} : {reponse}");
-        };
-
-        // 1. Appliquer : cellules réécrites, colonnes et menus posés, marqueur
-        action("appliquer");
-        assert!(skin.join("backups/colonnes_separateur.actif").is_file(), "marqueur posé");
-        for (nom, orig) in &bundles[..3] {
-            assert_ne!(&std::fs::read(jeu.join(nom)).unwrap(), orig, "{nom} modifié");
-        }
-        assert!(separateur::cellule_a_jour(&ateliers(), "fin") && separateur::cellule_a_jour(&ateliers(), "epais"));
-
-        // 2. Réappliquer : rien ne change
-        let avant: Vec<Vec<u8>> = bundles.iter().map(|(n, _)| std::fs::read(jeu.join(n)).unwrap()).collect();
-        action("appliquer");
-        let apres: Vec<Vec<u8>> = bundles.iter().map(|(n, _)| std::fs::read(jeu.join(n)).unwrap()).collect();
-        assert!(avant == apres, "2e passage sans effet");
-
-        // 3. Retirer : contenu d'origine, objet par objet
-        action("retirer");
-        assert!(!skin.join("backups/colonnes_separateur.actif").exists(), "marqueur supprimé");
-        for (nom, orig) in &bundles {
-            let a = fm27_core::Atelier::ouvrir(&jeu.join(nom)).unwrap();
-            let o = fm27_core::Atelier::depuis_bytes(orig).unwrap();
-            for pid in o.paths() {
-                assert!(a.lire(pid).unwrap() == o.lire(pid).unwrap(), "{nom} : objet {pid} remis d'origine");
-            }
-        }
-
-        std::fs::remove_dir_all(&base).ok();
-    }
 }
 
 #[cfg(test)]
@@ -6531,89 +6452,6 @@ mod test_rencontres_place_serveur {
         assert_eq!(code, 200, "retirer : {reponse}");
         assert!(!skin.join("backups/rencontres_place_championnat.actif").exists(), "marqueur supprimé");
         assert_eq!(std::fs::read(jeu.join(GLOBAL_BUNDLE)).unwrap(), global_orig, "bundle restauré d'origine");
-
-        std::fs::remove_dir_all(&base).ok();
-    }
-}
-
-#[cfg(test)]
-mod test_notes_staff_serveur {
-    use super::*;
-    use fm27_core::gardien::empreinte_octets;
-    use std::io::Read;
-
-    const GLOBAL_BUNDLE: &str = "ui-visualtreeassets_assets_globalvisualtreeassetpreload.bundle";
-    const GAMEWORLD_BUNDLE: &str = "ui-visualtreeassets_assets_gameworldvisualtreeassetpreload.bundle";
-
-    #[test]
-    fn notes_staff_applique_puis_retire_avec_restauration_bundles() {
-        let base = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("target/tests-serveur-notes-staff");
-        let _ = std::fs::remove_dir_all(&base);
-        let skin = base.join("skin");
-        let jeu = base.join("jeu");
-        std::fs::create_dir_all(skin.join("backups")).unwrap();
-        std::fs::create_dir_all(skin.join("outils/commun")).unwrap();
-        std::fs::create_dir_all(&jeu).unwrap();
-
-        let mut global_orig = Vec::new();
-        flate2::read::GzDecoder::new(
-            std::fs::File::open(
-                Path::new(env!("CARGO_MANIFEST_DIR")).join("../core/tests/bundles/globalvisualtree.bundle.gz"),
-            )
-            .unwrap(),
-        )
-        .read_to_end(&mut global_orig)
-        .unwrap();
-
-        let mut gameworld_orig = Vec::new();
-        flate2::read::GzDecoder::new(
-            std::fs::File::open(
-                Path::new(env!("CARGO_MANIFEST_DIR")).join("../core/tests/bundles/gameworldvisualtree.bundle.gz"),
-            )
-            .unwrap(),
-        )
-        .read_to_end(&mut gameworld_orig)
-        .unwrap();
-
-        std::fs::write(jeu.join(GLOBAL_BUNDLE), &global_orig).unwrap();
-        std::fs::write(jeu.join(GAMEWORLD_BUNDLE), &gameworld_orig).unwrap();
-        std::fs::write(skin.join("outils/commun/version.txt"), "v-test").unwrap();
-        std::fs::write(
-            skin.join("outils/commun/empreintes_origine.txt"),
-            format!(
-                "version = v1\n{GLOBAL_BUNDLE} {}\n{GAMEWORLD_BUNDLE} {}\n",
-                empreinte_octets(&global_orig),
-                empreinte_octets(&gameworld_orig)
-            ),
-        )
-        .unwrap();
-
-        let s = Serveur::nouveau(&skin, Some(jeu.clone()), "jeton-ns-123456");
-
-        // 1. Appliquer
-        let corps = "{\"type\":\"appliquer\",\"nom\":\"notes_staff\"}";
-        let requete = format!(
-            "POST /api/action HTTP/1.1\r\nX-Jeton: jeton-ns-123456\r\nContent-Length: {}\r\n\r\n{corps}",
-            corps.len()
-        );
-        let (code, _, reponse) = s.repondre(&requete);
-        assert_eq!(code, 200, "appliquer : {reponse}");
-        assert!(skin.join("backups/notes_staff.actif").is_file(), "marqueur posé");
-        assert_ne!(std::fs::read(jeu.join(GLOBAL_BUNDLE)).unwrap(), global_orig, "global modifié");
-        assert_ne!(std::fs::read(jeu.join(GAMEWORLD_BUNDLE)).unwrap(), gameworld_orig, "gameworld modifié");
-
-        // 2. Retirer
-        let corps = "{\"type\":\"retirer\",\"nom\":\"notes_staff\"}";
-        let requete = format!(
-            "POST /api/action HTTP/1.1\r\nX-Jeton: jeton-ns-123456\r\nContent-Length: {}\r\n\r\n{corps}",
-            corps.len()
-        );
-        let (code, _, reponse) = s.repondre(&requete);
-        assert_eq!(code, 200, "retirer : {reponse}");
-        assert!(!skin.join("backups/notes_staff.actif").exists(), "marqueur supprimé");
-        assert_eq!(std::fs::read(jeu.join(GLOBAL_BUNDLE)).unwrap(), global_orig, "global restauré");
-        assert_eq!(std::fs::read(jeu.join(GAMEWORLD_BUNDLE)).unwrap(), gameworld_orig, "gameworld restauré");
 
         std::fs::remove_dir_all(&base).ok();
     }

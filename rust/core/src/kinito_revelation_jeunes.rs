@@ -25,7 +25,7 @@ use crate::uiargs::{arg_type, write_varint};
 use crate::value::Value;
 
 pub const MARQUEUR: &str = "kinito_revelation_jeunes";
-pub const VERSION: i64 = 23;
+pub const VERSION: i64 = 25;
 pub const BUNDLE_PANNEAUX: &str = "ui-panelids_assets_all.bundle";
 const PREFIXE: &str = "UIPickerKinito-revelation-jeunes";
 const FENETRE: &str = "EndOfDemoDialog";
@@ -977,7 +977,7 @@ fn regles_items(a: &mut Arbre, st: &str, declencheur: &str, a_: &str, b_: &str, 
             rr(a, un(&bb), avec(vec![pr(cj::ID_TRANSLATE, vec![px(0.0), px(6.0)])], tr("translate", 0.20, *d, "ease-out")))?;
             rr(a, deux(declencheur, &bb), vec![pr(cj::ID_TRANSLATE, vec![px(0.0), px(0.0)])])?;
         } else if anim == "retourne" {
-            rr(a, un(&bb), avec(vec![pr(cj::ID_SCALE, vec![fl(0.0), fl(1.0)])], tr("scale", 0.35, *d, "ease-out")))?;
+            rr(a, un(&bb), avec(vec![pr(cj::ID_SCALE, vec![fl(cj::ECHELLE_FERMEE), fl(1.0)])], tr("scale", 0.35, *d, "ease-out")))?;
             rr(a, deux(declencheur, &bb), vec![pr(cj::ID_SCALE, vec![fl(1.0), fl(1.0)])])?;
         }
     }
@@ -1016,7 +1016,7 @@ fn regles_entree(a: &mut Arbre, st: &str) -> Result<()> {
             rr(a, deux(o, &e3), vec![rot(0.0)])?;
         }
         "a" => {
-            rr(a, un(&e2), avec(vec![pr(cj::ID_SCALE, vec![fl(0.0), fl(1.0)])], tr("scale", 0.50, 0.0, "ease-out")))?;
+            rr(a, un(&e2), avec(vec![pr(cj::ID_SCALE, vec![fl(cj::ECHELLE_FERMEE), fl(1.0)])], tr("scale", 0.50, 0.0, "ease-out")))?;
             rr(a, deux(o, &e2), vec![pr(cj::ID_SCALE, vec![fl(1.0), fl(1.0)])])?;
         }
         "l" => {
@@ -1653,7 +1653,7 @@ fn regles_ouverture(a: &mut Arbre, st: &str) -> Result<()> {
     match st {
         "d" | "a" => {
             anim(a, &clx(st, "id"), ech(1.0, 1.0), ech(0.0, 1.0), "scale", an.fermer, d, "ease-in")?;
-            anim(a, &clx(st, "if"), ech(0.0, 1.0), ech(1.0, 1.0), "scale", an.ouvrir, an.ouvrir_a - 0.05, "ease-out")?;
+            anim(a, &clx(st, "if"), ech(cj::ECHELLE_FERMEE, 1.0), ech(1.0, 1.0), "scale", an.ouvrir, an.ouvrir_a - 0.05, "ease-out")?;
             if st == "a" {
                 anim(a, &clx(st, "ie"), op(0.0), op(0.9), "opacity", 0.08, an.eclair_a - 0.05, "linear")?;
                 anim(a, &clx(st, "ie-o"), op(1.0), op(0.0), "opacity", 0.40, an.eclair_a + 0.05, "linear")?;
@@ -2486,13 +2486,14 @@ fn curseur_fm(l: &Lecture, src: &mut Src) -> Result<Option<(usize, i64)>> {
 // ---------------------------------------------------------------------------------------------- commandes
 
 /// `cmd_appliquer` (sur les bundles où les cartes viennent d'être posées) ; ok faux = rien n'est écrit
-pub fn appliquer(l: &Lecture, pan_a: &mut Atelier, pan_orig: Option<&Atelier>, lg: &Langue) -> Result<(bool, Vec<String>, Vec<Ecrit>)> {
+pub fn appliquer(l: &Lecture, pan_a: &mut Atelier, pan_orig: Option<&Atelier>, lg: &Langue, prenom: bool) -> Result<(bool, Vec<String>, Vec<Ecrit>)> {
     let mut msgs = Vec::new();
     let mut ecrits = Vec::new();
     if !evenements_ok() {
         return Ok((false, vec!["révélation des jeunes : format d'événement inattendu, rien n'est changé".into()], ecrits));
     }
     let mut src = Src::lire(l)?;
+    src.prenom = prenom;
     src.lire_nat(l)?;
     let (x, m22) = sources22(l, &mut src)?;
     let mut manque: Vec<&str> = src.manque();

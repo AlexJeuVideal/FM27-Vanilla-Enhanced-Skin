@@ -6,6 +6,15 @@ Installation : voir `LISEZMOI.txt` / Installation: see `LISEZMOI.txt`.
 
 ## Français
 
+### v2.56 (1er janvier 2027)
+
+**App**
+- **Page Trophées** : l'aide explique maintenant comment utiliser un pack de trophées d'un autre site (sortitoutsi, FM Scout…) sans que le trophée remplace le logo de la compétition.
+
+**Ajouts de Kinito**
+- **Cartes des jeunes** : une carte retournée pouvait rester grise et presque vide. C'est corrigé.
+- **Cartes des jeunes : les noms** : le surnom ne s'affiche plus sur la ligne du nom, et un joueur qui n'a qu'un nom ne l'a plus écrit deux fois.
+
 ### v2.55 (30 décembre 2026)
 
 **Le thème Vanilla Enhanced, refait à neuf (fortement conseillé par AlexJeuVideal)**
@@ -1827,6 +1836,15 @@ Six écrans du jeu refaits à neuf, dans un même style : des cartes aux couleur
 ---
 
 ## English
+
+### v2.56 (1 January 2027)
+
+**App**
+- **Trophies page**: the help now explains how to use a trophy pack from another site (sortitoutsi, FM Scout…) without the trophy replacing the competition's logo.
+
+**Kinito's additions**
+- **Youth intake cards**: a flipped card could stay grey and almost empty. This is fixed.
+- **Youth intake cards: names**: the nickname no longer shows on the surname line, and a player with a single name no longer has it written twice.
 
 ### v2.55 (30 December 2026)
 

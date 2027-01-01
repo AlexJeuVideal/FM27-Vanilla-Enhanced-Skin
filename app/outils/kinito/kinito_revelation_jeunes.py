@@ -104,7 +104,10 @@ import kinito_cartes_jeunes as cj  # noqa: E402  (les cartes 26.19 et leurs outi
 
 L = cj.L   # v20 : le texte de la langue de l'app, qui garde son français (la clé de ses traductions, cj.TRADUCTIONS)
 
-VERSION = 23  # v23 (19/11) : rien de neuf ici ; les autres nationalités viennent enfin (26.19 v38 : leurs chemins
+VERSION = 25  # v25 (30/12) : un nom unique n'est plus écrit deux fois (cj.noms, 26.19 v40)
+# v24 (30/12) : plus rien n'attend à une largeur de 0 (cj.ECHELLE_FERMEE : voir 26.19 v39), et le nom
+#               de famille sans surnom (cj.noms)
+# v23 (19/11) : rien de neuf ici ; les autres nationalités viennent enfin (26.19 v38 : leurs chemins
 #               étaient mal écrits). Sans ce numéro, la fenêtre se dirait « déjà appliquée » et garderait la faute
 # v22 (19/11, Kinito, capture de l'écran de la fiche : « il faut ajouter la nationalité du joueur, toutes
 #               ses nationalités d'ailleurs s'il en a plusieurs ») : sous le nom et le poste, la nation du jeune puis ses
@@ -887,7 +890,7 @@ def regles_items(t, s, declencheur, a_, b_, v_, delais, duree=None):
             R(t, [[(".", B)]], [(cj.ID_TRANSLATE, "", [px(0), px(6)])] + tr("translate", 0.20, d, "ease-out"))
             R(t, [[(".", declencheur), (".", B)]], [(cj.ID_TRANSLATE, "", [px(0), px(0)])])
         elif anim == "retourne":
-            R(t, [[(".", B)]], [(cj.ID_SCALE, "", [(2, 0.0), (2, 1.0)])] + tr("scale", 0.35, d, "ease-out"))
+            R(t, [[(".", B)]], [(cj.ID_SCALE, "", [(2, cj.ECHELLE_FERMEE), (2, 1.0)])] + tr("scale", 0.35, d, "ease-out"))
             R(t, [[(".", declencheur), (".", B)]], [(cj.ID_SCALE, "", [(2, 1.0), (2, 1.0)])])
 
 
@@ -919,7 +922,7 @@ def regles_entree(t, s):
                                                                                        "ease-out-back"))
         R(t, [[(".", o), (".", e3)]], [(ID_ROTATE, "", [(3, {"unit": 5, "value": 0.0})])])
     elif s == "a":   # se retourne comme une carte
-        R(t, [[(".", e2)]], [(cj.ID_SCALE, "", [(2, 0.0), (2, 1.0)])] + tr("scale", 0.50, 0, "ease-out"))
+        R(t, [[(".", e2)]], [(cj.ID_SCALE, "", [(2, cj.ECHELLE_FERMEE), (2, 1.0)])] + tr("scale", 0.50, 0, "ease-out"))
         R(t, [[(".", o), (".", e2)]], [(cj.ID_SCALE, "", [(2, 1.0), (2, 1.0)])])
     elif s == "l":   # jaillit petit, grandit en tournant ; rayons derrière
         R(t, [[(".", e2)]], [(cj.ID_SCALE, "", [(2, 0.3), (2, 0.3)])] + tr("scale", 0.70, 0, "ease-out-back"))
@@ -1357,7 +1360,7 @@ def regles_ouverture(t, s):
     idw, idh = cj.sm.PROPRIETES["width"][0], cj.sm.PROPRIETES["height"][0]
     if s in ("d", "a"):   # se retourne comme la petite : le dos se ferme, la face s'ouvre (mêmes durées)
         anim(cl(s, "id"), ech(1, 1), ech(0, 1), "scale", A["fermer"], D, "ease-in")
-        anim(cl(s, "if"), ech(0, 1), ech(1, 1), "scale", A["ouvrir"], A["ouvrir_a"] - 0.05, "ease-out")
+        anim(cl(s, "if"), ech(cj.ECHELLE_FERMEE, 1), ech(1, 1), "scale", A["ouvrir"], A["ouvrir_a"] - 0.05, "ease-out")
         if s == "a":   # l'éclair de la petite (A3 : à 0,33 s)
             anim(cl(s, "ie"), op(0), op(0.9), "opacity", 0.08, A["eclair_a"] - 0.05, "linear")
             anim(cl(s, "ie-o"), op(1), op(0), "opacity", 0.40, A["eclair_a"] + 0.05, "linear")

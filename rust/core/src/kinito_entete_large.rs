@@ -461,7 +461,7 @@ pub(crate) fn fn_par_nom(a: &Atelier, nom: &str) -> Result<Option<Value>> {
     Ok(None)
 }
 
-fn noeuds_classe<'a>(g: &'a Value, classe: &str) -> Vec<&'a Value> {
+pub(crate) fn noeuds_classe<'a>(g: &'a Value, classe: &str) -> Vec<&'a Value> {
     g.get("references")
         .and_then(|r| r.get("RefIds"))
         .and_then(Value::as_list)
@@ -471,7 +471,7 @@ fn noeuds_classe<'a>(g: &'a Value, classe: &str) -> Vec<&'a Value> {
         .collect()
 }
 
-fn id_neuf(seed: &mut u64) -> Value {
+pub(crate) fn id_neuf(seed: &mut u64) -> Value {
     let mut b = Vec::with_capacity(16);
     for _ in 0..16 {
         *seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
@@ -480,11 +480,11 @@ fn id_neuf(seed: &mut u64) -> Value {
     mapv(vec![("m_idBytes", Value::List(b))])
 }
 
-fn zero_id() -> Value {
+pub(crate) fn zero_id() -> Value {
     mapv(vec![("m_idBytes", Value::List(vec![Value::Int(0); 16]))])
 }
 
-fn rattacher(x: &mut Value, ancien: &[Value], nouveau: &[Value]) {
+pub(crate) fn rattacher(x: &mut Value, ancien: &[Value], nouveau: &[Value]) {
     match x {
         Value::Map(champs) => {
             for (k, v) in champs.iter_mut() {
